@@ -1,0 +1,18 @@
+{
+  "applicationName": "ILMORA",
+  "packageName": "com.aistudio.ilmora.kxmpzq",
+  "versionName": "1.7.0",
+  "versionCode": 8,
+  "releaseTag": "v1.7.0",
+  "releaseTitle": "ILMORA v1.7.0 (Build 8)",
+  "apkFileName": "ILMORA_v1.7.0.apk",
+  "apkDownloadUrl": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk",
+  "sha256": "5d1935ad12496b54bb1a5fd0ab5b827013e225d76b03a5d754b2415574465819",
+  "apkSizeBytes": 22576847,
+  "signingSha256": "53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83",
+  "repository": "https://github.com/howiearn53-cyber/ILMORA-Technology",
+  "releaseDate": "2026-12-08",
+  "mandatory": false,
+  "importance": "optional",
+  "minimumSupportedVersion": 1
+}
