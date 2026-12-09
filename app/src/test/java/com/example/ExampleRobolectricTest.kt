@@ -1009,6 +1009,154 @@ class ExampleRobolectricTest {
   }
 
   @Test
+  fun `backend URL config uses BuildConfig as single source of truth, treats Settings as optional override, and purges invalid HTML URLs`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val prefs = context.getSharedPreferences("ilmora_native_config_v1", Context.MODE_PRIVATE)
+    prefs.edit().clear().commit()
+
+    // 1. Default without override resolves to BuildConfig single source of truth
+    val initial = IlmoraConfigStore.loadConfig(context)
+    assertEquals(IlmoraConfigStore.DEFAULT_BACKEND_URL, initial.backendBaseUrl)
+    assertEquals("", initial.backendBaseUrlOverride)
+
+    val initialJson = JSONObject(IlmoraConfigStore.toJsonString(context))
+    assertEquals(IlmoraConfigStore.DEFAULT_BACKEND_URL, initialJson.getString("defaultBackendBaseUrl"))
+    assertEquals("", initialJson.getString("backendBaseUrlOverride"))
+
+    // 2. Optional override works when non-empty and resets cleanly when cleared
+    IlmoraConfigStore.updateFromJson(
+      context,
+      JSONObject().put("backendBaseUrlOverride", "https://api.ilmora.pk/").toString(),
+    )
+    val overridden = IlmoraConfigStore.loadConfig(context)
+    assertEquals("https://api.ilmora.pk", overridden.backendBaseUrlOverride)
+    assertEquals("https://api.ilmora.pk", overridden.backendBaseUrl)
+
+    IlmoraConfigStore.updateFromJson(
+      context,
+      JSONObject().put("backendBaseUrlOverride", "").toString(),
+    )
+    val cleared = IlmoraConfigStore.loadConfig(context)
+    assertEquals("", cleared.backendBaseUrlOverride)
+    assertEquals(IlmoraConfigStore.DEFAULT_BACKEND_URL, cleared.backendBaseUrl)
+
+    // 3. Stale GitHub web URL in SharedPreferences is purged automatically on loadConfig
+    prefs.edit().putString("backend_base_url", "https://github.com/howiearn53-cyber/ILMORA-Technology").commit()
+    val migrated = IlmoraConfigStore.loadConfig(context)
+    assertEquals("", migrated.backendBaseUrlOverride)
+    assertEquals(IlmoraConfigStore.DEFAULT_BACKEND_URL, migrated.backendBaseUrl)
+    assertFalse(prefs.contains("backend_base_url"))
+
+    // 4. Rejects non-API / HTML / GitHub / insecure HTTP URLs
+    listOf(
+        "https://github.com/howiearn53-cyber/ILMORA-Technology",
+        "http://api.ilmora.pk",
+        "https://example.com/status.html",
+        "https://api.ilmora.pk?debug=1",
+      )
+      .forEach { badUrl ->
+        val err =
+          runCatching {
+            IlmoraConfigStore.updateFromJson(
+              context,
+              JSONObject().put("backendBaseUrlOverride", badUrl).toString(),
+            )
+          }
+        assertTrue("Expected rejection for $badUrl", err.isFailure)
+      }
+  }
+
+  @Test
+  fun `backend status check, manifest fetch, and JSON parser reject HTML or GitHub web URLs without DOCTYPE JSONException`() =
+    runBlocking {
+      val backendResultRaw =
+        GitHubControlClient.fetchBackendStatus(
+          "https://github.com/howiearn53-cyber/ILMORA-Technology",
+          "",
+        )
+      val backendResult = JSONObject(backendResultRaw)
+      assertFalse(backendResult.getBoolean("ok"))
+      assertFalse(backendResult.getBoolean("configured"))
+      assertTrue(backendResult.optBoolean("invalidUrl", false))
+      assertFalse(backendResult.getString("message").contains("<!DOCTYPE", ignoreCase = true))
+
+      val manifestFetch =
+        UpdateManager.fetchManifest("https://github.com/howiearn53-cyber/ILMORA-Technology")
+      assertTrue(manifestFetch.isFailure)
+      val fetchErr = manifestFetch.exceptionOrNull()?.message.orEmpty()
+      assertFalse(fetchErr.contains("cannot be converted to JSONObject", ignoreCase = true))
+
+      val htmlParseErr =
+        runCatching {
+          UpdateManager.parseManifestJson(
+            body = "<!DOCTYPE html><html><head><title>GitHub</title></head><body>Not JSON</body></html>",
+            currentVersionCode = 7,
+            currentVersionName = "1.6.0",
+          )
+        }
+      assertTrue(htmlParseErr.isFailure)
+      val htmlMsg = htmlParseErr.exceptionOrNull()?.message.orEmpty()
+      assertTrue(htmlMsg.contains("HTML", ignoreCase = true))
+      assertFalse(htmlMsg.contains("cannot be converted to JSONObject", ignoreCase = true))
+
+      // Direct release .json asset URLs remain valid while repo root web pages are rejected
+      assertEquals(
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
+        IlmoraConfigStore.validateManifestUrl(
+          "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json"
+        ),
+      )
+      assertTrue(
+        runCatching {
+          IlmoraConfigStore.validateManifestUrl("https://github.com/howiearn53-cyber/ILMORA-Technology")
+        }.isFailure
+      )
+    }
+
+  @Test
+  fun `update manager selects signed ILMORA APK over unsigned or debug assets and accepts canonical ILMORA apk`() {
+    val assetsWithUnsignedFirst =
+      org.json.JSONArray(
+        """
+        [
+          {
+            "name": "app-release-unsigned.apk",
+            "size": 19000000,
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/app-release-unsigned.apk"
+          },
+          {
+            "name": "ILMORA.apk",
+            "size": 21500000,
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA.apk"
+          }
+        ]
+        """.trimIndent()
+      )
+    val picked = UpdateManager.selectPreferredApkAsset(assetsWithUnsignedFirst, ".apk")
+    assertEquals("ILMORA.apk", picked?.name)
+
+    val assetsWithVersioned =
+      org.json.JSONArray(
+        """
+        [
+          {
+            "name": "ILMORA-debug.apk",
+            "size": 24000000,
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA-debug.apk"
+          },
+          {
+            "name": "ILMORA_v1.7.0.apk",
+            "size": 22200000,
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk"
+          }
+        ]
+        """.trimIndent()
+      )
+    val pickedVersioned = UpdateManager.selectPreferredApkAsset(assetsWithVersioned, ".apk")
+    assertEquals("ILMORA_v1.7.0.apk", pickedVersioned?.name)
+  }
+
+  @Test
   fun `main activity renders webview host`() {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("ilmora_webview").assertIsDisplayed()

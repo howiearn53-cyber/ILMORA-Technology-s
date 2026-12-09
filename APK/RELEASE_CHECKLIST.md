@@ -34,7 +34,7 @@ Use this repeatable checklist before publishing any new ILMORA Android APK relea
 - [ ] Verify the public asset URL responds HTTP 200/302 over HTTPS.
 
 ## 4. Upgrade Verification Test (Older Build -> Newer Build)
-- [ ] Install the previous build (`Build N`, e.g., `v1.6.0` Build 7) on a physical device or emulator.
+- [ ] Install an older build (`Build N`, e.g., `v1.7.0` Build 8 when testing `Build 9`) on a physical device or emulator.
 - [ ] Verify automatic check triggers on launch/resume (when cooldown allows) or tap **Menu (`⋮`) -> App Update**.
-- [ ] Confirm **Update Available: vX.Y.Z (Build N+1)** displays release notes and SHA-256 preview.
-- [ ] Tap **Download & Install Update**, grant Unknown App Sources permission if prompted, verify SHA-256 + package ID + signing match passes cleanly, and confirm Android Package Installer upgrades in place without losing local customer profiles, cart, or orders.
+- [ ] Confirm **Update Available — vX.Y.Z** renders clean customer release notes (and Admin diagnostics show Build N+1 and SHA-256 preview).
+- [ ] Tap **Update**, grant Unknown App Sources permission if prompted, verify SHA-256 + package ID + signing match passes cleanly, and confirm Android Package Installer upgrades in place without losing local customer profiles, cart, or orders.

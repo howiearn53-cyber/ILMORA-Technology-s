@@ -1,6 +1,6 @@
 # ILMORA Technologies — Secure Backend (Admin Auth, Sync & GitHub Control)
 
-This Node.js service (`backend/server.js`, API `1.5.0`, supporting Web App `1.5.0` and Android APK `versionName 1.5.0` / `versionCode 6`) keeps `GITHUB_TOKEN`, `ILMORA_ADMIN_SECRET`, and `scrypt` Admin credentials strictly off the Android APK and client JavaScript.
+This Node.js service (`backend/server.js`, API `1.7.0`, supporting Web App `1.7.0` and Android APK `versionName 1.7.0` / `versionCode 8`) keeps `GITHUB_TOKEN`, `ILMORA_ADMIN_SECRET`, and `scrypt` Admin credentials strictly off the Android APK and client JavaScript.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ Configure these in `.env` (copied from `backend/.env.example`, never committed) 
 ## Endpoints
 
 ### Health, Updates & Customer Sync
-- `GET /health` — Server status, backend version (`1.4.0`), and readiness flags (never exposes secrets).
+- `GET /health` — Server status, backend version (`1.7.0`), and readiness flags (never exposes secrets).
 - `GET /api/updates/latest` — Public read-only latest compatible APK release manifest.
 - `POST /api/updates/telemetry` — Privacy-respecting version check-in (`versionCode`, `versionName` only; zero customer PII).
 - `POST /api/customer/shopping-lists/sync` — Account-verified cross-device Family Shopping List merge/sync.

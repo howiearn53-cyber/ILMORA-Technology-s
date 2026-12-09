@@ -30,7 +30,9 @@ android {
       dotEnvProps.getProperty("ILMORA_BACKEND_BASE_URL")
         ?: System.getenv("ILMORA_BACKEND_BASE_URL")
         ?: ""
-    ).trim().trim('"')
+    ).trim().trim('"').trimEnd('/')
+      .replace("\\", "\\\\")
+      .replace("\"", "\\\"")
     buildConfigField("String", "ILMORA_BACKEND_BASE_URL", "\"$configuredBackendUrl\"")
   }
 

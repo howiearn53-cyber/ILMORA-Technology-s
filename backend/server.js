@@ -6,6 +6,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8787);
+const ILMORA_VERSION_NAME = "1.7.0";
+const ILMORA_VERSION_CODE = 8;
 const GITHUB_OWNER = validateGitHubSegment(process.env.GITHUB_OWNER || "howiearn53-cyber");
 const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ILMORA-Technology");
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
@@ -431,7 +433,7 @@ async function githubFetch(urlStr, options = {}) {
     {
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "ILMORA-Secure-Backend/1.3.0",
+      "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}`,
     },
     options.headers || {}
   );
@@ -495,7 +497,8 @@ async function handleRequest(req, res) {
       return sendJson(req, res, 200, {
         ok: true,
         service: "ILMORA Secure GitHub & Release Backend",
-        version: "1.5.0",
+        version: ILMORA_VERSION_NAME,
+        versionCode: ILMORA_VERSION_CODE,
         repository: `${GITHUB_OWNER}/${GITHUB_REPO}`,
         expectedPackageId: EXPECTED_PACKAGE_ID,
         githubTokenConfigured: Boolean(GITHUB_TOKEN),
@@ -526,7 +529,7 @@ async function handleRequest(req, res) {
         if (manifestAsset && String(manifestAsset.browser_download_url || "").startsWith("https://")) {
           try {
             const mfRes = await fetch(manifestAsset.browser_download_url, {
-              headers: { "User-Agent": "ILMORA-Secure-Backend/1.3.0" },
+              headers: { "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}` },
             });
             if (mfRes.ok) manifestJson = await mfRes.json();
           } catch {
@@ -1075,7 +1078,7 @@ async function handleRequest(req, res) {
           .toUpperCase();
         const apkFileName = (
           String(req.headers["x-ilmora-apk-filename"] || "").trim() ||
-          `ILMORA_v${versionName}_build${versionCode}.apk`
+          `ILMORA_v${versionName}.apk`
         ).replace(/[^A-Za-z0-9._-]/g, "_");
 
         if (!versionName) {
@@ -1232,7 +1235,7 @@ async function handleRequest(req, res) {
         const verifyHead = await fetch(apkDownloadUrl, {
           method: "HEAD",
           redirect: "manual",
-          headers: { "User-Agent": "ILMORA-Secure-Backend/1.5.0" },
+          headers: { "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}` },
         });
         if (!(verifyHead.status >= 200 && verifyHead.status < 400)) {
           return sendJson(req, res, 502, {

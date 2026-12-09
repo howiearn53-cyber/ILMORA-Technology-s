@@ -15,10 +15,13 @@ object CustomerListSyncClient {
   suspend fun syncShoppingLists(context: Context, requestJson: String): String =
     withContext(Dispatchers.IO) {
       val cfg = IlmoraConfigStore.loadConfig(context)
-      val base =
+      val rawBase =
         cfg.syncEndpointUrl.trim().trimEnd('/').ifBlank {
-          cfg.backendBaseUrl.trim().trimEnd('/')
+          IlmoraConfigStore.normalizeBackendApiBaseUrl(cfg.backendBaseUrl)
         }
+      val base =
+        if (rawBase == cfg.backendBaseUrl) IlmoraConfigStore.normalizeBackendApiBaseUrl(rawBase)
+        else rawBase
       if (!base.startsWith("https://", ignoreCase = true)) {
         return@withContext JSONObject()
           .put("ok", false)
@@ -69,8 +72,11 @@ object CustomerListSyncClient {
               .build()
 
           IlmoraHttpClient.shared.newCall(req).execute().use { resp ->
+            val ct = resp.header("Content-Type")
             val raw = resp.body?.string().orEmpty()
-            val json = runCatching { JSONObject(raw) }.getOrNull()
+            val json =
+              if (IlmoraHttpClient.looksLikeHtmlResponse(raw, ct)) null
+              else runCatching { JSONObject(raw) }.getOrNull()
             if (!resp.isSuccessful || json == null) {
               error(
                 json?.optString("message")?.ifBlank { null }

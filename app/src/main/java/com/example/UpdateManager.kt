@@ -114,18 +114,20 @@ object UpdateManager {
             error("No internet connection. Connect to Wi-Fi or mobile data to check for ILMORA updates.")
           }
 
-          val backendUrl = config.backendBaseUrl.trim().trimEnd('/')
+          val backendUrl = IlmoraConfigStore.normalizeBackendApiBaseUrl(config.backendBaseUrl)
           val owner = config.githubOwner.trim()
           val repo = config.githubRepo.trim()
-          val manifestUrl = config.updateManifestUrl.trim()
+          val rawManifestUrl = config.updateManifestUrl.trim()
+          val manifestUrl =
+            runCatching { IlmoraConfigStore.validateManifestUrl(rawManifestUrl) }.getOrDefault("")
 
-          if (config.shareVersionTelemetry && backendUrl.startsWith("https://", ignoreCase = true)) {
+          if (config.shareVersionTelemetry && backendUrl.isNotEmpty()) {
             runCatching { reportAnonymousVersionTelemetry(backendUrl) }
           }
 
           val result =
             when {
-              backendUrl.startsWith("https://", ignoreCase = true) -> {
+              backendUrl.isNotEmpty() -> {
                 runCatching { fetchManifestBlocking("$backendUrl/api/updates/latest") }
                   .getOrElse { backendErr ->
                     if (owner.isNotBlank() && repo.isNotBlank()) {
@@ -135,14 +137,14 @@ object UpdateManager {
                         assetPattern = config.githubAssetPattern,
                         fallbackManifestUrl = manifestUrl,
                       )
-                    } else if (manifestUrl.startsWith("https://", ignoreCase = true)) {
+                    } else if (manifestUrl.isNotEmpty()) {
                       fetchManifestBlocking(manifestUrl)
                     } else {
                       throw backendErr
                     }
                   }
               }
-              manifestUrl.startsWith("https://", ignoreCase = true) ->
+              manifestUrl.isNotEmpty() ->
                 runCatching { fetchManifestBlocking(manifestUrl) }
                   .getOrElse { mErr ->
                     if (owner.isNotBlank() && repo.isNotBlank()) {
@@ -336,7 +338,7 @@ object UpdateManager {
     currentVersionCode: Int = BuildConfig.VERSION_CODE,
     currentVersionName: String = BuildConfig.VERSION_NAME,
   ): RemoteVersionManifest {
-    val trimmed = manifestUrl.trim()
+    val trimmed = IlmoraConfigStore.validateManifestUrl(manifestUrl)
     require(trimmed.startsWith("https://", ignoreCase = true)) {
       "Update manifest URL must use HTTPS."
     }
@@ -349,6 +351,7 @@ object UpdateManager {
         .build()
 
     httpClient.newCall(request).execute().use { response ->
+      val contentType = response.header("Content-Type")
       val body = response.body?.string()?.trim().orEmpty()
       if (!response.isSuccessful) {
         if (response.code == 401 || response.code == 403 || response.code == 429) {
@@ -357,6 +360,9 @@ object UpdateManager {
         error("Update check failed with HTTP ${response.code}.")
       }
       require(body.isNotEmpty()) { "Empty version manifest response." }
+      if (IlmoraHttpClient.looksLikeHtmlResponse(body, contentType)) {
+        error("Update endpoint returned an HTML web page instead of a JSON manifest.")
+      }
       return parseManifestJson(
         body = body,
         currentVersionCode = currentVersionCode,
@@ -403,6 +409,7 @@ object UpdateManager {
         .build()
 
     httpClient.newCall(req).execute().use { response ->
+      val contentType = response.header("Content-Type")
       val raw = response.body?.string()?.trim().orEmpty()
       if (response.code == 401 || response.code == 403 || response.code == 429) {
         error(IlmoraHttpClient.formatGitHubHttpError(response, raw))
@@ -416,24 +423,14 @@ object UpdateManager {
       if (!response.isSuccessful) {
         error("GitHub Releases API returned HTTP ${response.code}.")
       }
-      val releaseObj = JSONObject(raw)
+      val releaseObj = IlmoraHttpClient.parseJsonObjectSafe(raw, contentType, "GitHub Releases API")
 
       var companionManifestJson: String? = null
       var companionChecksumHex = ""
-      var preferredApkFileName = ""
       val assets = releaseObj.optJSONArray("assets")
+      val preferredApk = selectPreferredApkAsset(assets, assetPattern)
+      val preferredApkFileName = preferredApk?.name.orEmpty()
       if (assets != null) {
-        for (i in 0 until assets.length()) {
-          val a = assets.optJSONObject(i) ?: continue
-          val name = a.optString("name", "").trim()
-          val lower = name.lowercase(Locale.US)
-          if (lower.endsWith(".apk")) {
-            val pat = assetPattern.trim().lowercase(Locale.US)
-            if (preferredApkFileName.isEmpty() || (pat.isNotEmpty() && lower.contains(pat))) {
-              preferredApkFileName = name
-            }
-          }
-        }
         for (i in 0 until assets.length()) {
           val a = assets.optJSONObject(i) ?: continue
           val name = a.optString("name", "").lowercase(Locale.US)
@@ -534,7 +531,7 @@ object UpdateManager {
     currentVersionName: String = BuildConfig.VERSION_NAME,
     expectedPackageId: String = BuildConfig.APPLICATION_ID,
   ): RemoteVersionManifest {
-    val json = JSONObject(body)
+    val json = IlmoraHttpClient.parseJsonObjectSafe(body, contextLabel = "Update manifest")
     val versionName =
       json.optString("versionName", "").ifBlank {
         json.optString("latestVersionName", currentVersionName)
@@ -633,7 +630,7 @@ object UpdateManager {
     expectedPackageId: String = BuildConfig.APPLICATION_ID,
     companionChecksumHex: String = "",
   ): RemoteVersionManifest {
-    val releaseObj = JSONObject(releaseRaw)
+    val releaseObj = IlmoraHttpClient.parseJsonObjectSafe(releaseRaw, contextLabel = "GitHub release")
     val tag = releaseObj.optString("tag_name", "").trim()
     val relTitle = releaseObj.optString("name", "").trim()
     val relBody = releaseObj.optString("body", "").trim()
@@ -643,40 +640,12 @@ object UpdateManager {
     val isPrerelease = releaseObj.optBoolean("prerelease", false)
     val assets = releaseObj.optJSONArray("assets")
 
-    var matchedApkUrl = ""
-    var matchedApkSize = 0L
-    var matchedAssetDigest = ""
-    var fallbackApkUrl = ""
-    var fallbackApkSize = 0L
-    var fallbackAssetDigest = ""
-
-    val pattern = assetPattern.trim().lowercase(Locale.US)
-    if (assets != null) {
-      for (i in 0 until assets.length()) {
-        val asset = assets.optJSONObject(i) ?: continue
-        val name = asset.optString("name", "").trim()
-        val url = asset.optString("browser_download_url", "").trim()
-        val size = asset.optLong("size", 0L)
-        val rawDigest = asset.optString("digest", "").removePrefix("sha256:").trim()
-        if (!name.lowercase(Locale.US).endsWith(".apk")) continue
-        if (!isDirectApkAssetUrl(url) || url == htmlUrl) continue
-        if (fallbackApkUrl.isEmpty()) {
-          fallbackApkUrl = url
-          fallbackApkSize = size
-          fallbackAssetDigest = normalizeSha256Hex(rawDigest)
-        }
-        if (pattern.isNotEmpty() && name.lowercase(Locale.US).contains(pattern)) {
-          matchedApkUrl = url
-          matchedApkSize = size
-          matchedAssetDigest = normalizeSha256Hex(rawDigest)
-          break
-        }
-      }
-    }
-
-    val resolvedApkUrl = matchedApkUrl.ifEmpty { fallbackApkUrl }
-    val resolvedApkSize = if (matchedApkUrl.isNotEmpty()) matchedApkSize else fallbackApkSize
-    val resolvedAssetSha = if (matchedApkUrl.isNotEmpty()) matchedAssetDigest else fallbackAssetDigest
+    val selectedApk =
+      selectPreferredApkAsset(assets, assetPattern)
+        ?.takeIf { it.url != htmlUrl }
+    val resolvedApkUrl = selectedApk?.url.orEmpty()
+    val resolvedApkSize = selectedApk?.sizeBytes ?: 0L
+    val resolvedAssetSha = selectedApk?.digestSha256.orEmpty()
     val hasValidAssetUrl = isDirectApkAssetUrl(resolvedApkUrl)
 
     if (isDraft || isPrerelease) {
@@ -878,6 +847,45 @@ object UpdateManager {
 
   private fun isValidGitHubSegment(seg: String): Boolean {
     return seg.isNotBlank() && seg.all { it.isLetterOrDigit() || it == '-' || it == '_' || it == '.' }
+  }
+
+  data class SelectedApkAsset(
+    val name: String,
+    val url: String,
+    val sizeBytes: Long,
+    val digestSha256: String,
+  )
+
+  fun selectPreferredApkAsset(
+    assets: JSONArray?,
+    assetPattern: String = ".apk",
+  ): SelectedApkAsset? {
+    if (assets == null || assets.length() == 0) return null
+    val pattern = assetPattern.trim().lowercase(Locale.US)
+    val candidates = mutableListOf<Pair<Int, SelectedApkAsset>>()
+    for (i in 0 until assets.length()) {
+      val asset = assets.optJSONObject(i) ?: continue
+      val name = asset.optString("name", "").trim()
+      val lower = name.lowercase(Locale.US)
+      if (!lower.endsWith(".apk")) continue
+      val url = asset.optString("browser_download_url", "").trim()
+      if (!isDirectApkAssetUrl(url)) continue
+      val size = asset.optLong("size", 0L)
+      val digest = normalizeSha256Hex(asset.optString("digest", "").removePrefix("sha256:").trim())
+
+      var score = 0
+      if (!lower.contains("unsigned") && !lower.contains("-debug") && !lower.contains("_debug")) {
+        score += 100
+      }
+      if (pattern.isNotEmpty() && pattern != ".apk" && lower.contains(pattern)) {
+        score += 50
+      }
+      if (lower == "ilmora.apk" || lower.startsWith("ilmora_v") || lower.startsWith("ilmora-v")) {
+        score += 20
+      }
+      candidates.add(score to SelectedApkAsset(name = name, url = url, sizeBytes = size, digestSha256 = digest))
+    }
+    return candidates.maxWithOrNull(compareBy<Pair<Int, SelectedApkAsset>> { it.first })?.second
   }
 
   fun isDirectApkAssetUrl(url: String): Boolean {

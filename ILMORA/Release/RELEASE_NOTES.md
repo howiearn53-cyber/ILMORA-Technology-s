@@ -1,9 +1,9 @@
 # ILMORA v1.7.0 (Build 8) Release Notes
 
-- **Navy + Gold Theme, Light/Dark Mode & Typography Controls**: Upgraded the Android Material 3 theme, splash screen (`IlmoraSplashScreen.kt`), and storefront UI to the vibrant Navy (`#0B1F47`) and Gold (`#D97706` / `#F59E0B`) palette with persistent Dark Mode (`ilmora_theme_v1`), Admin-configurable Home Banner (`store.homeBanner`), and font/scale controls (`store.uiPrefs`).
-- **Device Optimization Engine (`DeviceOptimizationHelper.kt`)**: Profiles device RAM, low-RAM status, CPU cores, density, and font scale to select `performance`, `balanced`, or `high_quality` (`data-perf`) tiers with user override support.
-- **Zero-Auth Customer Profiles & Privacy Protection**: Automatic local household customer profiles (`ILM-10001+`) with local switcher (zero login/password/OTP gates), zero numeric customer stock counts (`Available`, `Limited Stock`, `Out of Stock`), Quick View modal, Search autocomplete, 12-item catalog pagination, Makli FREE delivery (`Rs. 0`), and COD-only checkout.
-- **Reliable Automatic App Updates & Verified SHA-256 Metadata**: Enabled default 6-hour `WorkManager` background checks (`autoUpdateEnabled = true`) plus launch, resume, and network-recovery checks, cross-source SHA-256 checksum merging across GitHub Releases / companion `.sha256` / `APK/version.json` / `ILMORA/Release/release.json`, and added memoized `computeReports()`, deterministic `computeSmartBusinessInsights()`, interactive Drill-Down Modal, customizable Smart Report Canvas (`pinnedReports`), and 20-item Admin table pagination while preserving 100% local Android Keystore Admin authentication.
+- **High-Contrast Light Mode Identity & Zero-Duplication UI**: Upgraded the Android Material 3 theme (`IlmoraEmerald` `#0F5132`, `IlmoraAmber` `#B45309`, `IlmoraIvoryBg` `#F8FAF8`, `#FFFFFF` cards) and shared web design tokens with full English LTR and Urdu RTL support.
+- **Privacy-Clean Customer Update Experience (`UpdateController`)**: Customer update screen and storefront banners show friendly states only without exposing internal URLs, raw JSON, package IDs, SHA-256 checksums, or debug errors to customers.
+- **Centralized BuildConfig Backend & Safe HTML Validation**: Configured `BuildConfig.ILMORA_BACKEND_BASE_URL` as the single source of truth with Admin Settings acting strictly as an optional override, while validating and rejecting HTML/GitHub web page URLs before JSON parsing.
+- **Synchronized Release Metadata & SHA-256 Verification**: Unified `versionName = "1.7.0"` and `versionCode = 8` across Android, Web, Backend, and release manifests with normalized APK asset matching and verified SHA-256 checksums.
 
 ## Artifact Verification
 - **APK File**: `ILMORA_v1.7.0.apk`

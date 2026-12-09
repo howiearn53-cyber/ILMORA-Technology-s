@@ -400,25 +400,42 @@ object GitHubControlClient {
 
   suspend fun fetchBackendStatus(backendBaseUrl: String, adminSecret: String): String =
     withContext(Dispatchers.IO) {
-      val cleanUrl = backendBaseUrl.trim().trimEnd('/')
-      if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+      val trimmedRaw = backendBaseUrl.trim().trimEnd('/')
+      if (trimmedRaw.isEmpty()) {
         return@withContext JSONObject()
           .put("ok", false)
           .put("configured", false)
           .put("message", "HTTPS Secure Backend API URL is not configured yet.")
           .toString()
       }
+      val cleanUrl =
+        runCatching { IlmoraConfigStore.validateBackendApiBaseUrl(trimmedRaw) }
+          .getOrElse { err ->
+            return@withContext JSONObject()
+              .put("ok", false)
+              .put("configured", false)
+              .put("invalidUrl", true)
+              .put("message", err.message ?: "Invalid HTTPS Secure Backend API Base URL.")
+              .toString()
+          }
 
       runCatching {
           val healthReq =
             Request.Builder()
               .url("$cleanUrl/health")
-              .header("User-Agent", "ILMORA-Android/${BuildConfig.VERSION_NAME}")
+              .header("Accept", "application/json")
+              .header("User-Agent", IlmoraHttpClient.userAgent)
               .get()
               .build()
           val healthObj =
             client.newCall(healthReq).execute().use { resp ->
-              JSONObject(resp.body?.string().orEmpty().ifBlank { "{}" })
+              val ct = resp.header("Content-Type")
+              val raw = resp.body?.string().orEmpty()
+              val obj = IlmoraHttpClient.parseJsonObjectSafe(raw, ct, "Backend /health check")
+              if (!resp.isSuccessful) {
+                error(obj.optString("message").ifBlank { "Backend /health check returned HTTP ${resp.code}." })
+              }
+              obj
             }
 
           if (adminSecret.isBlank()) {
@@ -434,13 +451,15 @@ object GitHubControlClient {
           val statusReq =
             Request.Builder()
               .url("$cleanUrl/api/github/status")
+              .header("Accept", "application/json")
               .header("X-Ilmora-Admin-Secret", adminSecret.trim())
-              .header("User-Agent", "ILMORA-Android/${BuildConfig.VERSION_NAME}")
+              .header("User-Agent", IlmoraHttpClient.userAgent)
               .get()
               .build()
           client.newCall(statusReq).execute().use { resp ->
+            val ct = resp.header("Content-Type")
             val raw = resp.body?.string().orEmpty()
-            val parsed = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject()
+            val parsed = IlmoraHttpClient.parseJsonObjectSafe(raw, ct, "Backend /api/github/status")
             parsed.put("configured", true)
             parsed.put("authenticated", resp.isSuccessful)
             parsed.put("health", healthObj)
@@ -469,8 +488,15 @@ object GitHubControlClient {
     adminId: String,
   ): String =
     withContext(Dispatchers.IO) {
-      val cleanUrl = backendBaseUrl.trim().trimEnd('/')
-      if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+      val cleanUrl =
+        runCatching { IlmoraConfigStore.validateBackendApiBaseUrl(backendBaseUrl) }
+          .getOrElse { err ->
+            return@withContext JSONObject()
+              .put("ok", false)
+              .put("message", err.message ?: "Invalid HTTPS Backend API URL.")
+              .toString()
+          }
+      if (cleanUrl.isEmpty()) {
         return@withContext JSONObject()
           .put("ok", false)
           .put("message", "Secure HTTPS Backend API URL must be configured before committing files.")
@@ -545,8 +571,15 @@ object GitHubControlClient {
     onProgress: (Int) -> Unit,
   ): String =
     withContext(Dispatchers.IO) {
-      val cleanUrl = backendBaseUrl.trim().trimEnd('/')
-      if (!cleanUrl.startsWith("https://", ignoreCase = true)) {
+      val cleanUrl =
+        runCatching { IlmoraConfigStore.validateBackendApiBaseUrl(backendBaseUrl) }
+          .getOrElse { err ->
+            return@withContext JSONObject()
+              .put("ok", false)
+              .put("message", err.message ?: "Invalid HTTPS Backend API URL.")
+              .toString()
+          }
+      if (cleanUrl.isEmpty()) {
         return@withContext JSONObject()
           .put("ok", false)
           .put("message", "Secure HTTPS Backend API URL is not configured. Cannot publish APK release without backend.")
@@ -651,10 +684,17 @@ object GitHubControlClient {
         .get()
         .build()
     return client.newCall(req).execute().use { resp ->
+      val ct = resp.header("Content-Type")
       val raw = resp.body?.string().orEmpty()
-      val obj = runCatching { JSONObject(raw) }.getOrNull()
-      val errMsg = if (!resp.isSuccessful) IlmoraHttpClient.formatGitHubHttpError(resp, raw) else ""
-      HttpObjResult(resp.isSuccessful, resp.code, obj, errMsg)
+      val isHtml = IlmoraHttpClient.looksLikeHtmlResponse(raw, ct)
+      val obj = if (isHtml) null else runCatching { JSONObject(raw) }.getOrNull()
+      val errMsg =
+        when {
+          isHtml -> "GitHub API returned an HTML page instead of JSON."
+          !resp.isSuccessful -> IlmoraHttpClient.formatGitHubHttpError(resp, raw)
+          else -> ""
+        }
+      HttpObjResult(resp.isSuccessful && !isHtml, resp.code, obj, errMsg)
     }
   }
 

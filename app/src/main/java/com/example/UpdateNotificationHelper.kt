@@ -71,12 +71,28 @@ object UpdateNotificationHelper {
           "ILMORA Update Available (v${manifest.versionName})"
         else -> "ILMORA v${manifest.versionName} Available"
       }
+    val safeSnippet =
+      manifest.releaseNotes
+        .lineSequence()
+        .map { it.trim() }
+        .firstOrNull { line ->
+          line.isNotBlank() &&
+            !line.startsWith("#") &&
+            !line.startsWith("---") &&
+            !line.contains("http://", ignoreCase = true) &&
+            !line.contains("https://", ignoreCase = true) &&
+            !line.contains("sha-256", ignoreCase = true) &&
+            !line.contains("sha256", ignoreCase = true) &&
+            !line.contains("packageId", ignoreCase = true) &&
+            !line.contains("com.aistudio.", ignoreCase = true) &&
+            !line.contains("github", ignoreCase = true)
+        }
+        ?.take(120)
     val bodyText =
       if (manifest.mandatory) {
         "Installed version is no longer supported. Tap to update ILMORA safely."
       } else {
-        manifest.releaseNotes.lineSequence().firstOrNull { it.isNotBlank() }?.take(120)
-          ?: "A new verified ILMORA release (Build ${manifest.versionCode}) is ready to install."
+        safeSnippet ?: "A new verified ILMORA v${manifest.versionName} update is ready to install."
       }
 
     val notification =

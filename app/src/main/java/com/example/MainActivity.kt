@@ -1074,7 +1074,7 @@ fun IlmoraRootScreen(
                     onCheckForAppUpdate = {
                       post {
                         if (updateUiState.checking || updateUiState.downloading) return@post
-                        updateUiState = updateUiState.copy(checking = true, errorMessage = null, statusMessage = "Checking GitHub Releases…")
+                        updateUiState = updateUiState.copy(checking = true, errorMessage = null, statusMessage = "Checking for updates…")
                         pushUpdateStateToWebView()
                         scope.launch {
                           try {
@@ -1088,9 +1088,9 @@ fun IlmoraRootScreen(
                                     errorMessage = null,
                                     statusMessage =
                                       if (manifest.updateAvailable) {
-                                        "Update Available: v${manifest.versionName} (Build ${manifest.versionCode})"
+                                        "Update Available: v${manifest.versionName}"
                                       } else {
-                                        "Already Up to Date (v${BuildConfig.VERSION_NAME}, Build ${BuildConfig.VERSION_CODE})"
+                                        "App is up to date (v${BuildConfig.VERSION_NAME})"
                                       },
                                   )
                                 pushUpdateStateToWebView(manifest, okOverride = true)
@@ -1132,7 +1132,7 @@ fun IlmoraRootScreen(
                                     updateUiState =
                                       updateUiState.copy(
                                         checking = false,
-                                        statusMessage = "Already Up to Date (v${BuildConfig.VERSION_NAME}, Build ${BuildConfig.VERSION_CODE})",
+                                        statusMessage = "App is up to date (v${BuildConfig.VERSION_NAME})",
                                       )
                                     pushUpdateStateToWebView(m, okOverride = true)
                                   }
@@ -1675,6 +1675,9 @@ fun IlmoraRootScreen(
                         !line.contains("https://", ignoreCase = true) &&
                         !line.contains("sha-256", ignoreCase = true) &&
                         !line.contains("sha256", ignoreCase = true) &&
+                        !line.contains("packageId", ignoreCase = true) &&
+                        !line.contains("com.aistudio.", ignoreCase = true) &&
+                        !line.contains("github", ignoreCase = true) &&
                         !Regex("^[0-9a-fA-F]{32,64}$").matches(line)
                     }
                     .joinToString("\n")

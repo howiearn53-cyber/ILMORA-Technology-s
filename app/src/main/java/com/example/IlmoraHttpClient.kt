@@ -65,4 +65,35 @@ object IlmoraHttpClient {
 
     return jsonMsg.ifBlank { "GitHub API returned HTTP $code." }
   }
+
+  fun looksLikeHtmlResponse(rawBody: String, contentType: String? = null): Boolean {
+    val ct = contentType?.lowercase(java.util.Locale.US).orEmpty()
+    if (ct.contains("text/html") || ct.contains("application/xhtml")) return true
+    val trimmed = rawBody.trimStart()
+    if (trimmed.isEmpty()) return false
+    return trimmed.startsWith("<!doctype", ignoreCase = true) ||
+      trimmed.startsWith("<html", ignoreCase = true) ||
+      trimmed.startsWith("<head", ignoreCase = true) ||
+      trimmed.startsWith("<body", ignoreCase = true)
+  }
+
+  fun parseJsonObjectSafe(
+    rawBody: String,
+    contentType: String? = null,
+    contextLabel: String = "API response",
+  ): JSONObject {
+    val trimmed = rawBody.trim()
+    if (looksLikeHtmlResponse(trimmed, contentType)) {
+      error(
+        "$contextLabel returned an HTML web page instead of JSON. Use a valid HTTPS API endpoint rather than a website or GitHub repository page."
+      )
+    }
+    if (trimmed.isEmpty()) {
+      error("$contextLabel returned an empty response.")
+    }
+    return runCatching { JSONObject(trimmed) }
+      .getOrElse {
+        error("$contextLabel did not return valid JSON.")
+      }
+  }
 }

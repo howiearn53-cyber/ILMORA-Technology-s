@@ -2,6 +2,8 @@ package com.example
 
 import android.content.Context
 import org.json.JSONObject
+import java.net.URI
+import java.util.Locale
 
 data class IlmoraNativeConfig(
   val updateManifestUrl: String = IlmoraConfigStore.DEFAULT_MANIFEST_URL,
@@ -15,6 +17,7 @@ data class IlmoraNativeConfig(
   val backendBaseUrl: String = IlmoraConfigStore.DEFAULT_BACKEND_URL,
   val remindLaterHours: Int = IlmoraConfigStore.DEFAULT_REMIND_LATER_HOURS,
   val shareVersionTelemetry: Boolean = false,
+  val backendBaseUrlOverride: String = "",
 )
 
 data class RiderLivePing(
@@ -30,6 +33,8 @@ data class RiderLivePing(
 object IlmoraConfigStore {
   // =========================================================================
   // OFFICIAL ILMORA GITHUB REPOSITORY & SECURE BACKEND CONFIGURATION
+  // Single source of truth: default backend URL comes from Gradle BuildConfig.
+  // Settings field acts strictly as an optional override when non-empty.
   // Never embed private GitHub Personal Access Tokens or Admin backend secrets
   // inside the Android APK. Authenticated writes go exclusively via HTTPS backend.
   // =========================================================================
@@ -39,12 +44,85 @@ object IlmoraConfigStore {
   const val DEFAULT_MANIFEST_URL = ""
   const val DEFAULT_STABLE_MANIFEST_PATH = "APK/version.json"
   val DEFAULT_BACKEND_URL: String
-    get() =
-      BuildConfig.ILMORA_BACKEND_BASE_URL.trim()
-        .trimEnd('/')
-        .takeIf { it.startsWith("https://", ignoreCase = true) }
-        ?: ""
+    get() = normalizeBackendApiBaseUrl(BuildConfig.ILMORA_BACKEND_BASE_URL)
   const val DEFAULT_REMIND_LATER_HOURS = 24
+
+  private val NON_API_WEB_HOSTS =
+    setOf(
+      "github.com",
+      "www.github.com",
+      "gist.github.com",
+      "raw.githubusercontent.com",
+      "objects.githubusercontent.com",
+      "api.github.com",
+    )
+
+  fun validateBackendApiBaseUrl(rawUrl: String): String {
+    val trimmed = rawUrl.trim().trimEnd('/')
+    if (trimmed.isEmpty()) return ""
+    require(trimmed.startsWith("https://", ignoreCase = true)) {
+      "HTTPS Secure Backend API Base URL must start with https:// (for example: https://api.ilmora.pk)."
+    }
+    require(!trimmed.any { it.isWhitespace() }) {
+      "Backend API Base URL must not contain spaces."
+    }
+    val uri =
+      runCatching { URI(trimmed) }.getOrNull()
+        ?: throw IllegalArgumentException("Invalid Backend API Base URL format.")
+    val host = uri.host?.trim()?.lowercase(Locale.US).orEmpty()
+    require(host.isNotEmpty() && uri.userInfo.isNullOrEmpty()) {
+      "Backend API Base URL must include a valid HTTPS host name."
+    }
+    require(uri.rawQuery == null && uri.rawFragment == null) {
+      "Backend API Base URL must be a base server URL without query parameters or # fragments."
+    }
+    val pathLow = uri.path?.lowercase(Locale.US).orEmpty()
+    require(host !in NON_API_WEB_HOSTS) {
+      "Invalid Backend API Base URL: '$host' is a repository/web host, not an ILMORA backend API server."
+    }
+    require(
+      !pathLow.endsWith(".html") &&
+        !pathLow.endsWith(".htm") &&
+        !pathLow.endsWith(".php") &&
+        !pathLow.endsWith(".aspx") &&
+        !pathLow.contains("/releases/") &&
+        !pathLow.contains("/blob/") &&
+        !pathLow.contains("/tree/")
+    ) {
+      "Invalid Backend API Base URL: web page URLs cannot be used as an API server."
+    }
+    return trimmed
+  }
+
+  fun normalizeBackendApiBaseUrl(rawUrl: String): String {
+    return runCatching { validateBackendApiBaseUrl(rawUrl) }.getOrDefault("")
+  }
+
+  fun validateManifestUrl(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    require(trimmed.startsWith("https://", ignoreCase = true)) {
+      "Version Manifest URL must use HTTPS."
+    }
+    val uri =
+      runCatching { URI(trimmed) }.getOrNull()
+        ?: throw IllegalArgumentException("Invalid Version Manifest URL format.")
+    val host = uri.host?.trim()?.lowercase(Locale.US).orEmpty()
+    require(host.isNotEmpty()) { "Version Manifest URL must include a valid host." }
+    val pathLow = uri.path?.lowercase(Locale.US).orEmpty()
+    require(!pathLow.endsWith(".html") && !pathLow.endsWith(".htm") && !pathLow.endsWith(".php")) {
+      "Version Manifest URL points to an HTML web page instead of a JSON manifest."
+    }
+    if (host == "github.com" || host == "www.github.com" || host == "gist.github.com") {
+      val isDirectReleaseJson =
+        (pathLow.contains("/releases/download/") || pathLow.contains("/releases/latest/download/")) &&
+          pathLow.endsWith(".json")
+      require(isDirectReleaseJson) {
+        "GitHub web page URLs (github.com) return HTML instead of JSON. Leave Custom Manifest URL blank to use automatic GitHub Releases, or point directly to a .json release asset."
+      }
+    }
+    return trimmed
+  }
 
   private const val AUTO_UPDATE_INTERVAL_MS = 6L * 60L * 60L * 1000L // 6 hours
 
@@ -100,9 +178,21 @@ object IlmoraConfigStore {
       } else {
         rawManifestUrl
       }
-      val savedBackendUrl =
-        (prefs.getString(KEY_BACKEND_URL, "") ?: "").trim().trimEnd('/')
-      return IlmoraNativeConfig(
+    val rawBackendOverride = (prefs.getString(KEY_BACKEND_URL, "") ?: "").trim().trimEnd('/')
+    val validBackendOverride = normalizeBackendApiBaseUrl(rawBackendOverride)
+    val effectiveOverride =
+      if (rawBackendOverride.isNotEmpty() && validBackendOverride.isEmpty()) {
+        // Clear previously stored non-API / HTML URLs (e.g., https://github.com/...)
+        prefs.edit().remove(KEY_BACKEND_URL).apply()
+        ""
+      } else if (validBackendOverride.isNotEmpty() && validBackendOverride == DEFAULT_BACKEND_URL) {
+        // Do not shadow BuildConfig default with an identical stored value
+        prefs.edit().remove(KEY_BACKEND_URL).apply()
+        ""
+      } else {
+        validBackendOverride
+      }
+    return IlmoraNativeConfig(
       updateManifestUrl = manifestUrl,
       githubOwner = owner,
       githubRepo = repo,
@@ -113,14 +203,21 @@ object IlmoraConfigStore {
       otpWebhookUrl = prefs.getString(KEY_OTP_URL, "") ?: "",
       mapsApiKey = prefs.getString(KEY_MAPS_KEY, "") ?: "",
       syncEndpointUrl = prefs.getString(KEY_SYNC_URL, "") ?: "",
-      backendBaseUrl = savedBackendUrl.ifBlank { DEFAULT_BACKEND_URL },
+      backendBaseUrl = effectiveOverride.ifBlank { DEFAULT_BACKEND_URL },
       remindLaterHours =
         prefs.getInt(KEY_REMIND_LATER_HOURS, DEFAULT_REMIND_LATER_HOURS).coerceIn(1, 720),
       shareVersionTelemetry = prefs.getBoolean(KEY_SHARE_TELEMETRY, false),
+      backendBaseUrlOverride = effectiveOverride,
     )
   }
 
   fun saveConfig(context: Context, cfg: IlmoraNativeConfig) {
+    val candidateOverride =
+      cfg.backendBaseUrlOverride.trim().ifBlank { cfg.backendBaseUrl.trim() }
+    val normalizedOverride = normalizeBackendApiBaseUrl(candidateOverride)
+    val effectiveOverrideToPersist =
+      if (normalizedOverride.isEmpty() || normalizedOverride == DEFAULT_BACKEND_URL) ""
+      else normalizedOverride
     context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
       putString(KEY_UPDATE_URL, cfg.updateManifestUrl.trim())
       putString(KEY_GH_OWNER, cfg.githubOwner.trim().ifBlank { DEFAULT_GITHUB_OWNER })
@@ -133,7 +230,8 @@ object IlmoraConfigStore {
       putString(KEY_OTP_URL, cfg.otpWebhookUrl.trim())
       putString(KEY_MAPS_KEY, cfg.mapsApiKey.trim())
       putString(KEY_SYNC_URL, cfg.syncEndpointUrl.trim())
-      putString(KEY_BACKEND_URL, cfg.backendBaseUrl.trim().trimEnd('/'))
+      if (effectiveOverrideToPersist.isEmpty()) remove(KEY_BACKEND_URL)
+      else putString(KEY_BACKEND_URL, effectiveOverrideToPersist)
       putInt(KEY_REMIND_LATER_HOURS, cfg.remindLaterHours.coerceIn(1, 720))
       putBoolean(KEY_SHARE_TELEMETRY, cfg.shareVersionTelemetry)
       apply()
@@ -148,9 +246,9 @@ object IlmoraConfigStore {
   }
 
   fun isUpdateSourceConfigured(cfg: IlmoraNativeConfig): Boolean {
-    val hasBackend = cfg.backendBaseUrl.startsWith("https://", ignoreCase = true)
+    val hasBackend = normalizeBackendApiBaseUrl(cfg.backendBaseUrl).isNotEmpty()
     val hasGitHub = cfg.githubOwner.isNotBlank() && cfg.githubRepo.isNotBlank()
-    val hasManifest = cfg.updateManifestUrl.startsWith("https://", ignoreCase = true)
+    val hasManifest = runCatching { validateManifestUrl(cfg.updateManifestUrl) }.getOrDefault("").isNotEmpty()
     return hasBackend || hasGitHub || hasManifest
   }
 
@@ -259,7 +357,9 @@ object IlmoraConfigStore {
         put("githubRepo", cfg.githubRepo)
         put("githubAssetPattern", cfg.githubAssetPattern)
         put("backendBaseUrl", cfg.backendBaseUrl)
-        put("backendConfigured", cfg.backendBaseUrl.startsWith("https://", ignoreCase = true))
+        put("backendBaseUrlOverride", cfg.backendBaseUrlOverride)
+        put("defaultBackendBaseUrl", DEFAULT_BACKEND_URL)
+        put("backendConfigured", normalizeBackendApiBaseUrl(cfg.backendBaseUrl).isNotEmpty())
         put("remindLaterHours", cfg.remindLaterHours)
         put("shareVersionTelemetry", cfg.shareVersionTelemetry)
         put("autoUpdateEnabled", cfg.autoUpdateEnabled)
@@ -280,12 +380,24 @@ object IlmoraConfigStore {
   fun updateFromJson(context: Context, jsonStr: String) {
     val obj = JSONObject(jsonStr)
     val current = loadConfig(context)
+    val nextManifestUrl =
+      if (obj.has("updateManifestUrl")) validateManifestUrl(obj.optString("updateManifestUrl"))
+      else current.updateManifestUrl
+    val hasBackendKey = obj.has("backendBaseUrlOverride") || obj.has("backendBaseUrl")
+    val nextBackendOverride =
+      if (hasBackendKey) {
+        val raw =
+          if (obj.has("backendBaseUrlOverride")) obj.optString("backendBaseUrlOverride")
+          else obj.optString("backendBaseUrl")
+        val validated = validateBackendApiBaseUrl(raw)
+        if (validated == DEFAULT_BACKEND_URL) "" else validated
+      } else {
+        current.backendBaseUrlOverride
+      }
     saveConfig(
       context,
       IlmoraNativeConfig(
-        updateManifestUrl =
-          if (obj.has("updateManifestUrl")) obj.optString("updateManifestUrl")
-          else current.updateManifestUrl,
+        updateManifestUrl = nextManifestUrl,
         githubOwner =
           if (obj.has("githubOwner")) obj.optString("githubOwner").ifBlank { DEFAULT_GITHUB_OWNER }
           else current.githubOwner,
@@ -309,8 +421,7 @@ object IlmoraConfigStore {
           },
         syncEndpointUrl =
           if (obj.has("syncEndpointUrl")) obj.optString("syncEndpointUrl") else current.syncEndpointUrl,
-        backendBaseUrl =
-          if (obj.has("backendBaseUrl")) obj.optString("backendBaseUrl") else current.backendBaseUrl,
+        backendBaseUrl = nextBackendOverride.ifBlank { DEFAULT_BACKEND_URL },
         remindLaterHours =
           if (obj.has("remindLaterHours")) {
             obj.optInt("remindLaterHours", current.remindLaterHours).coerceIn(1, 720)
@@ -319,6 +430,7 @@ object IlmoraConfigStore {
           if (obj.has("shareVersionTelemetry")) {
             obj.optBoolean("shareVersionTelemetry", current.shareVersionTelemetry)
           } else current.shareVersionTelemetry,
+        backendBaseUrlOverride = nextBackendOverride,
       ),
     )
   }

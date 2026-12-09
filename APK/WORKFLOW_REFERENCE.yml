@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.3.1)"
+        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.7.0)"
         required: false
         type: string
       mandatory:
@@ -329,7 +329,32 @@ jobs:
               releaseDate: today
             };
             fs.writeFileSync(process.argv[2], JSON.stringify(payload, null, 2) + "\n");
-          ' "$NOTES_FILE" "$OUT_DIR/version.json"
+
+            const releaseJson = {
+              applicationName: "ILMORA",
+              packageName: "com.aistudio.ilmora.kxmpzq",
+              versionName,
+              versionCode,
+              releaseTag: tag,
+              releaseTitle: `ILMORA ${tag} (Build ${versionCode})`,
+              apkFileName: apkFile,
+              apkDownloadUrl: apkUrl,
+              sha256,
+              apkSizeBytes: sizeBytes,
+              signingSha256,
+              repository: `https://github.com/${repo}`,
+              releaseDate: today,
+              mandatory,
+              importance,
+              minimumSupportedVersion: minSupported
+            };
+            fs.writeFileSync(process.argv[3], JSON.stringify(releaseJson, null, 2) + "\n");
+          ' "$NOTES_FILE" "$OUT_DIR/version.json" "$OUT_DIR/release.json"
+
+          (
+            cd "$OUT_DIR"
+            sha256sum "${{ steps.meta.outputs.apk_filename }}" "release.json" "release-notes.md" > "SHA256SUMS.txt"
+          )
 
       - name: Clean sensitive temporary keystore material
         if: always()
@@ -342,6 +367,8 @@ jobs:
           path: |
             ${{ runner.temp }}/release-out/${{ steps.meta.outputs.apk_filename }}
             ${{ runner.temp }}/release-out/version.json
+            ${{ runner.temp }}/release-out/release.json
+            ${{ runner.temp }}/release-out/SHA256SUMS.txt
             ${{ runner.temp }}/release-out/release-notes.md
           retention-days: 14
 
@@ -388,19 +415,22 @@ jobs:
           gh release create "$TAG" \
             "$APK_FILE" \
             "release-bundle/version.json" \
+            "release-bundle/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
             --title "ILMORA $TAG (Build $VCODE)" \
             --notes-file "release-bundle/release-notes.md" \
             --latest
 
-      - name: Update APK/version.json on repository default branch
+      - name: Update APK/version.json and ILMORA/Release manifests on repository default branch
         run: |
           set -euo pipefail
-          mkdir -p APK
+          mkdir -p APK ILMORA/Release
           cp "release-bundle/version.json" "APK/version.json"
+          cp "release-bundle/release.json" "ILMORA/Release/release.json"
+          cp "release-bundle/SHA256SUMS.txt" "ILMORA/Release/SHA256SUMS.txt"
           git config user.name "ILMORA Release Automation"
           git config user.email "release-bot@ilmora-technology.local"
-          git add APK/version.json
+          git add APK/version.json ILMORA/Release/release.json ILMORA/Release/SHA256SUMS.txt
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): publish ILMORA ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"
             git pull --rebase origin "${{ github.event.repository.default_branch }}"

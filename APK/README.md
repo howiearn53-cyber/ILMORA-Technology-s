@@ -16,7 +16,7 @@ Current Android APK Release: `versionName = "1.7.0"`, `versionCode = 8` (Compani
 ## How Production Releases Work
 
 1. **Automated Build & Verification (`.github/workflows/ilmora-release.yml`)**
-   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.6.0`, `v1.7.0`, etc.).
+   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.7.0`, `v1.7.1`, etc.).
    - Validates `applicationId == com.aistudio.ilmora.kxmpzq`, valid semver `versionName`, and strictly increasing `versionCode` (blocks duplicate/lower builds).
    - Executes unit & Robolectric verification (`gradle :app:testDebugUnitTest`).
    - Decodes the signing keystore into temporary runner storage, signs the APK with APK Signature Scheme v1/v2/v3, runs `apksigner verify` and `aapt2 dump badging`, and computes exact `sha256`, `apkSizeBytes`, and `signingSha256`.
