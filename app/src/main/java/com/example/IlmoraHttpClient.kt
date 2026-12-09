@@ -19,6 +19,19 @@ object IlmoraHttpClient {
       .connectTimeout(15, TimeUnit.SECONDS)
       .readTimeout(60, TimeUnit.SECONDS)
       .writeTimeout(120, TimeUnit.SECONDS)
+      .followRedirects(true)
+      .followSslRedirects(true)
+      .retryOnConnectionFailure(true)
+      .build()
+  }
+
+  val downloadClient: OkHttpClient by lazy {
+    shared.newBuilder()
+      .connectTimeout(20, TimeUnit.SECONDS)
+      .readTimeout(120, TimeUnit.SECONDS)
+      .callTimeout(10, TimeUnit.MINUTES)
+      .followRedirects(true)
+      .followSslRedirects(true)
       .retryOnConnectionFailure(true)
       .build()
   }

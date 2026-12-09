@@ -29,11 +29,28 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
 
+import android.util.Log
+import java.net.URI
+
 enum class UpdateImportance {
   OPTIONAL,
   IMPORTANT,
   MANDATORY,
 }
+
+enum class DownloadPhase(val wireName: String) {
+  READY_TO_DOWNLOAD("ready_to_download"),
+  STARTING_DOWNLOAD("starting_download"),
+  DOWNLOADING("downloading"),
+  DOWNLOAD_COMPLETED("download_completed"),
+  VERIFICATION_IN_PROGRESS("verification_in_progress"),
+  VERIFICATION_FAILED("verification_failed"),
+  DOWNLOAD_FAILED("download_failed"),
+  READY_TO_INSTALL("ready_to_install"),
+  PERMISSION_REQUIRED("permission_required"),
+}
+
+class ApkVerificationException(message: String) : IllegalStateException(message)
 
 data class RemoteVersionManifest(
   val versionName: String,
@@ -77,6 +94,7 @@ data class UpdateUiState(
   val apkSizeBytes: Long = 0L,
   val downloading: Boolean = false,
   val progressPercent: Int = 0,
+  val downloadPhase: DownloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
   val checksumVerified: Boolean = false,
   val verifiedApkPath: String? = null,
   val needsUnknownSourcesPermission: Boolean = false,
@@ -889,10 +907,30 @@ object UpdateManager {
   }
 
   fun isDirectApkAssetUrl(url: String): Boolean {
-    val clean = url.trim().lowercase(Locale.US)
+    val trimmed = url.trim()
+    val clean = trimmed.lowercase(Locale.US)
     if (!clean.startsWith("https://")) return false
-    if (clean.contains("/releases/tag/")) return false
-    return clean.endsWith(".apk") || clean.contains(".apk?") || clean.contains("/releases/download/")
+    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase(Locale.US).orEmpty()
+    val path = uri.path?.lowercase(Locale.US).orEmpty()
+    if (host.isBlank() || path.isBlank()) return false
+    if (
+      path.contains("/releases/tag/") ||
+        path.contains("/archive/") ||
+        path.contains("/blob/") ||
+        path.contains("/tree/") ||
+        path.endsWith(".zip") ||
+        path.endsWith(".tar.gz") ||
+        path.endsWith(".tgz") ||
+        path.endsWith(".json") ||
+        path.endsWith(".sha256") ||
+        path.endsWith(".txt") ||
+        path.endsWith(".html") ||
+        path.endsWith(".htm")
+    ) {
+      return false
+    }
+    return path.endsWith(".apk") || clean.contains(".apk?")
   }
 
   fun normalizeSha256Hex(raw: String): String {
@@ -964,6 +1002,17 @@ object UpdateManager {
     return runCatching { StatFs(dir.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
   }
 
+  private val downloadHttpClient
+    get() = IlmoraHttpClient.downloadClient
+
+  private fun sanitizeUrlForLog(rawUrl: String): String {
+    return runCatching {
+        val u = URI(rawUrl.trim())
+        "https://${u.host.orEmpty()}${u.path.orEmpty()}"
+      }
+      .getOrDefault("invalid-url")
+  }
+
   suspend fun downloadAndVerifyApk(
     context: Context,
     apkUrl: String,
@@ -972,22 +1021,24 @@ object UpdateManager {
     expectedSigningSha256: String = "",
     expectedSizeBytes: Long = 0L,
     requireTrustedChecksum: Boolean = true,
+    onPhaseChanged: (DownloadPhase) -> Unit = {},
     onProgress: (Int) -> Unit,
   ): Result<File> =
     withContext(Dispatchers.IO) {
       downloadMutex.withLock {
         try {
-          if (!ConnectivityObserver(context).isCurrentlyOnline()) {
-            error("No internet connection. Connect to Wi-Fi or mobile data to download the update.")
-          }
+          onPhaseChanged(DownloadPhase.STARTING_DOWNLOAD)
           require(isDirectApkAssetUrl(apkUrl)) {
             "Update URL must point directly to a verified HTTPS .apk asset."
           }
           val cleanExpectedSha = normalizeSha256Hex(expectedApkSha256)
           if (requireTrustedChecksum && cleanExpectedSha.isEmpty()) {
-            error(
+            throw ApkVerificationException(
               "This release does not provide a trusted SHA-256 checksum. Installation blocked to protect your device."
             )
+          }
+          if (!ConnectivityObserver(context).isCurrentlyOnline()) {
+            error("No internet connection. Connect to Wi-Fi or mobile data to download the update.")
           }
 
           val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -1016,7 +1067,8 @@ object UpdateManager {
 
           val reqBuilder =
             Request.Builder()
-              .url(apkUrl)
+              .url(apkUrl.trim())
+              .header("Accept", "application/vnd.android.package-archive, application/octet-stream")
               .header("User-Agent", IlmoraHttpClient.userAgent)
               .get()
           if (canAttemptResume) {
@@ -1024,25 +1076,41 @@ object UpdateManager {
             reqBuilder.header("If-Range", storedEtag)
           }
 
-          httpClient.newCall(reqBuilder.build()).execute().use { response ->
+          downloadHttpClient.newCall(reqBuilder.build()).execute().use { response ->
             val appendMode = response.code == 206 && canAttemptResume
             if (response.code == 401 || response.code == 403 || response.code == 429) {
               error(IlmoraHttpClient.formatGitHubHttpError(response))
             }
+            if (response.code == 404) {
+              error(
+                "Update APK file was not found on the release server (HTTP 404). Make sure the release APK is published."
+              )
+            }
             if (response.code == 416 && partFile.exists()) {
               partFile.delete()
               etagFile.delete()
-              error("Download offset expired. Tap Update Now to restart cleanly.")
+              error("Download offset expired. Tap Retry Download to restart cleanly.")
             }
             if (!response.isSuccessful) {
               error("APK download failed with HTTP ${response.code}.")
             }
+            val contentType = response.header("Content-Type")?.lowercase(Locale.US).orEmpty()
+            if (IlmoraHttpClient.looksLikeHtmlResponse("", contentType)) {
+              error("Release download endpoint returned an HTML page instead of an APK file.")
+            }
             val body = response.body ?: error("Empty APK download response.")
             val contentLen = body.contentLength()
-            val totalBytes = if (appendMode && contentLen > 0) existingBytes + contentLen else contentLen
+            val resolvedExpectedTotal =
+              when {
+                appendMode && contentLen > 0L -> existingBytes + contentLen
+                contentLen > 0L -> contentLen
+                expectedSizeBytes > 0L -> expectedSizeBytes
+                else -> -1L
+              }
             var downloaded = if (appendMode) existingBytes else 0L
 
-            val remainingToWrite = if (totalBytes > 0) (totalBytes - downloaded).coerceAtLeast(0L) else 0L
+            val remainingToWrite =
+              if (resolvedExpectedTotal > 0L) (resolvedExpectedTotal - downloaded).coerceAtLeast(0L) else 0L
             if (remainingToWrite > 0L) {
               val availNow = getAvailableBytes(updatesDir)
               if (availNow < remainingToWrite + 10L * 1024L * 1024L) {
@@ -1058,6 +1126,7 @@ object UpdateManager {
               runCatching { etagFile.writeText(respEtag) }
             }
 
+            onPhaseChanged(DownloadPhase.DOWNLOADING)
             body.byteStream().use { input ->
               FileOutputStream(partFile, appendMode).use { output ->
                 val buffer = ByteArray(16 * 1024)
@@ -1068,8 +1137,8 @@ object UpdateManager {
                   if (read <= 0) break
                   output.write(buffer, 0, read)
                   downloaded += read
-                  if (totalBytes > 0) {
-                    val pct = ((downloaded * 100) / totalBytes).toInt().coerceIn(0, 100)
+                  if (resolvedExpectedTotal > 0L) {
+                    val pct = ((downloaded * 100L) / resolvedExpectedTotal).toInt().coerceIn(0, 100)
                     if (pct != lastPct) {
                       lastPct = pct
                       onProgress(pct)
@@ -1079,12 +1148,16 @@ object UpdateManager {
                 output.fd.sync()
               }
             }
-            if (totalBytes > 0 && downloaded != totalBytes) {
-              error("Download interrupted ($downloaded of $totalBytes bytes). Tap Retry Download to resume.")
+            if (contentLen > 0L) {
+              val expectedEnd = if (appendMode) existingBytes + contentLen else contentLen
+              if (downloaded != expectedEnd) {
+                error("Download interrupted ($downloaded of $expectedEnd bytes). Tap Retry Download to resume.")
+              }
             }
           }
 
           currentCoroutineContext().ensureActive()
+          onPhaseChanged(DownloadPhase.DOWNLOAD_COMPLETED)
           if (apkFile.exists()) apkFile.delete()
           if (!partFile.renameTo(apkFile)) {
             partFile.copyTo(apkFile, overwrite = true)
@@ -1092,6 +1165,7 @@ object UpdateManager {
           }
           etagFile.delete()
 
+          onPhaseChanged(DownloadPhase.VERIFICATION_IN_PROGRESS)
           verifyDownloadedApkCompatibility(
             context = context,
             apkFile = apkFile,
@@ -1100,10 +1174,17 @@ object UpdateManager {
             expectedSigningSha256 = expectedSigningSha256,
             requireSha256 = requireTrustedChecksum,
           )
+          onPhaseChanged(DownloadPhase.READY_TO_INSTALL)
           Result.success(apkFile)
         } catch (ce: CancellationException) {
           throw ce
+        } catch (ve: ApkVerificationException) {
+          Log.e("UpdateManager", "APK verification failed for ${sanitizeUrlForLog(apkUrl)}: ${ve.message}", ve)
+          onPhaseChanged(DownloadPhase.VERIFICATION_FAILED)
+          Result.failure(ve)
         } catch (t: Throwable) {
+          Log.e("UpdateManager", "APK download failed for ${sanitizeUrlForLog(apkUrl)}: ${t.message}", t)
+          onPhaseChanged(DownloadPhase.DOWNLOAD_FAILED)
           Result.failure(t)
         }
       }
@@ -1118,26 +1199,27 @@ object UpdateManager {
     requireSha256: Boolean = false,
   ) {
     if (!apkFile.exists() || apkFile.length() < 100_000L) {
-      error("Downloaded file is too small or missing to be a valid ILMORA APK.")
+      throw ApkVerificationException("Downloaded file is too small or missing to be a valid ILMORA APK.")
     }
 
     val magic = ByteArray(4)
     FileInputStream(apkFile).use { fis ->
       if (fis.read(magic) != 4 || magic[0] != 0x50.toByte() || magic[1] != 0x4B.toByte()) {
-        error("Downloaded file is not a valid APK archive.")
+        apkFile.delete()
+        throw ApkVerificationException("Downloaded file is not a valid APK archive.")
       }
     }
 
     val cleanExpectedSha = normalizeSha256Hex(expectedApkSha256)
     if (requireSha256 && cleanExpectedSha.isEmpty()) {
       apkFile.delete()
-      error("Missing published SHA-256 checksum. Installation aborted for security.")
+      throw ApkVerificationException("Missing published SHA-256 checksum. Installation aborted for security.")
     }
     if (cleanExpectedSha.isNotEmpty()) {
       val actualSha = computeFileSha256Hex(apkFile)
       if (!actualSha.equals(cleanExpectedSha, ignoreCase = true)) {
         apkFile.delete()
-        error("APK SHA-256 checksum verification failed. File may be corrupted or tampered with.")
+        throw ApkVerificationException("APK SHA-256 checksum verification failed. File may be corrupted or tampered with.")
       }
     }
 
@@ -1156,11 +1238,14 @@ object UpdateManager {
       } else {
         @Suppress("DEPRECATION")
         pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
-      } ?: error("Android could not parse the downloaded APK package manifest.")
+      } ?: run {
+        apkFile.delete()
+        throw ApkVerificationException("Android could not parse the downloaded APK package manifest.")
+      }
 
     if (archiveInfo.packageName != context.packageName) {
       apkFile.delete()
-      error(
+      throw ApkVerificationException(
         "Package ID mismatch (${archiveInfo.packageName}). Update aborted because it does not match ${context.packageName}."
       )
     }
@@ -1168,12 +1253,14 @@ object UpdateManager {
     val archiveVersionCode = PackageInfoCompat.getLongVersionCode(archiveInfo)
     val installedVersionCode = getInstalledVersionCode(context)
     if (archiveVersionCode <= installedVersionCode) {
-      error(
+      apkFile.delete()
+      throw ApkVerificationException(
         "Downloaded APK version code ($archiveVersionCode) is not newer than installed build ($installedVersionCode)."
       )
     }
     if (archiveVersionCode < expectedMinVersionCode) {
-      error(
+      apkFile.delete()
+      throw ApkVerificationException(
         "Downloaded APK version code ($archiveVersionCode) does not match expected update version ($expectedMinVersionCode)."
       )
     }
@@ -1186,13 +1273,13 @@ object UpdateManager {
         archiveCerts.any { it.replace(":", "").lowercase(Locale.US) == cleanExpectedSign }
       if (!matchesExpected) {
         apkFile.delete()
-        error("Signing certificate does not match published ILMORA release signature.")
+        throw ApkVerificationException("Signing certificate does not match published ILMORA release signature.")
       }
     }
     if (installedCerts.isNotEmpty()) {
       if (archiveCerts.isEmpty() || installedCerts.intersect(archiveCerts.toSet()).isEmpty()) {
         apkFile.delete()
-        error(
+        throw ApkVerificationException(
           "Signing certificate mismatch. The downloaded APK is signed with a different keystore than your installed ILMORA app and cannot install as an update."
         )
       }

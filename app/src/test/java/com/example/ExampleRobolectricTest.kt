@@ -1157,6 +1157,97 @@ class ExampleRobolectricTest {
   }
 
   @Test
+  fun `apk url validation accepts direct apk assets and rejects zip json and html urls`() {
+    assertTrue(
+      UpdateManager.isDirectApkAssetUrl(
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk"
+      )
+    )
+    assertTrue(
+      UpdateManager.isDirectApkAssetUrl(
+        "https://objects.githubusercontent.com/github-production-release-asset/123/ILMORA_v1.7.0.apk?X-Amz-Algorithm=AWS4"
+      )
+    )
+    listOf(
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/archive/refs/heads/main.zip",
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/version.json",
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/tag/v1.7.0",
+        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA.zip",
+        "http://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk",
+      )
+      .forEach { badUrl ->
+        assertFalse("Must reject non-APK or insecure URL: $badUrl", UpdateManager.isDirectApkAssetUrl(badUrl))
+      }
+  }
+
+  @Test
+  fun `downloadAndVerifyApk reports DownloadPhase and distinguishes verification vs download failures`() =
+    runBlocking {
+      val context = ApplicationProvider.getApplicationContext<Context>()
+
+      // 1. Missing trusted SHA-256 checksum triggers ApkVerificationException -> VERIFICATION_FAILED
+      val verPhases = mutableListOf<DownloadPhase>()
+      val verRes =
+        UpdateManager.downloadAndVerifyApk(
+          context = context,
+          apkUrl = "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk",
+          expectedMinVersionCode = BuildConfig.VERSION_CODE + 1,
+          expectedApkSha256 = "",
+          requireTrustedChecksum = true,
+          onPhaseChanged = { verPhases.add(it) },
+          onProgress = {},
+        )
+      assertTrue(verRes.isFailure)
+      assertTrue(verRes.exceptionOrNull() is ApkVerificationException)
+      assertEquals(DownloadPhase.VERIFICATION_FAILED, verPhases.lastOrNull())
+
+      // 2. Invalid non-APK URL fails with DOWNLOAD_FAILED
+      val dlPhases = mutableListOf<DownloadPhase>()
+      val dlRes =
+        UpdateManager.downloadAndVerifyApk(
+          context = context,
+          apkUrl = "https://github.com/howiearn53-cyber/ILMORA-Technology/archive/refs/heads/main.zip",
+          expectedMinVersionCode = BuildConfig.VERSION_CODE + 1,
+          expectedApkSha256 = "a".repeat(64),
+          requireTrustedChecksum = true,
+          onPhaseChanged = { dlPhases.add(it) },
+          onProgress = {},
+        )
+      assertTrue(dlRes.isFailure)
+      assertFalse(dlRes.exceptionOrNull() is ApkVerificationException)
+      assertEquals(DownloadPhase.DOWNLOAD_FAILED, dlPhases.lastOrNull())
+
+      // 3. Verify FileProvider URI creation works for updates cache path
+      val updatesDir = java.io.File(context.cacheDir, "updates").apply { mkdirs() }
+      val dummyApk = java.io.File(updatesDir, "test_update.apk").apply { writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04)) }
+      val installIntent = UpdateManager.createApkInstallerIntent(context, dummyApk)
+      assertEquals("application/vnd.android.package-archive", installIntent.type)
+      assertTrue(installIntent.data?.scheme == "content")
+      assertTrue(installIntent.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+  @Test
+  fun `web update buttons use closest delegation and support all download phases`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
+    assertTrue(
+      "Update/Download button click handler must use el.closest(...) so child <span>/<svg> taps start download",
+      html.contains("""el.closest("#appUpdateInstallBtn, #inAppUpdateNowBtn, [data-open-update-installer]")"""),
+    )
+    listOf(
+        "starting_download",
+        "download_completed",
+        "verification_in_progress",
+        "verification_failed",
+        "download_failed",
+        "Retry Download",
+      )
+      .forEach { stateToken ->
+        assertTrue("Missing update state token in index.html: $stateToken", html.contains(stateToken))
+      }
+  }
+
+  @Test
   fun `main activity renders webview host`() {
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("ilmora_webview").assertIsDisplayed()

@@ -209,16 +209,27 @@ fun IlmoraRootScreen(
     val resolvedVersionCode = if (m != null) m.versionCode else updateUiState.versionCode
     val resolvedVersionName = if (m != null) m.versionName else updateUiState.versionName
     val resolvedUpdateAvail = m?.updateAvailable ?: (resolvedVersionCode > BuildConfig.VERSION_CODE)
+    val effectiveOk =
+      okOverride &&
+        updateUiState.errorMessage.isNullOrBlank() &&
+        updateUiState.downloadPhase != DownloadPhase.DOWNLOAD_FAILED &&
+        updateUiState.downloadPhase != DownloadPhase.VERIFICATION_FAILED
     return JSONObject()
-      .put("ok", okOverride)
+      .put("ok", effectiveOk)
       .put("checking", updateUiState.checking)
       .put("downloading", updateUiState.downloading)
+      .put("downloadPhase", updateUiState.downloadPhase.wireName)
+      .put(
+        "canRetry",
+        updateUiState.downloadPhase == DownloadPhase.DOWNLOAD_FAILED ||
+          updateUiState.downloadPhase == DownloadPhase.VERIFICATION_FAILED,
+      )
       .put("progressPercent", updateUiState.progressPercent)
       .put("checksumVerified", updateUiState.checksumVerified)
       .put("verifiedApkReady", !updateUiState.verifiedApkPath.isNullOrBlank())
       .put("needsUnknownSourcesPermission", updateUiState.needsUnknownSourcesPermission)
       .put("statusMessage", updateUiState.statusMessage ?: extraMessage ?: "")
-      .put("errorMessage", updateUiState.errorMessage ?: (if (!okOverride) extraMessage ?: "" else ""))
+      .put("errorMessage", updateUiState.errorMessage ?: (if (!effectiveOk) extraMessage ?: "" else ""))
       .put("message", extraMessage ?: updateUiState.errorMessage ?: updateUiState.statusMessage ?: "")
       .put("updateAvailable", resolvedUpdateAvail)
       .put("mandatory", m?.mandatory ?: updateUiState.mandatory)
@@ -264,6 +275,12 @@ fun IlmoraRootScreen(
     manifest: RemoteVersionManifest,
     openDialog: Boolean,
   ) {
+    val resetPhase =
+      if (!updateUiState.downloading && updateUiState.verifiedApkPath.isNullOrBlank()) {
+        DownloadPhase.READY_TO_DOWNLOAD
+      } else {
+        updateUiState.downloadPhase
+      }
     updateUiState =
       updateUiState.copy(
         showDialog = if (openDialog) true else updateUiState.showDialog,
@@ -279,6 +296,8 @@ fun IlmoraRootScreen(
         apkSha256 = manifest.apkSha256,
         signingSha256 = manifest.signingSha256,
         apkSizeBytes = manifest.apkSizeBytes,
+        downloadPhase = resetPhase,
+        errorMessage = if (!updateUiState.downloading) null else updateUiState.errorMessage,
       )
   }
 
@@ -331,15 +350,18 @@ fun IlmoraRootScreen(
       runCatching {
           unknownSourcesSettingsLauncher.launch(UpdateManager.createUnknownSourcesSettingsIntent(context))
         }
-        .onFailure {
+        .onFailure { err ->
+          android.util.Log.e("ILMORAUpdate", "Failed opening unknown sources settings: ${err.message}", err)
           updateUiState =
             updateUiState.copy(
+              downloadPhase = DownloadPhase.PERMISSION_REQUIRED,
               errorMessage = "Unable to open install permission settings. Please try again.",
             )
-          pushUpdateStateToWebView()
+          pushUpdateStateToWebView(okOverride = false)
         }
       updateUiState =
         updateUiState.copy(
+          downloadPhase = DownloadPhase.PERMISSION_REQUIRED,
           checksumVerified = true,
           verifiedApkPath = apkFile.absolutePath,
           needsUnknownSourcesPermission = true,
@@ -357,6 +379,7 @@ fun IlmoraRootScreen(
       .onSuccess {
         updateUiState =
           updateUiState.copy(
+            downloadPhase = DownloadPhase.READY_TO_INSTALL,
             checksumVerified = true,
             verifiedApkPath = apkFile.absolutePath,
             needsUnknownSourcesPermission = false,
@@ -365,18 +388,37 @@ fun IlmoraRootScreen(
           )
         pushUpdateStateToWebView()
       }
-      .onFailure {
+      .onFailure { err ->
+        android.util.Log.e("ILMORAUpdate", "Failed launching APK installer: ${err.message}", err)
         updateUiState =
           updateUiState.copy(
+            downloadPhase = DownloadPhase.VERIFICATION_FAILED,
             errorMessage = "Unable to start installation right now. Please try again.",
           )
-        pushUpdateStateToWebView()
+        pushUpdateStateToWebView(okOverride = false)
       }
   }
 
   fun startVerifiedApkDownloadOrInstall() {
+    if (
+      activeDownloadJob?.isActive == true ||
+        updateUiState.downloading ||
+        updateUiState.downloadPhase == DownloadPhase.STARTING_DOWNLOAD ||
+        updateUiState.downloadPhase == DownloadPhase.VERIFICATION_IN_PROGRESS
+    ) {
+      android.util.Log.d("ILMORAUpdate", "Duplicate download request ignored while active.")
+      return
+    }
+
     val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
     if (verifiedFile != null) {
+      updateUiState =
+        updateUiState.copy(
+          downloadPhase = DownloadPhase.VERIFICATION_IN_PROGRESS,
+          errorMessage = null,
+          statusMessage = "Verification in progress…",
+        )
+      pushUpdateStateToWebView()
       runCatching {
           UpdateManager.verifyDownloadedApkCompatibility(
             context = context,
@@ -388,27 +430,22 @@ fun IlmoraRootScreen(
           )
           launchApkInstallFlow(verifiedFile)
         }
-        .onFailure {
+        .onFailure { err ->
+          android.util.Log.e("ILMORAUpdate", "Cached APK verification failed: ${err.message}", err)
           updateUiState =
             updateUiState.copy(
               verifiedApkPath = null,
               checksumVerified = false,
-              errorMessage = "Unable to verify update package. Please try again.",
+              downloadPhase = DownloadPhase.VERIFICATION_FAILED,
+              statusMessage = null,
+              errorMessage = "Verification failed. Tap Retry Download to try again.",
             )
-          pushUpdateStateToWebView()
+          pushUpdateStateToWebView(okOverride = false)
         }
       return
     }
 
-    val url = updateUiState.apkUrl.ifBlank { lastCheckedManifest?.apkDownloadUrl.orEmpty() }
-    if (url.isBlank()) {
-      updateUiState =
-        updateUiState.copy(
-          errorMessage = "Unable to start update right now. Please check for updates again.",
-        )
-      pushUpdateStateToWebView()
-      return
-    }
+    var resolvedUrl = updateUiState.apkUrl.ifBlank { lastCheckedManifest?.apkDownloadUrl.orEmpty() }
     val expectedCode =
       updateUiState.versionCode
         .takeIf { it > 0 }
@@ -419,24 +456,27 @@ fun IlmoraRootScreen(
       updateUiState.signingSha256.ifBlank { lastCheckedManifest?.signingSha256.orEmpty() }
     var expectedSize =
       updateUiState.apkSizeBytes.takeIf { it > 0L } ?: (lastCheckedManifest?.apkSizeBytes ?: 0L)
-    var resolvedUrl = url
     var resolvedCode = expectedCode
 
     updateUiState =
       updateUiState.copy(
         downloading = true,
+        downloadPhase = DownloadPhase.STARTING_DOWNLOAD,
         progressPercent = 0,
+        checksumVerified = false,
+        verifiedApkPath = null,
+        needsUnknownSourcesPermission = false,
         errorMessage = null,
-        statusMessage = "Downloading app update…",
+        statusMessage = "Starting download…",
       )
     pushUpdateStateToWebView()
 
-    activeDownloadJob?.cancel()
     activeDownloadJob =
       scope.launch {
         try {
-          if (UpdateManager.normalizeSha256Hex(expectedSha).isEmpty()) {
-            val refreshed = UpdateManager.checkForUpdates(context).getOrNull()
+          if (resolvedUrl.isBlank() || UpdateManager.normalizeSha256Hex(expectedSha).isEmpty()) {
+            val checkRes = UpdateManager.checkForUpdates(context)
+            val refreshed = checkRes.getOrNull()
             if (refreshed != null) {
               lastCheckedManifest = refreshed
               applyManifestToUpdateUiState(refreshed, openDialog = false)
@@ -445,8 +485,40 @@ fun IlmoraRootScreen(
               if (refreshed.apkSizeBytes > 0L) expectedSize = refreshed.apkSizeBytes
               if (refreshed.apkDownloadUrl.isNotBlank()) resolvedUrl = refreshed.apkDownloadUrl
               if (refreshed.versionCode > 0) resolvedCode = refreshed.versionCode
+            } else if (resolvedUrl.isBlank()) {
+              val checkErr = checkRes.exceptionOrNull()
+              android.util.Log.e("ILMORAUpdate", "Manifest refresh before download failed: ${checkErr?.message}", checkErr)
+              withContext(Dispatchers.Main) {
+                activeDownloadJob = null
+                updateUiState =
+                  updateUiState.copy(
+                    downloading = false,
+                    downloadPhase = DownloadPhase.DOWNLOAD_FAILED,
+                    statusMessage = null,
+                    errorMessage = "Download failed. Unable to locate update package. Please try again.",
+                  )
+                pushUpdateStateToWebView(okOverride = false)
+              }
+              return@launch
             }
           }
+
+          if (!UpdateManager.isDirectApkAssetUrl(resolvedUrl)) {
+            android.util.Log.e("ILMORAUpdate", "Blocked invalid non-APK download URL.")
+            withContext(Dispatchers.Main) {
+              activeDownloadJob = null
+              updateUiState =
+                updateUiState.copy(
+                  downloading = false,
+                  downloadPhase = DownloadPhase.DOWNLOAD_FAILED,
+                  statusMessage = null,
+                  errorMessage = "Download failed. Update file is unavailable right now.",
+                )
+              pushUpdateStateToWebView(okOverride = false)
+            }
+            return@launch
+          }
+
           UpdateManager.downloadAndVerifyApk(
               context = context,
               apkUrl = resolvedUrl,
@@ -455,9 +527,37 @@ fun IlmoraRootScreen(
               expectedSigningSha256 = expectedSignSha,
               expectedSizeBytes = expectedSize,
               requireTrustedChecksum = true,
+              onPhaseChanged = { phase ->
+                scope.launch(Dispatchers.Main.immediate) {
+                  if (activeDownloadJob == null && phase != DownloadPhase.READY_TO_INSTALL) return@launch
+                  val phaseMsg =
+                    when (phase) {
+                      DownloadPhase.STARTING_DOWNLOAD -> "Starting download…"
+                      DownloadPhase.DOWNLOADING -> "Downloading app update…"
+                      DownloadPhase.DOWNLOAD_COMPLETED -> "Download completed."
+                      DownloadPhase.VERIFICATION_IN_PROGRESS -> "Verification in progress…"
+                      DownloadPhase.READY_TO_INSTALL -> "Update verified and ready to install."
+                      DownloadPhase.VERIFICATION_FAILED -> null
+                      DownloadPhase.DOWNLOAD_FAILED -> null
+                      else -> updateUiState.statusMessage
+                    }
+                  updateUiState =
+                    updateUiState.copy(
+                      downloadPhase = phase,
+                      statusMessage = phaseMsg,
+                    )
+                  pushUpdateStateToWebView()
+                }
+              },
             ) { pct ->
-              scope.launch(Dispatchers.Main) {
-                updateUiState = updateUiState.copy(progressPercent = pct)
+              scope.launch(Dispatchers.Main.immediate) {
+                if (!updateUiState.downloading) return@launch
+                updateUiState =
+                  updateUiState.copy(
+                    downloadPhase = DownloadPhase.DOWNLOADING,
+                    progressPercent = pct,
+                    statusMessage = "Downloading app update…",
+                  )
                 pushUpdateStateToWebView()
               }
             }
@@ -468,6 +568,7 @@ fun IlmoraRootScreen(
                   updateUiState.copy(
                     downloading = false,
                     progressPercent = 100,
+                    downloadPhase = DownloadPhase.READY_TO_INSTALL,
                     checksumVerified = true,
                     verifiedApkPath = apkFile.absolutePath,
                     errorMessage = null,
@@ -477,7 +578,9 @@ fun IlmoraRootScreen(
                 launchApkInstallFlow(apkFile)
               }
             }
-            .onFailure {
+            .onFailure { err ->
+              android.util.Log.e("ILMORAUpdate", "Update download/verification failed: ${err.message}", err)
+              val isVerificationFailure = err is ApkVerificationException
               withContext(Dispatchers.Main) {
                 activeDownloadJob = null
                 updateUiState =
@@ -485,10 +588,18 @@ fun IlmoraRootScreen(
                     downloading = false,
                     verifiedApkPath = null,
                     checksumVerified = false,
+                    downloadPhase =
+                      if (isVerificationFailure) DownloadPhase.VERIFICATION_FAILED
+                      else DownloadPhase.DOWNLOAD_FAILED,
                     statusMessage = null,
-                    errorMessage = "Unable to complete the update right now. Please try again.",
+                    errorMessage =
+                      if (isVerificationFailure) {
+                        "Verification failed. Tap Retry Download to try again."
+                      } else {
+                        "Download failed. Tap Retry Download to try again."
+                      },
                   )
-                pushUpdateStateToWebView()
+                pushUpdateStateToWebView(okOverride = false)
               }
             }
         } catch (_: CancellationException) {
@@ -497,7 +608,9 @@ fun IlmoraRootScreen(
             updateUiState =
               updateUiState.copy(
                 downloading = false,
+                downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
                 statusMessage = "Download cancelled.",
+                errorMessage = null,
               )
             pushUpdateStateToWebView()
           }
@@ -1160,7 +1273,9 @@ fun IlmoraRootScreen(
                         updateUiState =
                           updateUiState.copy(
                             downloading = false,
+                            downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
                             statusMessage = "Download cancelled.",
+                            errorMessage = null,
                           )
                         pushUpdateStateToWebView()
                       }
@@ -1706,8 +1821,15 @@ fun IlmoraRootScreen(
                 }
               }
               if (updateUiState.downloading) {
+                val progressLabel =
+                  when (updateUiState.downloadPhase) {
+                    DownloadPhase.STARTING_DOWNLOAD -> "Starting download…"
+                    DownloadPhase.DOWNLOAD_COMPLETED -> "Download completed"
+                    DownloadPhase.VERIFICATION_IN_PROGRESS -> "Verification in progress…"
+                    else -> "${stringResource(R.string.update_downloading)} ${updateUiState.progressPercent}%"
+                  }
                 Text(
-                  text = "${stringResource(R.string.update_downloading)} ${updateUiState.progressPercent}%",
+                  text = progressLabel,
                   fontSize = 12.sp,
                   fontWeight = FontWeight.Bold,
                   color = IlmoraRoyalBlue,
@@ -1728,7 +1850,7 @@ fun IlmoraRootScreen(
               }
               if (updateUiState.errorMessage != null) {
                 Text(
-                  text = "Unable to complete update right now. Please try again.",
+                  text = updateUiState.errorMessage ?: "Unable to complete update right now. Please try again.",
                   color = Color(0xFFB91C1C),
                   fontSize = 12.sp,
                   fontWeight = FontWeight.SemiBold,
@@ -1747,9 +1869,11 @@ fun IlmoraRootScreen(
                       updateUiState =
                         updateUiState.copy(
                           downloading = false,
+                          downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
                           statusMessage = "Download paused. Tap Update to try again.",
                           errorMessage = null,
                         )
+                      pushUpdateStateToWebView()
                     },
                     modifier = Modifier.testTag("update_cancel_button"),
                   ) {

@@ -2288,6 +2288,7 @@
         nativeConfigCache: null,
         updateCheckMsg: "",
         updateCheckLoading: false,
+        updateStarting: false,
         lastUpdateResult: null,
         updateBannerDismissedInSession: false,
         adminTechSubTab: "github", // github | releases | config
@@ -2445,6 +2446,17 @@
           updateFailedTitle: "Update check unavailable",
           updateFailedDesc: "Unable to check right now. Please try again.",
           updateDownloadingTitle: "Downloading update...",
+          updateStartingTitle: "Starting download...",
+          updateStartingDesc: "Preparing secure download from release server.",
+          updateDownloadCompletedTitle: "Download completed",
+          updateVerifyingTitle: "Verification in progress...",
+          updateVerifyingDesc: "Checking update authenticity and integrity before installation.",
+          updateDownloadFailedTitle: "Download failed",
+          updateDownloadFailedDesc: "Could not download the update right now. Tap Retry Download to try again.",
+          updateVerificationFailedTitle: "Verification failed",
+          updateVerificationFailedDesc: "The downloaded file could not be verified safely. Tap Retry Download to try again.",
+          updateReadyToDownloadTag: "Ready to Download",
+          updateRetryDownloadBtn: "Retry Download",
           updateReadyTitle: "Ready to install",
           updateReadyDesc: "Your update is ready. Tap below to finish installing.",
           updatePermTitle: "Install permission needed",
@@ -2545,6 +2557,17 @@
           updateFailedTitle: "اپڈیٹ چیک نہیں ہو سکی",
           updateFailedDesc: "اس وقت اپڈیٹ چیک نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
           updateDownloadingTitle: "اپڈیٹ ڈاؤن لوڈ ہو رہی ہے...",
+          updateStartingTitle: "ڈاؤن لوڈ شروع ہو رہی ہے...",
+          updateStartingDesc: "محفوظ اپڈیٹ ڈاؤن لوڈ شروع کی جا رہی ہے۔",
+          updateDownloadCompletedTitle: "ڈاؤن لوڈ مکمل ہو گئی",
+          updateVerifyingTitle: "تصدیق جاری ہے...",
+          updateVerifyingDesc: "انسٹال کرنے سے پہلے اپڈیٹ کی تصدیق کی جا رہی ہے۔",
+          updateDownloadFailedTitle: "ڈاؤن لوڈ ناکام ہو گئی",
+          updateDownloadFailedDesc: "اس وقت اپڈیٹ ڈاؤن لوڈ نہیں ہو سکی۔ براہ کرم دوبارہ ڈاؤن لوڈ کریں۔",
+          updateVerificationFailedTitle: "تصدیق ناکام ہو گئی",
+          updateVerificationFailedDesc: "ڈاؤن لوڈ کردہ فائل کی تصدیق نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
+          updateReadyToDownloadTag: "ڈاؤن لوڈ کے لیے تیار",
+          updateRetryDownloadBtn: "دوبارہ ڈاؤن لوڈ کریں",
           updateReadyTitle: "انسٹال کے لیے تیار",
           updateReadyDesc: "اپڈیٹ تیار ہے۔ مکمل کرنے کے لیے نیچے بٹن دبائیں۔",
           updatePermTitle: "انسٹال کی اجازت درکار ہے",
@@ -2846,30 +2869,53 @@
         resolveState: function () {
           var cfg = getNativeConfigSafe();
           var upd = ui.lastUpdateResult || {};
+          var rawPhase = String(upd.downloadPhase || "");
           var isChecking = !!(ui.updateCheckLoading || upd.checking);
-          var isDownloading = !!upd.downloading;
-          var needsPerm = !!upd.needsUnknownSourcesPermission;
-          var verifiedReady = !!upd.verifiedApkReady;
-          var hasUpdate = !!(upd.ok && upd.updateAvailable);
-          var failed = upd.ok === false && !isChecking && !isDownloading;
+          var isStarting = !!(ui.updateStarting || rawPhase === "starting_download");
+          var isVerifying = rawPhase === "verification_in_progress";
+          var isDownloadDone = rawPhase === "download_completed";
+          var isDownloading = !!(upd.downloading && !isStarting && !isVerifying && !isDownloadDone);
+          var needsPerm = !!(upd.needsUnknownSourcesPermission || rawPhase === "permission_required");
+          var verifiedReady = !!(upd.verifiedApkReady || rawPhase === "ready_to_install");
+          var verificationFailed = rawPhase === "verification_failed";
+          var downloadFailed = rawPhase === "download_failed";
+          var hasUpdate = !!(upd.updateAvailable && (upd.ok !== false || downloadFailed || verificationFailed));
+          var failed = (upd.ok === false || downloadFailed || verificationFailed) && !isChecking && !isStarting && !isDownloading && !isVerifying;
           var progressPct = Math.max(0, Math.min(100, Number(upd.progressPercent) || 0));
           var phase = isChecking
             ? "checking"
-            : (isDownloading
-              ? "downloading"
-              : (needsPerm
-                ? "permission_required"
-                : (verifiedReady
-                  ? "ready_to_install"
-                  : (hasUpdate
-                    ? "update_available"
-                    : (failed ? "error" : "up_to_date")))));
+            : (isStarting
+              ? "starting_download"
+              : (isDownloading
+                ? "downloading"
+                : (isDownloadDone
+                  ? "download_completed"
+                  : (isVerifying
+                    ? "verification_in_progress"
+                    : (needsPerm
+                      ? "permission_required"
+                      : (verifiedReady
+                        ? "ready_to_install"
+                        : (verificationFailed
+                          ? "verification_failed"
+                          : (downloadFailed
+                            ? "download_failed"
+                            : (hasUpdate
+                              ? "ready_to_download"
+                              : (failed ? "error" : "up_to_date"))))))))));
           return {
             phase: phase,
             isChecking: isChecking,
+            isStarting: isStarting,
             isDownloading: isDownloading,
+            isDownloadDone: isDownloadDone,
+            isVerifying: isVerifying,
+            isBusyDownload: isStarting || isDownloading || isDownloadDone || isVerifying,
             needsPerm: needsPerm,
             verifiedReady: verifiedReady,
+            verificationFailed: verificationFailed,
+            downloadFailed: downloadFailed,
+            canRetryDownload: !!(upd.canRetry || verificationFailed || downloadFailed),
             hasUpdate: hasUpdate,
             failed: failed,
             mandatory: !!upd.mandatory,
@@ -2888,6 +2934,7 @@
               if (nativeUpd && typeof nativeUpd === "object") {
                 ui.lastUpdateResult = nativeUpd;
                 ui.updateCheckLoading = !!nativeUpd.checking;
+                ui.updateStarting = nativeUpd.downloadPhase === "starting_download";
               }
             } catch (eUpd) {}
           }
@@ -2910,6 +2957,7 @@
               ui.lastUpdateResult = {
                 ok: true,
                 checking: false,
+                downloadPhase: "ready_to_download",
                 updateAvailable: false,
                 currentVersionName: cfg.versionName || "1.7.0",
                 latestVersionName: cfg.versionName || "1.7.0"
@@ -2922,13 +2970,23 @@
         onNativeResult: function (jsonStr) {
           try {
             var res = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
+            var phase = (res && res.downloadPhase) || "";
             ui.updateCheckLoading = !!(res && res.checking);
+            ui.updateStarting = phase === "starting_download";
             ui.lastUpdateResult = res;
-            if (!res || !res.ok) {
-              ui.updateCheckMsg = t("updateFailedDesc");
-            } else if (res.downloading) {
+            if (phase === "starting_download") {
+              ui.updateCheckMsg = t("updateStartingTitle");
+            } else if (phase === "downloading" || (res && res.downloading)) {
               ui.updateCheckMsg = t("updateDownloadingTitle") + " " + (Number(res.progressPercent) || 0) + "%";
-            } else if (res.errorMessage) {
+            } else if (phase === "download_completed") {
+              ui.updateCheckMsg = t("updateDownloadCompletedTitle");
+            } else if (phase === "verification_in_progress") {
+              ui.updateCheckMsg = t("updateVerifyingTitle");
+            } else if (phase === "verification_failed") {
+              ui.updateCheckMsg = t("updateVerificationFailedDesc");
+            } else if (phase === "download_failed") {
+              ui.updateCheckMsg = t("updateDownloadFailedDesc");
+            } else if (!res || !res.ok || res.errorMessage) {
               ui.updateCheckMsg = t("updateFailedDesc");
             } else if (res.updateAvailable) {
               ui.updateBannerDismissedInSession = false;
@@ -2939,22 +2997,37 @@
             renderAll();
           } catch (err) {
             ui.updateCheckLoading = false;
-            ui.lastUpdateResult = { ok: false, checking: false };
+            ui.updateStarting = false;
+            ui.lastUpdateResult = { ok: false, checking: false, downloadPhase: "download_failed" };
             ui.updateCheckMsg = t("updateFailedDesc");
             renderAll();
           }
         },
         startDownloadOrInstall: function () {
+          var st = UpdateController.resolveState();
+          if (st.isBusyDownload) return;
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.startAppUpdateDownload === "function") {
+            ui.updateStarting = true;
+            ui.lastUpdateResult = Object.assign({}, ui.lastUpdateResult || {}, {
+              ok: true,
+              downloading: true,
+              downloadPhase: "starting_download",
+              progressPercent: 0,
+              errorMessage: ""
+            });
+            ui.updateCheckMsg = t("updateStartingTitle");
+            renderAll();
             window.IlmoraAndroidBridge.startAppUpdateDownload();
           } else if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.openUpdateInstallerDialog === "function") {
+            ui.updateStarting = true;
+            renderAll();
             window.IlmoraAndroidBridge.openUpdateInstallerDialog();
           } else {
             showToast(t("updateNotAvailableDesc"));
           }
-          renderAll();
         },
         cancelDownload: function () {
+          ui.updateStarting = false;
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.cancelAppUpdateDownload === "function") {
             window.IlmoraAndroidBridge.cancelAppUpdateDownload();
           }
@@ -2975,10 +3048,15 @@
         var st = UpdateController.resolveState();
 
         if (compact) {
-          if (!st.hasUpdate && !st.verifiedReady && !st.needsPerm && !st.isDownloading) return "";
+          if (!st.hasUpdate && !st.verifiedReady && !st.needsPerm && !st.isBusyDownload && !st.canRetryDownload) return "";
           if (ui.updateBannerDismissedInSession && !st.mandatory) return "";
-          var bTone = st.mandatory ? "danger" : (st.importance === "important" ? "warning" : "info");
-          var bLabel = st.mandatory ? t("updateMandatoryTag") : (st.importance === "important" ? t("updateImportantTag") : t("updateAvailableTitle"));
+          var bTone = (st.mandatory || st.downloadFailed || st.verificationFailed) ? "danger" : (st.importance === "important" ? "warning" : "info");
+          var bLabel = st.isBusyDownload
+            ? (st.isStarting ? t("updateStartingTitle") : (st.isVerifying ? t("updateVerifyingTitle") : (t("updateDownloadingTitle") + " " + st.progressPercent + "%")))
+            : (st.verificationFailed ? t("updateVerificationFailedTitle") : (st.downloadFailed ? t("updateDownloadFailedTitle") : (st.mandatory ? t("updateMandatoryTag") : (st.importance === "important" ? t("updateImportantTag") : t("updateAvailableTitle")))));
+          var compactBtnLabel = st.isBusyDownload
+            ? (st.progressPercent + "%")
+            : (st.canRetryDownload ? t("updateRetryDownloadBtn") : (st.verifiedReady ? t("updateInstallBtn") : t("updateBtn")));
           return (
             '<div id="inAppUpdateBanner" class="ilmora-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-emerald-200 bg-gradient-to-r from-white to-emerald-50/60 no-print">' +
               '<div class="space-y-1 min-w-0">' +
@@ -2989,10 +3067,10 @@
                 '<p class="text-xs text-slate-600 line-clamp-2">' + esc(st.cleanNotes || t("updateAvailableDesc")) + "</p>" +
               "</div>" +
               '<div class="flex items-center gap-2 shrink-0">' +
-                (!st.mandatory
+                (!st.mandatory && !st.isBusyDownload
                   ? ActionButton({ id: "inAppUpdateLaterBtn", variant: "secondary", size: "sm", label: t("updateLaterBtn") })
                   : "") +
-                ActionButton({ id: "inAppUpdateNowBtn", variant: "accent", size: "sm", icon: "download", label: t("updateBtn") }) +
+                ActionButton({ id: "inAppUpdateNowBtn", variant: "accent", size: "sm", icon: "download", disabled: st.isBusyDownload, label: compactBtnLabel }) +
               "</div>" +
             "</div>"
           );
@@ -3011,12 +3089,30 @@
           subtitle = t("updateCheckingSub");
           statusTone = "info";
           statusLabel = t("updateCheckingTitle");
+        } else if (st.phase === "starting_download") {
+          heroIcon = "download";
+          headline = t("updateStartingTitle");
+          subtitle = t("updateStartingDesc");
+          statusTone = "info";
+          statusLabel = t("updateStartingTitle");
         } else if (st.phase === "downloading") {
           heroIcon = "download";
           headline = t("updateDownloadingTitle");
           subtitle = st.progressPercent + "%";
           statusTone = "info";
           statusLabel = st.progressPercent + "%";
+        } else if (st.phase === "download_completed") {
+          heroIcon = "checkCircle";
+          headline = t("updateDownloadCompletedTitle");
+          subtitle = t("updateVerifyingDesc");
+          statusTone = "info";
+          statusLabel = t("updateDownloadCompletedTitle");
+        } else if (st.phase === "verification_in_progress") {
+          heroIcon = "refresh";
+          headline = t("updateVerifyingTitle");
+          subtitle = t("updateVerifyingDesc");
+          statusTone = "info";
+          statusLabel = t("updateVerifyingTitle");
         } else if (st.phase === "permission_required") {
           iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
           heroIcon = "alertCircle";
@@ -3030,13 +3126,27 @@
           subtitle = t("updateReadyDesc");
           statusTone = "success";
           statusLabel = t("updateReadyTitle");
-        } else if (st.phase === "update_available") {
+        } else if (st.phase === "verification_failed") {
+          iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
+          heroIcon = "alertCircle";
+          headline = t("updateVerificationFailedTitle");
+          subtitle = t("updateVerificationFailedDesc");
+          statusTone = "danger";
+          statusLabel = t("updateRetryDownloadBtn");
+        } else if (st.phase === "download_failed") {
+          iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
+          heroIcon = "alertCircle";
+          headline = t("updateDownloadFailedTitle");
+          subtitle = t("updateDownloadFailedDesc");
+          statusTone = "danger";
+          statusLabel = t("updateRetryDownloadBtn");
+        } else if (st.phase === "ready_to_download") {
           iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
           heroIcon = "download";
           headline = t("updateAvailableTitle") + " — v" + esc(st.latestVersion);
           subtitle = t("updateAvailableDesc") + (st.sizeLabel ? " (" + esc(st.sizeLabel) + ")" : "");
           statusTone = st.mandatory ? "danger" : "warning";
-          statusLabel = st.mandatory ? t("updateMandatoryTag") : t("updateLatestTag");
+          statusLabel = st.mandatory ? t("updateMandatoryTag") : t("updateReadyToDownloadTag");
         } else if (st.phase === "error") {
           iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
           heroIcon = "alertCircle";
@@ -3050,7 +3160,7 @@
           '<div class="ilmora-card rounded-3xl p-5 sm:p-6 space-y-4">' +
             '<div class="flex items-start justify-between gap-3">' +
               '<div class="flex items-center gap-3 min-w-0">' +
-                '<div class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ' + iconWrapCls + (st.phase === "checking" ? " animate-spin" : "") + '">' +
+                '<div class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ' + iconWrapCls + ((st.phase === "checking" || st.phase === "verification_in_progress") ? " animate-spin" : "") + '">' +
                   svgIcon(heroIcon, "w-6 h-6") +
                 "</div>" +
                 '<div class="min-w-0">' +
@@ -3070,27 +3180,31 @@
                 '<div class="text-sm font-black text-[#0F5132] mt-0.5">v' + esc(st.latestVersion) + "</div>" +
               "</div>" +
             "</div>" +
-            (st.cleanNotes && (st.hasUpdate || st.verifiedReady || st.needsPerm)
+            (st.cleanNotes && (st.hasUpdate || st.verifiedReady || st.needsPerm || st.isBusyDownload || st.canRetryDownload)
               ? '<div class="rounded-2xl bg-[#F8FAF8] border border-[#E2E8E4] p-3.5 space-y-1">' +
                   '<div class="text-xs font-black text-[#0F5132]">' + esc(t("updateWhatsNew")) + "</div>" +
                   '<div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + esc(st.cleanNotes) + "</div>" +
                 "</div>"
               : "") +
-            (st.isDownloading
+            (st.isBusyDownload
               ? '<div class="space-y-2 rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">' +
-                  '<div class="flex items-center justify-between text-xs font-black text-[#0F5132]"><span>' + esc(t("updateDownloadingTitle")) + "</span><span>" + st.progressPercent + "%</span></div>" +
-                  '<div class="w-full h-2.5 rounded-full bg-white border border-emerald-200 overflow-hidden"><div class="h-full bg-[#0F5132] transition-all duration-200" style="width:' + st.progressPercent + '%"></div></div>' +
+                  '<div class="flex items-center justify-between text-xs font-black text-[#0F5132]"><span>' + esc(headline) + "</span><span>" + (st.isDownloading ? (st.progressPercent + "%") : (st.isDownloadDone || st.isVerifying ? "100%" : "…")) + "</span></div>" +
+                  '<div class="w-full h-2.5 rounded-full bg-white border border-emerald-200 overflow-hidden"><div class="h-full bg-[#0F5132] transition-all duration-200" style="width:' + (st.isDownloading ? st.progressPercent : (st.isDownloadDone || st.isVerifying ? 100 : 12)) + '%"></div></div>' +
                 "</div>"
               : "") +
             '<div class="flex flex-wrap items-center gap-2 pt-1">' +
-              (st.isDownloading
+              (st.isBusyDownload
                 ? ActionButton({ id: "appUpdateCancelBtn", variant: "danger", label: t("updateCancelBtn") })
-                : (st.hasUpdate || st.verifiedReady || st.needsPerm
+                : (st.hasUpdate || st.verifiedReady || st.needsPerm || st.canRetryDownload
                   ? ActionButton({
                       id: "appUpdateInstallBtn",
                       variant: "accent",
                       icon: "download",
-                      label: st.needsPerm ? t("updatePermBtn") : (st.verifiedReady ? t("updateInstallBtn") : t("updateBtn"))
+                      label: st.needsPerm
+                        ? t("updatePermBtn")
+                        : (st.verifiedReady
+                          ? t("updateInstallBtn")
+                          : (st.canRetryDownload ? t("updateRetryDownloadBtn") : t("updateBtn")))
                     }) +
                     ActionButton({
                       id: "appUpdateCheckBtn",
@@ -12856,18 +12970,21 @@
           return;
         }
 
-        if (el.id === "appUpdateCheckBtn") {
+        var updateCheckBtn = el.closest("#appUpdateCheckBtn");
+        if (updateCheckBtn) {
           UpdateController.checkUpdates(false);
           return;
         }
 
-        if (el.id === "appUpdateCancelBtn") {
+        var updateCancelBtn = el.closest("#appUpdateCancelBtn");
+        if (updateCancelBtn) {
           UpdateController.cancelDownload();
           return;
         }
 
-        if (el.id === "appUpdateInstallBtn" || el.id === "inAppUpdateNowBtn" || el.closest("[data-open-update-installer]")) {
-          if (!ui.staffSession && el.id === "inAppUpdateNowBtn") {
+        var updateInstallBtn = el.closest("#appUpdateInstallBtn, #inAppUpdateNowBtn, [data-open-update-installer]");
+        if (updateInstallBtn) {
+          if (!ui.staffSession && updateInstallBtn.id === "inAppUpdateNowBtn") {
             ui.customerView = "app_update";
           }
           UpdateController.startDownloadOrInstall();
@@ -12922,12 +13039,12 @@
           return;
         }
 
-        if (el.id === "inAppUpdateLaterBtn") {
+        if (el.closest("#inAppUpdateLaterBtn")) {
           UpdateController.dismissBanner();
           return;
         }
 
-        if (el.id === "adminTestUpdateBtn" && ui.staffSession && ui.staffSession.role === "admin") {
+        if (el.closest("#adminTestUpdateBtn") && ui.staffSession && ui.staffSession.role === "admin") {
           UpdateController.checkUpdates(false);
           return;
         }
