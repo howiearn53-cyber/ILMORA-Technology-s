@@ -1,0 +1,32 @@
+{
+  "name": "AASANI",
+  "short_name": "AASANI",
+  "description": "AASANI — Life Made Easier. Home delivery across Makli developed by ILMORA Technology.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1D63D8",
+  "background_color": "#EEF5FC",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icons/aasani-symbol.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 <resources>
-    <string name="app_name">ILMORA</string>
-    <string name="company_name">ILMORA TECHNOLOGIES</string>
-    <string name="splash_subtitle">HOME DELIVERY SERVICE</string>
+    <string name="app_name">AASANI</string>
+    <string name="company_name">Developed by ILMORA Technology</string>
+    <string name="splash_subtitle">Life Made Easier.</string>
     <string name="splash_badge">MAKLI ONLY • FREE DELIVERY</string>
     <string name="offline_banner_text">Offline Mode — Local catalog &amp; saved data remain active.</string>
     <string name="action_reload">Reload</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="error_title">Connection Issue</string>
-    <string name="error_default_desc">Could not load the ILMORA interface. Please try reloading.</string>
+    <string name="error_default_desc">Could not load the AASANI interface. Please try reloading.</string>
     <string name="cd_offline_icon">Offline indicator</string>
     <string name="cd_error_icon">Error warning</string>
     <string name="update_dialog_title">App Update Available</string>
@@ -19,12 +19,12 @@
     <string name="update_open_permission_settings">Allow App Installs</string>
     <string name="update_downloading">Downloading update…</string>
     <string name="update_checksum_verified">Update verified and ready to install</string>
-    <string name="update_mandatory_notice">This installed version of ILMORA is no longer supported. Update now to continue.</string>
+    <string name="update_mandatory_notice">This installed version of AASANI is no longer supported. Update now to continue.</string>
     <string name="update_notif_channel_name">App Updates</string>
-    <string name="update_notif_channel_desc">Notifications when an ILMORA app update is available.</string>
+    <string name="update_notif_channel_desc">Notifications when an AASANI app update is available.</string>
     <string name="location_enable_prompt">Please Enable Your Location to Continue.</string>
     <string name="open_location_settings">Open Location Settings</string>
     <string name="rider_tracking_channel_name">Rider Live Duty Location</string>
-    <string name="rider_tracking_notif_title">ILMORA Rider Duty Active</string>
-    <string name="rider_tracking_notif_body">Sharing live GPS location with ILMORA Admin while on duty.</string>
+    <string name="rider_tracking_notif_title">AASANI Rider Duty Active</string>
+    <string name="rider_tracking_notif_body">Sharing live GPS location with ILMORA Technologies Admin while on duty.</string>
 </resources>

@@ -118,8 +118,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     configureAppCheck(this, intent)
     enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(0xFF0F5132.toInt()),
-      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF0B1510.toInt()),
+      statusBarStyle = SystemBarStyle.dark(0xFF1D63D8.toInt()),
+      navigationBarStyle = SystemBarStyle.light(0xFFFFFFFF.toInt(), 0xFF0B1424.toInt()),
     )
 
     // Keep periodic WorkManager update checks aligned with config (6h when enabled).
@@ -1042,7 +1042,7 @@ fun IlmoraRootScreen(
             factory = { ctx ->
               WebView(ctx).apply {
                 webViewRef = this
-                setBackgroundColor(0xFFF8FAF8.toInt())
+                setBackgroundColor(0xFFEEF5FC.toInt())
 
                 settings.apply {
                   javaScriptEnabled = true
@@ -1080,9 +1080,9 @@ fun IlmoraRootScreen(
                         val printManager =
                           ctx.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                         if (printManager != null) {
-                          val adapter = createPrintDocumentAdapter("ILMORA_Report")
+                          val adapter = createPrintDocumentAdapter("AASANI_Report")
                           printManager.print(
-                            "ILMORA_Makli_Report",
+                            "AASANI_Makli_Report",
                             adapter,
                             PrintAttributes.Builder().build(),
                           )
@@ -1721,7 +1721,7 @@ fun IlmoraRootScreen(
                   when {
                     updateUiState.releaseTitle.isNotBlank() -> updateUiState.releaseTitle
                     updateUiState.versionName.isNotBlank() ->
-                      "ILMORA v${updateUiState.versionName} Available"
+                      "AASANI v${updateUiState.versionName} Available"
                     else -> stringResource(R.string.update_dialog_title)
                   },
                 fontWeight = FontWeight.Black,

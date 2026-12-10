@@ -90,11 +90,13 @@ if [[ ${#APK_SHA256} -ne 64 ]]; then
 fi
 
 RELEASE_TAG="v${VERSION_NAME}"
-APK_FILENAME="ILMORA_${RELEASE_TAG}.apk"
+APK_FILENAME="AASANI_${RELEASE_TAG}.apk"
 RELEASE_DIR="ILMORA/Release"
-mkdir -p "$RELEASE_DIR" "APK"
-rm -f "$RELEASE_DIR"/ILMORA*.apk
+UNIFIED_RELEASE_DIR="release"
+mkdir -p "$RELEASE_DIR" "$UNIFIED_RELEASE_DIR" "APK"
+rm -f "$RELEASE_DIR"/ILMORA*.apk "$RELEASE_DIR"/AASANI*.apk "$UNIFIED_RELEASE_DIR"/AASANI*.apk
 cp "$APK_INPUT" "$RELEASE_DIR/$APK_FILENAME"
+cp "$APK_INPUT" "$UNIFIED_RELEASE_DIR/AASANI-latest.apk"
 
 TODAY="$(date -u +%Y-%m-%d)"
 REPO_SLUG="howiearn53-cyber/ILMORA-Technology"
@@ -116,7 +118,7 @@ node -e '
   const apkFileName = process.argv[12];
   const repoSlug = process.argv[13];
 
-  let notes = `ILMORA ${releaseTag} (Build ${versionCode})`;
+  let notes = `AASANI ${releaseTag} (Build ${versionCode})`;
   if (fs.existsSync("APK/RELEASE_NOTES.md")) {
     const rawNotes = fs.readFileSync("APK/RELEASE_NOTES.md", "utf8");
     const marker = `## ${releaseTag}`;
@@ -127,16 +129,18 @@ node -e '
       notes = (nextIdx > 0 ? rest.slice(0, nextIdx) : rest).trim();
     }
   }
+  fs.writeFileSync("release/release-notes.md", notes + "\n");
 
   const apkVersionJson = {
-    applicationName: "ILMORA",
-    appName: "ILMORA",
+    applicationName: "AASANI",
+    appName: "AASANI",
+    developer: "ILMORA Technologies",
     packageName: "com.aistudio.ilmora.kxmpzq",
     packageId: "com.aistudio.ilmora.kxmpzq",
     versionName,
     versionCode,
     releaseTag,
-    releaseTitle: `ILMORA ${releaseTag} (Build ${versionCode})`,
+    releaseTitle: `AASANI ${releaseTag} (Build ${versionCode})`,
     apkUrl,
     apkDownloadUrl: apkUrl,
     sha256,
@@ -152,14 +156,16 @@ node -e '
     releaseDate,
   };
   fs.writeFileSync("APK/version.json", JSON.stringify(apkVersionJson, null, 2) + "\n");
+  fs.writeFileSync("release/update-manifest.json", JSON.stringify(apkVersionJson, null, 2) + "\n");
 
   const releaseJson = {
-    applicationName: "ILMORA",
+    applicationName: "AASANI",
+    developer: "ILMORA Technologies",
     packageName: "com.aistudio.ilmora.kxmpzq",
     versionName,
     versionCode,
     releaseTag,
-    releaseTitle: `ILMORA ${releaseTag} (Build ${versionCode})`,
+    releaseTitle: `AASANI ${releaseTag} (Build ${versionCode})`,
     apkFileName,
     apkDownloadUrl: apkUrl,
     sha256,
@@ -181,8 +187,14 @@ node -e '
   sha256sum "$APK_FILENAME" "release.json" "RELEASE_NOTES.md" > "SHA256SUMS.txt"
 )
 
-echo "Prepared ILMORA ${RELEASE_TAG} (Build ${VERSION_CODE}):"
+(
+  cd "$UNIFIED_RELEASE_DIR"
+  sha256sum "AASANI-latest.apk" "update-manifest.json" "release-notes.md" > "SHA256SUMS.txt"
+)
+
+echo "Prepared AASANI ${RELEASE_TAG} (Build ${VERSION_CODE}):"
 echo "  APK:         ${RELEASE_DIR}/${APK_FILENAME} (${APK_SIZE_BYTES} bytes)"
+echo "  Latest APK:  ${UNIFIED_RELEASE_DIR}/AASANI-latest.apk"
 echo "  SHA-256:     ${APK_SHA256}"
 echo "  Signing Cert:${SIGNING_SHA256}"
-echo "  Manifests:   APK/version.json, ${RELEASE_DIR}/release.json, ${RELEASE_DIR}/SHA256SUMS.txt"
+echo "  Manifests:   APK/version.json, ${RELEASE_DIR}/release.json, ${UNIFIED_RELEASE_DIR}/update-manifest.json"

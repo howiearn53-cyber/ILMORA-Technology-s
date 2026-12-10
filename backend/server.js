@@ -6,8 +6,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8787);
-const ILMORA_VERSION_NAME = "1.7.0";
-const ILMORA_VERSION_CODE = 8;
+const ILMORA_VERSION_NAME = "1.8.0";
+const ILMORA_VERSION_CODE = 9;
 const GITHUB_OWNER = validateGitHubSegment(process.env.GITHUB_OWNER || "howiearn53-cyber");
 const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ILMORA-Technology");
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
@@ -589,7 +589,7 @@ async function handleRequest(req, res) {
             rawDigest ||
             (matchedLocal && matchedLocal.apkSha256) ||
             "",
-          applicationName: "ILMORA",
+          applicationName: "AASANI",
           packageName: EXPECTED_PACKAGE_ID,
           packageId: EXPECTED_PACKAGE_ID,
           mandatory: Boolean(
@@ -1062,7 +1062,7 @@ async function handleRequest(req, res) {
         const releaseTag =
           String(req.headers["x-ilmora-release-tag"] || "").trim() || `v${versionName}`;
         const releaseTitle =
-          String(req.headers["x-ilmora-release-title"] || "").trim() || `ILMORA ${releaseTag}`;
+          String(req.headers["x-ilmora-release-title"] || "").trim() || `AASANI ${releaseTag}`;
         const releaseNotes = Buffer.from(
           String(req.headers["x-ilmora-release-notes"] || ""),
           "base64"
@@ -1078,7 +1078,7 @@ async function handleRequest(req, res) {
           .toUpperCase();
         const apkFileName = (
           String(req.headers["x-ilmora-apk-filename"] || "").trim() ||
-          `ILMORA_v${versionName}.apk`
+          `AASANI_v${versionName}.apk`
         ).replace(/[^A-Za-z0-9._-]/g, "_");
 
         if (!versionName) {
@@ -1183,8 +1183,8 @@ async function handleRequest(req, res) {
 
         // 3. Upload companion version.json asset with verified SHA-256
         const manifestPayload = {
-          applicationName: "ILMORA",
-          appName: "ILMORA",
+          applicationName: "AASANI",
+          appName: "AASANI",
           packageName: EXPECTED_PACKAGE_ID,
           packageId: EXPECTED_PACKAGE_ID,
           signingSha256,

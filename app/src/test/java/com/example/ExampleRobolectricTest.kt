@@ -31,15 +31,15 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<MainActivity>()
 
   @Test
-  fun `app name and version match ILMORA v1_7_0 requirements`() {
+  fun `app name and version match AASANI v1_8_0 requirements`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    assertEquals("ILMORA", context.getString(R.string.app_name))
-    assertEquals("1.7.0", BuildConfig.VERSION_NAME)
-    assertEquals(8, BuildConfig.VERSION_CODE)
+    assertEquals("AASANI", context.getString(R.string.app_name))
+    assertEquals("1.8.0", BuildConfig.VERSION_NAME)
+    assertEquals(9, BuildConfig.VERSION_CODE)
   }
 
   @Test
-  fun `bundled upgraded HTML asset exists and enforces v1_7_0 UI, zero-auth customer UX, and BI features`() {
+  fun `bundled upgraded HTML asset exists and enforces v1_8_0 AASANI UI, zero-auth customer UX, and BI features`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
     val required =
@@ -80,13 +80,19 @@ class ExampleRobolectricTest {
         "renderOrderTimelineHtml",
         "renderFavoritesPage",
         "renderPublicReviewsPage",
-        "renderProductDetailPage",
+        "renderProductDetailDrawerHtml",
+        "attachProductDrawerSwipe",
+        "productDrawerSheet",
         "renderSalesProfitSvgChart",
         "__ilmoraOnLocationResult",
         "__ilmoraOnPhotoResult",
         "__ilmoraOnRiderLocationUpdate",
         "__ilmoraOnUpdateCheckResult",
-        // v1.7.0 theme, device optimization, zero-auth household profiles & Admin BI
+        // v1.8.0 AASANI brand, PWA assets, Soft Blue/Peach Orange theme, device optimization & Admin BI
+        "aasani-symbol.png",
+        "manifest.webmanifest",
+        "sw.js",
+        "Developed by ILMORA Technology",
         "data-theme",
         "ilmora_theme_v1",
         "ilmora_perf_tier_v1",
@@ -94,7 +100,7 @@ class ExampleRobolectricTest {
         "ensureActiveCustomerProfile",
         "switchLocalCustomerProfile",
         "addLocalProfileForm",
-        "data-quick-view",
+        "data-prod-drawer",
         "data-search-pick",
         "data-cat-page",
         "computeSmartBusinessInsights",
@@ -230,6 +236,9 @@ class ExampleRobolectricTest {
         "data-open-auth",
         "returnViewAfterAuth",
         "accountAuthTab",
+        "renderProductDetailPage",
+        "data-quick-view",
+        "selectedProductId",
       )
       .forEach { removed ->
         assertFalse("Removed duplicate/legacy artifact or secret should not exist: $removed", html.contains(removed))
@@ -932,26 +941,26 @@ class ExampleRobolectricTest {
     val expectedHex = "c".repeat(64)
     val sumsTxt =
       """
-      $expectedHex  ILMORA_v1.7.0.apk
+      $expectedHex  AASANI_v1.8.0.apk
       ${"d".repeat(64)}  release.json
       """.trimIndent()
     assertEquals(
       expectedHex,
-      UpdateManager.extractSha256FromChecksumText(sumsTxt, preferredFileName = "ILMORA_v1.7.0.apk"),
+      UpdateManager.extractSha256FromChecksumText(sumsTxt, preferredFileName = "AASANI_v1.8.0.apk"),
     )
 
     val relJson =
       """
       {
-        "tag_name": "v1.7.0",
-        "name": "ILMORA v1.7.0 (Build 8)",
-        "published_at": "2026-12-08T10:00:00Z",
-        "body": "versionName: 1.7.0\nversionCode: 8\nimportance: optional",
+        "tag_name": "v1.8.0",
+        "name": "AASANI v1.8.0 (Build 9)",
+        "published_at": "2026-12-09T10:00:00Z",
+        "body": "versionName: 1.8.0\nversionCode: 9\nimportance: optional",
         "assets": [
           {
-            "name": "ILMORA_v1.7.0.apk",
+            "name": "AASANI_v1.8.0.apk",
             "size": 22204252,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/AASANI_v1.8.0.apk"
           }
         ]
       }
@@ -961,31 +970,32 @@ class ExampleRobolectricTest {
         releaseRaw = relJson,
         companionManifestRaw = null,
         assetPattern = ".apk",
-        currentVersionCode = 7,
-        currentVersionName = "1.6.0",
+        currentVersionCode = 8,
+        currentVersionName = "1.7.0",
         companionChecksumHex = expectedHex,
       )
     assertTrue(parsed.updateAvailable)
     assertTrue(parsed.hasTrustedChecksum)
     assertEquals(expectedHex, parsed.apkSha256)
-    assertEquals(8, parsed.versionCode)
+    assertEquals(9, parsed.versionCode)
   }
 
   @Test
-  fun `light mode design tokens, shared UI components, and privacy-clean customer update flow are present`() {
+  fun `AASANI soft blue and peach orange tokens, shared UI components, and privacy-clean customer update flow are present`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
 
     listOf(
-        "--ilmora-bg: #F8FAF8",
-        "--ilmora-primary: #0F5132",
-        "--ilmora-accent: #B45309",
+        "--ilmora-bg: #EEF5FC",
+        "--ilmora-primary: #1D63D8",
+        "--ilmora-accent: #F26B21",
         "function StatusBadge(",
         "function ActionButton(",
         "function SectionHeader(",
         "function ModalSheet(",
         "function ProductCard(",
         "function UpdateStatusSheet(",
+        "function renderProductDetailDrawerHtml(",
         "var UpdateController =",
         "Update not available",
         "App is up to date",
@@ -994,7 +1004,7 @@ class ExampleRobolectricTest {
         "ایپ اپ ٹو ڈیٹ ہے",
       )
       .forEach { token ->
-        assertTrue("Missing Light Mode / modular UI token: $token", html.contains(token))
+        assertTrue("Missing AASANI / modular UI token: $token", html.contains(token))
       }
 
     // Verify customer renderAppUpdatePage delegates cleanly and exposes zero technical details
@@ -1114,7 +1124,7 @@ class ExampleRobolectricTest {
     }
 
   @Test
-  fun `update manager selects signed ILMORA APK over unsigned or debug assets and accepts canonical ILMORA apk`() {
+  fun `update manager selects signed AASANI or ILMORA APK over unsigned or debug assets`() {
     val assetsWithUnsignedFirst =
       org.json.JSONArray(
         """
@@ -1122,38 +1132,38 @@ class ExampleRobolectricTest {
           {
             "name": "app-release-unsigned.apk",
             "size": 19000000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/app-release-unsigned.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/app-release-unsigned.apk"
           },
           {
-            "name": "ILMORA.apk",
+            "name": "aasani.apk",
             "size": 21500000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/aasani.apk"
           }
         ]
         """.trimIndent()
       )
     val picked = UpdateManager.selectPreferredApkAsset(assetsWithUnsignedFirst, ".apk")
-    assertEquals("ILMORA.apk", picked?.name)
+    assertEquals("aasani.apk", picked?.name)
 
     val assetsWithVersioned =
       org.json.JSONArray(
         """
         [
           {
-            "name": "ILMORA-debug.apk",
+            "name": "AASANI-debug.apk",
             "size": 24000000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA-debug.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/AASANI-debug.apk"
           },
           {
-            "name": "ILMORA_v1.7.0.apk",
+            "name": "AASANI_v1.8.0.apk",
             "size": 22200000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.7.0/ILMORA_v1.7.0.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/AASANI_v1.8.0.apk"
           }
         ]
         """.trimIndent()
       )
     val pickedVersioned = UpdateManager.selectPreferredApkAsset(assetsWithVersioned, ".apk")
-    assertEquals("ILMORA_v1.7.0.apk", pickedVersioned?.name)
+    assertEquals("AASANI_v1.8.0.apk", pickedVersioned?.name)
   }
 
   @Test

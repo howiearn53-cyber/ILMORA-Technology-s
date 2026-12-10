@@ -66,10 +66,10 @@ object UpdateNotificationHelper {
 
     val title =
       when {
-        manifest.mandatory -> "ILMORA Required Update (v${manifest.versionName})"
+        manifest.mandatory -> "AASANI Required Update (v${manifest.versionName})"
         manifest.importance == UpdateImportance.IMPORTANT ->
-          "ILMORA Update Available (v${manifest.versionName})"
-        else -> "ILMORA v${manifest.versionName} Available"
+          "AASANI Update Available (v${manifest.versionName})"
+        else -> "AASANI v${manifest.versionName} Available"
       }
     val safeSnippet =
       manifest.releaseNotes
@@ -90,9 +90,9 @@ object UpdateNotificationHelper {
         ?.take(120)
     val bodyText =
       if (manifest.mandatory) {
-        "Installed version is no longer supported. Tap to update ILMORA safely."
+        "Installed version is no longer supported. Tap to update AASANI safely."
       } else {
-        safeSnippet ?: "A new verified ILMORA v${manifest.versionName} update is ready to install."
+        safeSnippet ?: "A new verified AASANI v${manifest.versionName} update is ready to install."
       }
 
     val notification =

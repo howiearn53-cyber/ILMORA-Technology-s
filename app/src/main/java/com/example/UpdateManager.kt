@@ -679,7 +679,7 @@ object UpdateManager {
         importance = UpdateImportance.OPTIONAL,
         source = "github_releases",
         releaseTag = tag,
-        releaseTitle = relTitle.ifBlank { "ILMORA $tag" },
+        releaseTitle = relTitle.ifBlank { "AASANI $tag" },
         apkSha256 = resolvedAssetSha,
         apkSizeBytes = resolvedApkSize,
         hasApkAsset = hasValidAssetUrl,
@@ -707,7 +707,7 @@ object UpdateManager {
           .ifBlank { resolvedAssetSha }
           .ifBlank { cleanCompanionSha }
       val finalSize = if (parsedManifest.apkSizeBytes > 0L) parsedManifest.apkSizeBytes else resolvedApkSize
-      val finalTitle = parsedManifest.releaseTitle.ifBlank { relTitle.ifBlank { "ILMORA $tag" } }
+      val finalTitle = parsedManifest.releaseTitle.ifBlank { relTitle.ifBlank { "AASANI $tag" } }
       val finalHasApk = isDirectApkAssetUrl(finalApkUrl)
       val pkgMismatch =
         parsedManifest.packageId.isNotBlank() && parsedManifest.packageId != expectedPackageId
@@ -788,7 +788,7 @@ object UpdateManager {
       importance = importance,
       source = "github_releases",
       releaseTag = tag,
-      releaseTitle = relTitle.ifBlank { "ILMORA $tag" },
+      releaseTitle = relTitle.ifBlank { "AASANI $tag" },
       apkSha256 = resolvedSha,
       apkSizeBytes = resolvedApkSize,
       packageId = metaFromBody.packageId,
@@ -898,7 +898,15 @@ object UpdateManager {
       if (pattern.isNotEmpty() && pattern != ".apk" && lower.contains(pattern)) {
         score += 50
       }
-      if (lower == "ilmora.apk" || lower.startsWith("ilmora_v") || lower.startsWith("ilmora-v")) {
+      if (
+        lower == "aasani.apk" ||
+          lower == "aasani-latest.apk" ||
+          lower.startsWith("aasani_v") ||
+          lower.startsWith("aasani-v") ||
+          lower == "ilmora.apk" ||
+          lower.startsWith("ilmora_v") ||
+          lower.startsWith("ilmora-v")
+      ) {
         score += 20
       }
       candidates.add(score to SelectedApkAsset(name = name, url = url, sizeBytes = size, digestSha256 = digest))

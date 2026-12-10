@@ -1,10 +1,10 @@
-name: ILMORA Production APK Release
+name: AASANI by ILMORA Production APK Release
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.7.0)"
+        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.8.0)"
         required: false
         type: string
       mandatory:
@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   build_and_verify:
-    name: Build, Sign & Verify ILMORA APK
+    name: Build, Sign & Verify AASANI APK
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -163,7 +163,7 @@ jobs:
             fi
           fi
 
-          APK_FILENAME="ILMORA_v${VERSION_NAME}.apk"
+          APK_FILENAME="AASANI_v${VERSION_NAME}.apk"
           echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -282,7 +282,7 @@ jobs:
           elif [ -f "APK/RELEASE_NOTES.md" ]; then
             cp "APK/RELEASE_NOTES.md" "$NOTES_FILE"
           else
-            printf 'ILMORA Production Release %s (Build %s)\n' \
+            printf 'AASANI by ILMORA Technologies Release %s (Build %s)\n' \
               "${{ steps.meta.outputs.release_tag }}" \
               "${{ steps.meta.outputs.version_code }}" > "$NOTES_FILE"
           fi
@@ -306,14 +306,15 @@ jobs:
             const today = new Date().toISOString().slice(0, 10);
 
             const payload = {
-              applicationName: "ILMORA",
-              appName: "ILMORA",
+              applicationName: "AASANI",
+              appName: "AASANI",
+              developer: "ILMORA Technologies",
               packageName: "com.aistudio.ilmora.kxmpzq",
               packageId: "com.aistudio.ilmora.kxmpzq",
               versionName,
               versionCode,
               releaseTag: tag,
-              releaseTitle: `ILMORA ${tag} (Build ${versionCode})`,
+              releaseTitle: `AASANI ${tag} (Build ${versionCode})`,
               apkUrl,
               apkDownloadUrl: apkUrl,
               sha256,
@@ -331,12 +332,13 @@ jobs:
             fs.writeFileSync(process.argv[2], JSON.stringify(payload, null, 2) + "\n");
 
             const releaseJson = {
-              applicationName: "ILMORA",
+              applicationName: "AASANI",
+              developer: "ILMORA Technologies",
               packageName: "com.aistudio.ilmora.kxmpzq",
               versionName,
               versionCode,
               releaseTag: tag,
-              releaseTitle: `ILMORA ${tag} (Build ${versionCode})`,
+              releaseTitle: `AASANI ${tag} (Build ${versionCode})`,
               apkFileName: apkFile,
               apkDownloadUrl: apkUrl,
               sha256,
@@ -417,22 +419,23 @@ jobs:
             "release-bundle/version.json" \
             "release-bundle/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "ILMORA $TAG (Build $VCODE)" \
+            --title "AASANI $TAG (Build $VCODE)" \
             --notes-file "release-bundle/release-notes.md" \
             --latest
 
       - name: Update APK/version.json and ILMORA/Release manifests on repository default branch
         run: |
           set -euo pipefail
-          mkdir -p APK ILMORA/Release
+          mkdir -p APK ILMORA/Release release
           cp "release-bundle/version.json" "APK/version.json"
+          cp "release-bundle/version.json" "release/update-manifest.json"
           cp "release-bundle/release.json" "ILMORA/Release/release.json"
           cp "release-bundle/SHA256SUMS.txt" "ILMORA/Release/SHA256SUMS.txt"
           git config user.name "ILMORA Release Automation"
           git config user.email "release-bot@ilmora-technology.local"
-          git add APK/version.json ILMORA/Release/release.json ILMORA/Release/SHA256SUMS.txt
+          git add APK/version.json release/update-manifest.json ILMORA/Release/release.json ILMORA/Release/SHA256SUMS.txt
           if ! git diff --cached --quiet; then
-            git commit -m "chore(release): publish ILMORA ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"
+            git commit -m "chore(release): publish AASANI ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"
             git pull --rebase origin "${{ github.event.repository.default_branch }}"
             git push origin "${{ github.event.repository.default_branch }}"
           fi

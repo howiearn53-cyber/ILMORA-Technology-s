@@ -3,38 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0F5132" />
-  <title>ILMORA HOME DELIVERY SERVICE — ILMORA TECHNOLOGIES</title>
+  <meta name="theme-color" content="#1D63D8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/aasani-symbol.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <title>AASANI — Life Made Easier. | ILMORA Technologies</title>
 
   <style id="ilmora-core-css">
     /* =========================================================================
        SINGLE SOURCE OF TRUTH: ILMORA LIGHT-MODE DESIGN SYSTEM TOKENS
        ========================================================================= */
     :root {
-      /* Surface & Border Tokens */
-      --ilmora-bg: #F8FAF8;
+      /* Surface & Border Tokens (AASANI Clean White + Soft Blue Tint) */
+      --ilmora-bg: #EEF5FC;
       --ilmora-surface: #FFFFFF;
-      --ilmora-surface-alt: #F2F6F3;
-      --ilmora-border: #E2E8E4;
-      --ilmora-border-strong: #CBD5CE;
+      --ilmora-surface-alt: #F4F8FE;
+      --ilmora-border: #DCE9F8;
+      --ilmora-border-strong: #BFD5EE;
 
-      /* High-Contrast Brand Tokens (Forest Emerald + Warm Amber) */
-      --ilmora-primary: #0F5132;
-      --ilmora-primary-mid: #0D5C46;
-      --ilmora-primary-deep: #083B24;
-      --ilmora-primary-tint: #ECFDF5;
-      --ilmora-primary-tint-border: #A7F3D0;
+      /* High-Contrast Brand Tokens (AASANI Soft Blue + Peach Orange) */
+      --ilmora-primary: #1D63D8;
+      --ilmora-primary-mid: #3B82F6;
+      --ilmora-primary-deep: #0E3A7A;
+      --ilmora-primary-tint: #EFF6FF;
+      --ilmora-primary-tint-border: #BFDBFE;
       --ilmora-on-primary: #FFFFFF;
 
-      --ilmora-accent: #B45309;
-      --ilmora-accent-bright: #D97706;
-      --ilmora-accent-soft: #FEF3C7;
-      --ilmora-accent-border: #FDE68A;
+      --ilmora-accent: #F26B21;
+      --ilmora-accent-bright: #FF8A47;
+      --ilmora-accent-soft: #FFF1E8;
+      --ilmora-accent-border: #FED7AA;
 
       /* Typography & Contrast Tokens */
-      --ilmora-text: #111827;
-      --ilmora-text-muted: #4B5563;
-      --ilmora-text-subtle: #6B7280;
+      --ilmora-text: #0F172A;
+      --ilmora-text-muted: #475569;
+      --ilmora-text-subtle: #64748B;
 
       /* Semantic Status Tokens */
       --ilmora-success-bg: #ECFDF5;
@@ -42,17 +47,17 @@
       --ilmora-success-border: #A7F3D0;
       --ilmora-danger-bg: #FEF2F2;
       --ilmora-danger-text: #991B1B;
-      --ilmora-danger-solid: #B91C1C;
+      --ilmora-danger-solid: #DC2626;
       --ilmora-danger-border: #FECACA;
-      --ilmora-info-bg: #F0FDF4;
-      --ilmora-info-text: #0F5132;
-      --ilmora-info-border: #BBF7D0;
+      --ilmora-info-bg: #EFF6FF;
+      --ilmora-info-text: #1D63D8;
+      --ilmora-info-border: #BFDBFE;
 
       /* Legacy Token Aliases (Single Mapping — Zero Duplication) */
       --ilmora-blue: var(--ilmora-primary);
       --ilmora-blue-dark: var(--ilmora-primary-deep);
       --ilmora-navy-mid: var(--ilmora-primary-mid);
-      --ilmora-navy-light: #146C43;
+      --ilmora-navy-light: #2563EB;
       --ilmora-orange: var(--ilmora-accent);
       --ilmora-gold: var(--ilmora-accent-bright);
       --ilmora-white: var(--ilmora-surface);
@@ -62,11 +67,11 @@
       --ilmora-radius-md: 0.75rem;
       --ilmora-radius-lg: 1rem;
       --ilmora-radius-xl: 1.5rem;
-      --ilmora-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.05);
-      --ilmora-shadow-sm: 0 2px 8px rgba(17, 24, 39, 0.06);
-      --ilmora-shadow-md: 0 6px 18px rgba(15, 81, 50, 0.10);
-      --ilmora-shadow-lg: 0 14px 28px rgba(17, 24, 39, 0.14);
-      --ilmora-transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --ilmora-shadow-xs: 0 1px 3px rgba(14, 58, 122, 0.05);
+      --ilmora-shadow-sm: 0 3px 10px rgba(14, 58, 122, 0.07);
+      --ilmora-shadow-md: 0 8px 22px rgba(29, 99, 216, 0.11);
+      --ilmora-shadow-lg: 0 16px 32px rgba(14, 58, 122, 0.16);
+      --ilmora-transition: 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
       /* Dynamic Typography Tokens */
       --ilmora-font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -162,10 +167,10 @@
     .ilmora-btn-accent {
       background-color: var(--ilmora-accent);
       color: var(--ilmora-on-primary);
-      box-shadow: var(--ilmora-shadow-xs);
+      box-shadow: 0 3px 10px rgba(242, 107, 33, 0.24);
     }
     .ilmora-btn-accent:hover:not(:disabled) {
-      background-color: #92400E;
+      background-color: #D95712;
     }
     .ilmora-btn-secondary {
       background-color: var(--ilmora-surface);
@@ -379,8 +384,8 @@
     .border-blue-200 { border-color: var(--ilmora-primary-tint-border); }
     .border-blue-300 { border-color: #6ee7b7; }
     .border-orange-200 { border-color: var(--ilmora-accent-border); }
-    .border-\[\#1746A2\], .border-\[\#0B1F47\] { border-color: var(--ilmora-primary); }
-    .border-\[\#FF8A24\], .border-\[\#D97706\] { border-color: var(--ilmora-accent-bright); }
+    .border-\[\#1746A2\], .border-\[\#0B1F47\], .border-\[\#0F5132\] { border-color: var(--ilmora-primary); }
+    .border-\[\#FF8A24\], .border-\[\#D97706\], .border-\[\#F26B21\], .border-\[\#FF8A47\] { border-color: var(--ilmora-accent); }
     .border-\[\#D4AF37\] { border-color: var(--ilmora-accent-bright); }
     .border-s-4 { border-inline-start-width: 4px; border-inline-start-style: solid; }
     .border-white\/10 { border-color: rgba(255, 255, 255, 0.14); }
@@ -391,39 +396,41 @@
     .bg-white\/15 { background-color: rgba(255, 255, 255, 0.18); }
     .bg-white\/20 { background-color: rgba(255, 255, 255, 0.24); }
     .bg-white\/90 { background-color: rgba(255, 255, 255, 0.94); }
+    .bg-white\/95 { background-color: rgba(255, 255, 255, 0.96); }
     .bg-slate-50 { background-color: var(--ilmora-surface-alt); }
-    .bg-slate-100 { background-color: #EBF1ED; }
+    .bg-slate-100 { background-color: #E7F0FB; }
     .bg-slate-200 { background-color: var(--ilmora-border); }
-    .bg-slate-800 { background-color: #1F2937; }
+    .bg-slate-800 { background-color: #1E293B; }
     .bg-slate-900 { background-color: var(--ilmora-text); }
-    .bg-slate-950 { background-color: #030712; }
-    .bg-\[\#0B1F47\] { background-color: var(--ilmora-primary); }
-    .bg-\[\#0F2B63\] { background-color: var(--ilmora-primary-mid); }
-    .bg-\[\#F3F6FA\] { background-color: var(--ilmora-bg); }
-    .bg-\[\#1746A2\] { background-color: var(--ilmora-primary); }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-\[\#0B1F47\] { background-color: var(--ilmora-primary-deep); }
+    .bg-\[\#0F2B63\] { background-color: var(--ilmora-primary); }
+    .bg-\[\#F3F6FA\], .bg-\[\#EEF5FC\] { background-color: var(--ilmora-bg); }
+    .bg-\[\#1746A2\], .bg-\[\#1D63D8\], .bg-\[\#0F5132\] { background-color: var(--ilmora-primary); }
     .bg-\[\#0F3178\] { background-color: var(--ilmora-primary-deep); }
-    .bg-\[\#FF8A24\], .bg-\[\#D97706\] { background-color: var(--ilmora-accent); }
-    .bg-\[\#D4AF37\] { background-color: var(--ilmora-accent-bright); }
-    .bg-amber-50 { background-color: #FFFBEB; }
+    .bg-\[\#FF8A24\], .bg-\[\#D97706\], .bg-\[\#F26B21\] { background-color: var(--ilmora-accent); }
+    .bg-\[\#D4AF37\], .bg-\[\#FF8A47\] { background-color: var(--ilmora-accent-bright); }
+    .bg-\[\#FFF1E8\] { background-color: var(--ilmora-accent-soft); }
+    .bg-amber-50 { background-color: #FFF7ED; }
     .bg-amber-100 { background-color: var(--ilmora-accent-soft); }
     .bg-amber-500 { background-color: var(--ilmora-accent-bright); }
     .bg-emerald-50 { background-color: var(--ilmora-success-bg); }
     .bg-emerald-100 { background-color: #D1FAE5; }
     .bg-emerald-400 { background-color: #34D399; }
-    .bg-emerald-600 { background-color: var(--ilmora-primary-mid); }
-    .bg-sky-50 { background-color: #F0FDF4; }
-    .bg-sky-100 { background-color: #DCFCE7; }
+    .bg-emerald-600 { background-color: #059669; }
+    .bg-sky-50 { background-color: #F0F9FF; }
+    .bg-sky-100 { background-color: #E0F2FE; }
     .bg-sky-600 { background-color: var(--ilmora-primary-mid); }
     .bg-indigo-100 { background-color: #E0E7FF; }
     .bg-indigo-600 { background-color: #4F46E5; }
     .bg-teal-50 { background-color: var(--ilmora-primary-tint); }
-    .bg-teal-100 { background-color: #D1FAE5; }
+    .bg-teal-100 { background-color: #DBEAFE; }
     .bg-rose-50 { background-color: var(--ilmora-danger-bg); }
     .bg-rose-100 { background-color: #FFE4E6; }
     .bg-rose-600 { background-color: var(--ilmora-danger-solid); }
     .bg-blue-50 { background-color: var(--ilmora-info-bg); }
-    .bg-blue-100 { background-color: #DCFCE7; }
-    .bg-orange-50 { background-color: #FFF7ED; }
+    .bg-blue-100 { background-color: #DBEAFE; }
+    .bg-orange-50 { background-color: var(--ilmora-accent-soft); }
     .bg-orange-100 { background-color: #FFEDD5; }
 
     .text-white { color: var(--ilmora-on-primary); }
@@ -436,27 +443,28 @@
     .text-slate-800 { color: #1F2937; }
     .text-slate-900 { color: var(--ilmora-text); }
     .text-slate-950 { color: #030712; }
-    .text-\[\#1746A2\], .text-\[\#0B1F47\] { color: var(--ilmora-primary); }
-    .text-\[\#FF8A24\], .text-\[\#D97706\] { color: var(--ilmora-accent); }
+    .text-\[\#1746A2\], .text-\[\#0B1F47\], .text-\[\#1D63D8\] { color: var(--ilmora-primary); }
+    .text-\[\#0E3A7A\] { color: var(--ilmora-primary-deep); }
+    .text-\[\#FF8A24\], .text-\[\#D97706\], .text-\[\#F26B21\] { color: var(--ilmora-accent); }
     .text-\[\#D4AF37\] { color: var(--ilmora-accent); }
     .text-amber-400 { color: #FBBF24; }
     .text-amber-500 { color: var(--ilmora-accent-bright); }
     .text-amber-600 { color: var(--ilmora-accent); }
     .text-amber-700 { color: var(--ilmora-accent); }
-    .text-amber-800 { color: #92400E; }
-    .text-amber-900 { color: #78350F; }
-    .text-emerald-600 { color: var(--ilmora-primary-mid); }
-    .text-emerald-700 { color: var(--ilmora-primary); }
+    .text-amber-800 { color: #9A3412; }
+    .text-amber-900 { color: #7C2D12; }
+    .text-emerald-600 { color: #059669; }
+    .text-emerald-700 { color: var(--ilmora-success-text); }
     .text-emerald-800 { color: var(--ilmora-success-text); }
-    .text-emerald-900 { color: var(--ilmora-primary-deep); }
+    .text-emerald-900 { color: #064E3B; }
     .text-emerald-950 { color: #022C22; }
-    .text-sky-100 { color: #DCFCE7; }
+    .text-sky-100 { color: #E0F2FE; }
     .text-sky-700 { color: var(--ilmora-primary); }
     .text-sky-800 { color: var(--ilmora-primary-deep); }
     .text-sky-900 { color: var(--ilmora-primary-deep); }
     .text-indigo-900 { color: #312E81; }
-    .text-teal-100 { color: #ECFDF5; }
-    .text-teal-200 { color: #D1FAE5; }
+    .text-teal-100 { color: #DBEAFE; }
+    .text-teal-200 { color: #BFDBFE; }
     .text-teal-700 { color: var(--ilmora-primary); }
     .text-teal-800 { color: var(--ilmora-primary-deep); }
     .text-rose-600 { color: var(--ilmora-danger-solid); }
@@ -465,7 +473,7 @@
     .text-rose-900 { color: #881337; }
     .text-blue-800 { color: var(--ilmora-primary); }
     .text-blue-900 { color: var(--ilmora-primary-deep); }
-    .text-emerald-100 { color: #D1FAE5; }
+    .text-emerald-100 { color: #E0F2FE; }
     .text-orange-100 { color: #FFEDD5; }
     .text-orange-700 { color: #C2410C; }
     .text-orange-800 { color: #9A3412; }
@@ -552,17 +560,32 @@
     }
 
     header.ilmora-header {
-      background: linear-gradient(105deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 62%, var(--ilmora-primary-mid) 100%);
+      background: linear-gradient(108deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 58%, var(--ilmora-primary-mid) 100%);
       border-bottom: 2px solid var(--ilmora-accent-bright);
     }
     .ilmora-hero {
-      background: linear-gradient(135deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 62%, var(--ilmora-primary-mid) 100%);
-      border: 1px solid rgba(217, 119, 6, 0.35);
+      background: linear-gradient(132deg, var(--ilmora-primary-deep) 0%, var(--ilmora-primary) 55%, var(--ilmora-primary-mid) 100%);
+      border: 1px solid rgba(255, 138, 71, 0.42);
       box-shadow: var(--ilmora-shadow-md);
     }
     .ilmora-modal-backdrop {
-      background-color: rgba(17, 24, 39, 0.65);
+      background-color: rgba(14, 58, 122, 0.52);
+      backdrop-filter: blur(4px);
+    }
+    .aspect-square { aspect-ratio: 1 / 1; }
+    .rounded-t-3xl { border-top-left-radius: 1.5rem; border-top-right-radius: 1.5rem; }
+    @keyframes aasaniSheetUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .aasani-sheet-backdrop {
+      background-color: rgba(14, 58, 122, 0.48);
       backdrop-filter: blur(3px);
+    }
+    .aasani-bottom-sheet {
+      animation: aasaniSheetUp 220ms cubic-bezier(0.18, 0.9, 0.24, 1);
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      touch-action: pan-y;
     }
 
     input[type="text"], input[type="tel"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input[type="url"], select, textarea {
@@ -573,7 +596,7 @@
     }
     input:focus, select:focus, textarea:focus {
       border-color: var(--ilmora-primary);
-      box-shadow: 0 0 0 2px rgba(15, 81, 50, 0.16);
+      box-shadow: 0 0 0 2px rgba(29, 99, 216, 0.18);
     }
     #searchInput {
       border: 0 !important;
@@ -763,27 +786,30 @@
 
     /* Universal Dark Mode Surface Overrides (activated only when user selects dark mode) */
     html[data-theme="dark"], html[data-theme="dark"] body {
-      background-color: #0B1510 !important;
+      background-color: #0B1424 !important;
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] .bg-white,
     html[data-theme="dark"] .ilmora-card,
     html[data-theme="dark"] #mobileBottomNav,
     html[data-theme="dark"] #moreMenuDropdown,
-    html[data-theme="dark"] #searchAutocompleteBox {
-      background-color: #13221A !important;
+    html[data-theme="dark"] #searchAutocompleteBox,
+    html[data-theme="dark"] #productDrawerSheet {
+      background-color: #121F36 !important;
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] .bg-\[\#F3F6FA\],
+    html[data-theme="dark"] .bg-\[\#EEF5FC\],
+    html[data-theme="dark"] .bg-\[\#F7FAFF\],
     html[data-theme="dark"] .bg-slate-50,
     html[data-theme="dark"] .bg-slate-100 {
-      background-color: #0E1B14 !important;
+      background-color: #0E1A2E !important;
     }
     html[data-theme="dark"] .bg-blue-50,
     html[data-theme="dark"] .bg-sky-50,
     html[data-theme="dark"] .bg-amber-50,
     html[data-theme="dark"] .bg-emerald-50 {
-      background-color: #183024 !important;
+      background-color: #162744 !important;
     }
     html[data-theme="dark"] .text-slate-900,
     html[data-theme="dark"] .text-slate-800,
@@ -793,23 +819,25 @@
     html[data-theme="dark"] .text-slate-600,
     html[data-theme="dark"] .text-slate-500,
     html[data-theme="dark"] .text-slate-400 {
-      color: #CBD5D0 !important;
+      color: #CBD5E1 !important;
     }
     html[data-theme="dark"] .text-\[\#1746A2\],
-    html[data-theme="dark"] .text-\[\#0B1F47\] {
-      color: #6EE7B7 !important;
+    html[data-theme="dark"] .text-\[\#0B1F47\],
+    html[data-theme="dark"] .text-\[\#1D63D8\] {
+      color: #60A5FA !important;
     }
     html[data-theme="dark"] .text-\[\#FF8A24\],
     html[data-theme="dark"] .text-\[\#D97706\],
+    html[data-theme="dark"] .text-\[\#F26B21\],
     html[data-theme="dark"] .text-\[\#D4AF37\] {
-      color: #FCD34D !important;
+      color: #FF8A47 !important;
     }
     html[data-theme="dark"] .border,
     html[data-theme="dark"] .border-slate-100,
     html[data-theme="dark"] .border-slate-200,
     html[data-theme="dark"] .border-slate-300,
     html[data-theme="dark"] .border-blue-200 {
-      border-color: #244032 !important;
+      border-color: #243B61 !important;
     }
     html[data-theme="dark"] input[type="text"],
     html[data-theme="dark"] input[type="tel"],
@@ -821,16 +849,16 @@
     html[data-theme="dark"] input[type="url"],
     html[data-theme="dark"] select,
     html[data-theme="dark"] textarea {
-      background-color: #0B1510 !important;
+      background-color: #0B1424 !important;
       color: #F8FAFC !important;
-      border-color: #365745 !important;
+      border-color: #2E4875 !important;
     }
     html[data-theme="dark"] #searchInput {
       color: #F8FAFC !important;
     }
     html[data-theme="dark"] #searchInputWrap {
-      background-color: #0B1510 !important;
-      border: 1px solid #365745 !important;
+      background-color: #0B1424 !important;
+      border: 1px solid #2E4875 !important;
     }
 
     /* Automatic Device Performance Mode (reduces GPU compositing overhead on constrained devices) */
@@ -868,26 +896,20 @@
     <div class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3 pb-3.5">
       <div class="flex items-center justify-between gap-2">
         <!-- Brand Logo (5 Taps opens Staff Login — No Admin/Rider buttons on Customer UI) -->
-        <button id="brandLogoTrigger" type="button" aria-label="ILMORA HOME DELIVERY SERVICE"
+        <button id="brandLogoTrigger" type="button" aria-label="AASANI — Life Made Easier"
                 class="flex items-center gap-2.5 text-start group select-none min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-              <rect width="36" height="36" rx="9" fill="#0F5132"/>
-              <path d="M8 14H28L26 27C25.8 28.2 24.8 29 23.6 29H12.4C11.2 29 10.2 28.2 10 27L8 14Z" fill="#FFFFFF"/>
-              <path d="M13 14V11.8C13 9.1 15.2 7 18 7C20.8 7 23 9.1 23 11.8V14" stroke="#D97706" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M12.2 20L15.2 17.2L17.4 21L20.4 17.2" stroke="#0F5132" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M21.2 23H25.4M22.6 25.5H27" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
+          <div class="w-11 h-11 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0 border border-blue-200">
+            <img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" />
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-sm sm:text-base font-black tracking-tight leading-none truncate">ILMORA HOME DELIVERY</span>
+              <span class="text-base sm:text-lg font-black tracking-tight leading-none truncate">AASANI</span>
+              <span class="text-[10px] font-extrabold bg-[#FFF1E8] text-[#0E3A7A] px-2 py-0.5 rounded-full">
+                MAKLI • FREE DELIVERY
+              </span>
             </div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
-              <span class="text-[11px] text-teal-100 font-semibold">ILMORA TECHNOLOGIES</span>
-              <span class="text-[10px] font-extrabold bg-amber-100 text-slate-950 px-2 py-0.5 rounded-full">
-                MAKLI ONLY • FREE DELIVERY
-              </span>
+              <span class="text-[11px] text-sky-100 font-bold">Life Made Easier.</span>
             </div>
           </div>
         </button>
@@ -941,7 +963,7 @@
         </div>
         <div class="sm:col-span-4 flex items-center justify-between bg-white/15 border border-white/25 rounded-xl px-3 py-2 text-xs font-extrabold">
           <span id="zonePillText">📍 Zone: Makli Only</span>
-          <span class="bg-amber-100 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">FREE DELIVERY (Rs. 0)</span>
+          <span class="bg-[#FFF1E8] text-[#0E3A7A] text-[10px] font-black px-2 py-0.5 rounded-full">FREE DELIVERY (Rs. 0)</span>
         </div>
       </div>
     </div>
@@ -954,14 +976,14 @@
   <nav id="mobileBottomNav" aria-label="Customer Navigation"
        class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-lg no-print">
     <div class="max-w-4xl mx-auto grid grid-cols-5 py-1.5 px-1">
-      <button id="mShopBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-extrabold text-[#1746A2]">
+      <button id="mShopBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-extrabold text-[#1D63D8]">
         <span class="text-base">🏠</span>
         <span id="mShopLbl">Shop</span>
       </button>
       <button id="mFavBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">❤️</span>
         <span id="mFavLbl">Favourite</span>
-        <span id="mFavCount" class="hidden absolute top-0.5 right-2 bg-[#1746A2] text-white text-[10px] font-black px-1.5 rounded-full">0</span>
+        <span id="mFavCount" class="hidden absolute top-0.5 right-2 bg-[#1D63D8] text-white text-[10px] font-black px-1.5 rounded-full">0</span>
       </button>
       <button id="mOrdersBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">📦</span>
@@ -970,7 +992,7 @@
       <button id="mCartBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">🛒</span>
         <span id="mCartLbl">Cart</span>
-        <span id="mCartCount" class="absolute top-0.5 right-2 bg-amber-100 text-slate-950 border border-amber-300 text-[10px] font-black px-1.5 rounded-full">0</span>
+        <span id="mCartCount" class="absolute top-0.5 right-2 bg-[#FFF1E8] text-[#0E3A7A] border border-orange-200 text-[10px] font-black px-1.5 rounded-full">0</span>
       </button>
       <button id="mAccountBtn" type="button" class="relative flex flex-col items-center justify-center text-xs font-bold text-slate-600">
         <span class="text-base">👤</span>
@@ -2192,7 +2214,7 @@
         lang: "en",
         search: "",
         category: "All",
-        customerView: "shop", // shop | favorites | reviews | product_detail | cart | orders | account | assistant | shopping_list | app_update
+        customerView: "shop", // shop | favorites | reviews | cart | orders | account | assistant | shopping_list | app_update
         moreMenuOpen: false,
         assistantQuery: "",
         assistantAiPrompt: "",
@@ -2209,8 +2231,8 @@
         listSyncStatus: "idle", // idle | syncing | synced | local_only | offline | error
         listSyncMessage: "",
         listLastSyncedAt: "",
-        selectedProductId: null,
-        quickViewProductId: null,
+        productDrawerId: null,
+        productDrawerDraftQty: 1,
         catalogPage: 1,
         catalogPageSize: 12,
         searchSuggestOpen: false,
@@ -2376,14 +2398,14 @@
           shop: "Shop",
           zonePill: "📍 Zone: Makli Only",
           searchPlaceholder: "Search groceries, dairy, household items in Makli...",
-          heroBadge: "MAKLI ONLY • FREE HOME DELIVERY • CASH ON DELIVERY",
-          heroTitle: "Fast & Reliable Home Delivery Across Makli",
-          heroDesc: "Order fresh groceries, dairy, and daily household essentials in Makli with Rs. 0 Free Delivery and Cash on Delivery.",
+          heroBadge: "AASANI • MAKLI ONLY • FREE DELIVERY",
+          heroTitle: "AASANI — Life Made Easier.",
+          heroDesc: "Order fresh groceries, dairy, and daily household essentials across Makli with Rs. 0 Free Delivery and Cash on Delivery.",
           allCats: "All Products",
           availOk: "Available",
           availLow: "Limited Stock",
           availOut: "Out of Stock",
-          freeDeliveryTag: "FREE DELIVERY • Rs. 0",
+          freeDeliveryTag: "FREE COD • Rs. 0",
           addToCart: "Add to Cart",
           unavailable: "Out of Stock",
           backToShop: "← Back to Shop",
@@ -2434,13 +2456,14 @@
           menuAssistant: "Smart Shop Assistant",
           menuFamilyList: "Family Shopping List",
           menuAppUpdate: "App Update",
-          ilmoraMenuTitle: "ILMORA Menu",
+          ilmoraMenuTitle: "AASANI Menu",
           fullDetailsBtn: "Full Details",
-          updateSubtitle: "Keep ILMORA fast, secure, and up to date",
+          developedByCredit: "Developed by ILMORA Technology",
+          updateSubtitle: "Keep AASANI fast, secure, and up to date",
           updateCheckingTitle: "Checking for updates...",
           updateCheckingSub: "Please wait a moment while we check for the latest release.",
           updateAvailableTitle: "Update Available",
-          updateAvailableDesc: "A newer version of ILMORA is ready for your device.",
+          updateAvailableDesc: "A newer version of AASANI is ready for your device.",
           updateNotAvailableTitle: "Update not available",
           updateNotAvailableDesc: "App is up to date",
           updateFailedTitle: "Update check unavailable",
@@ -2460,7 +2483,7 @@
           updateReadyTitle: "Ready to install",
           updateReadyDesc: "Your update is ready. Tap below to finish installing.",
           updatePermTitle: "Install permission needed",
-          updatePermDesc: "Allow app installs from ILMORA in Android settings to continue.",
+          updatePermDesc: "Allow app installs from AASANI in Android settings to continue.",
           updateBtn: "Update",
           updateCheckBtn: "Check for Updates",
           updateCheckAgainBtn: "Check Again",
@@ -2487,9 +2510,9 @@
           shop: "شاپ",
           zonePill: "📍 علاقہ: صرف مکلی",
           searchPlaceholder: "مکلی میں گروسری، دودھ اور گھریلو اشیاء تلاش کریں...",
-          heroBadge: "صرف مکلی • مفت ہوم ڈیلیوری • کیش آن ڈیلیوری",
-          heroTitle: "مکلی بھر میں تیز اور بااعتماد ہوم ڈیلیوری سروس",
-          heroDesc: "مکلی میں تازہ گروسری، دودھ اور روزمرہ گھریلو اشیاء مفت ڈیلیوری (0 روپے) اور کیش آن ڈیلیوری کے ساتھ آرڈر کریں۔",
+          heroBadge: "آسانی • صرف مکلی • مفت ہوم ڈیلیوری",
+          heroTitle: "آسانی — زندگی کو آسان بنائیں۔",
+          heroDesc: "مکلی بھر میں تازہ گروسری، دودھ اور روزمرہ اشیاء مفت ڈیلیوری (0 روپے) اور کیش آن ڈیلیوری پر منگوائیں۔",
           allCats: "تمام اشیاء",
           availOk: "دستیاب ہے",
           availLow: "محدود اسٹاک",
@@ -2545,13 +2568,14 @@
           menuAssistant: "اسمارٹ شاپ اسسٹنٹ",
           menuFamilyList: "فیملی شاپنگ لسٹ",
           menuAppUpdate: "ایپ اپ ڈیٹ",
-          ilmoraMenuTitle: "المورا مینو",
+          ilmoraMenuTitle: "آسانی مینو",
           fullDetailsBtn: "مکمل تفصیل",
-          updateSubtitle: "المورا ایپ کو تیز اور محفوظ رکھنے کے لیے اپ ڈیٹ چیک کریں",
+          developedByCredit: "تیار کردہ: المورا ٹیکنالوجی",
+          updateSubtitle: "آسانی ایپ کو تیز اور محفوظ رکھنے کے لیے اپ ڈیٹ چیک کریں",
           updateCheckingTitle: "اپڈیٹ چیک کی جا رہی ہے...",
           updateCheckingSub: "براہ کرم انتظار کریں، نئے ورژن کی جانچ ہو رہی ہے۔",
           updateAvailableTitle: "نئی اپ ڈیٹ دستیاب ہے",
-          updateAvailableDesc: "المورا ایپ کا نیا ورژن انسٹال کرنے کے لیے تیار ہے۔",
+          updateAvailableDesc: "آسانی ایپ کا نیا ورژن انسٹال کرنے کے لیے تیار ہے۔",
           updateNotAvailableTitle: "کوئی اپڈیٹ دستیاب نہیں",
           updateNotAvailableDesc: "ایپ اپ ٹو ڈیٹ ہے",
           updateFailedTitle: "اپڈیٹ چیک نہیں ہو سکی",
@@ -2571,7 +2595,7 @@
           updateReadyTitle: "انسٹال کے لیے تیار",
           updateReadyDesc: "اپڈیٹ تیار ہے۔ مکمل کرنے کے لیے نیچے بٹن دبائیں۔",
           updatePermTitle: "انسٹال کی اجازت درکار ہے",
-          updatePermDesc: "جاری رکھنے کے لیے فون کی سیٹنگز میں انسٹال کی اجازت دیں۔",
+          updatePermDesc: "جاری رکھنے کے لیے فون کی سیٹنگز میں آسانی ایپ کو انسٹال کی اجازت دیں۔",
           updateBtn: "اپڈیٹ کریں",
           updateCheckBtn: "اپڈیٹ چیک کریں",
           updateCheckAgainBtn: "دوبارہ چیک کریں",
@@ -2692,9 +2716,9 @@
         var o = opts || {};
         var toneMap = {
           success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-          warning: "bg-amber-100 text-amber-950 border-amber-300",
+          warning: "bg-[#FFF1E8] text-[#9A3412] border-orange-200",
           danger: "bg-rose-50 text-rose-800 border-rose-200",
-          info: "bg-emerald-50 text-[#0F5132] border-emerald-200",
+          info: "bg-blue-50 text-[#1D63D8] border-blue-200",
           neutral: "bg-slate-100 text-slate-700 border-slate-200"
         };
         var toneCls = o.customCls || toneMap[o.tone || "neutral"] || toneMap.neutral;
@@ -2711,11 +2735,11 @@
           accent: "ilmora-btn ilmora-btn-accent",
           secondary: "ilmora-btn ilmora-btn-secondary",
           danger: "ilmora-btn ilmora-btn-danger",
-          ghost: "ilmora-btn bg-transparent text-[#0F5132] hover:bg-emerald-50",
+          ghost: "ilmora-btn bg-transparent text-[#1D63D8] hover:bg-blue-50",
           disabled: "ilmora-btn bg-slate-200 text-slate-500 cursor-not-allowed"
         };
         var cls = (o.disabled ? variantMap.disabled : (variantMap[o.variant || "primary"] || variantMap.primary)) +
-          (o.size === "sm" ? " px-3 py-1.5 text-xs" : (o.size === "lg" ? " px-5 py-3 text-sm" : " px-4 py-2.5 text-xs")) +
+          (o.size === "sm" ? " px-3 py-1.5 text-xs" : (o.size === "lg" ? " px-5 py-3 text-sm" : " px-3.5 py-2 text-xs")) +
           (o.fullWidth ? " w-full" : "") +
           (o.className ? " " + o.className : "");
         var attrs = "";
@@ -2746,7 +2770,7 @@
               backBtn +
               '<div class="min-w-0">' +
                 '<div class="flex items-center gap-2">' +
-                  (o.icon ? '<span class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0F5132] flex items-center justify-center shrink-0">' + svgIcon(o.icon, "w-4 h-4") + "</span>" : "") +
+                  (o.icon ? '<span class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-[#1D63D8] flex items-center justify-center shrink-0">' + svgIcon(o.icon, "w-4 h-4") + "</span>" : "") +
                   '<h1 class="text-lg font-black text-slate-900 truncate urdu-tight">' + esc(o.title || "") + "</h1>" +
                 "</div>" +
                 (o.subtitle ? '<p class="text-xs text-slate-500 mt-0.5 truncate">' + esc(o.subtitle) + "</p>" : "") +
@@ -2763,7 +2787,7 @@
           '<div id="' + esc(o.backdropId || "modalBackdrop") + '" class="fixed inset-0 z-50 ilmora-modal-backdrop flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true">' +
             '<div class="ilmora-card w-full ' + esc(o.maxWidth || "max-w-md") + ' rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">' +
               '<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">' +
-                '<div class="min-w-0">' + (o.headerHtml || ('<span class="text-xs font-black text-[#0F5132] uppercase tracking-wide">' + esc(o.title || "") + "</span>")) + "</div>" +
+                '<div class="min-w-0">' + (o.headerHtml || ('<span class="text-xs font-black text-[#1D63D8] uppercase tracking-wide">' + esc(o.title || "") + "</span>")) + "</div>" +
                 '<button id="' + esc(o.closeBtnId || "closeModalBtn") + '" type="button" aria-label="' + esc(o.closeAriaLabel || "Close") + '" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">' + svgIcon("close", "w-4 h-4") + "</button>" +
               "</div>" +
               (o.bodyHtml || "") +
@@ -2773,9 +2797,17 @@
         );
       }
 
+      function getProductSizeDetail(p) {
+        if (!p) return "";
+        if (p.sizeWeight) return String(p.sizeWeight).trim();
+        var raw = String(p.nameEn || "") + " " + String(p.descEn || "");
+        var m = raw.match(/(\d+(?:\.\d+)?\s*(?:kg|g|gm|ml|litre|liter|l|pcs|pieces|eggs|pack|sachets?))\b/i);
+        return m ? m[1] : String(p.category || "");
+      }
+
       function ProductCard(p) {
         var title = ui.lang === "ur" ? (p.nameUr || p.nameEn) : p.nameEn;
-        var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
+        var detailChip = getProductSizeDetail(p);
         var avail = getAvailabilityBadge(p.stock);
         var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
         var isFav = isProductFavorited(p.id);
@@ -2784,20 +2816,22 @@
         if (!avail.canOrder) {
           btnHtml = ActionButton({
             variant: "disabled",
+            size: "sm",
             disabled: true,
             fullWidth: true,
             label: t("unavailable")
           });
         } else if (inCart > 0) {
           btnHtml =
-            '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1">' +
-              '<button type="button" data-cart-dec="' + esc(p.id) + '" aria-label="Decrease quantity" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black text-sm flex items-center justify-center">−</button>' +
-              '<span class="text-sm font-black text-[#0F5132]">' + inCart + "</span>" +
-              '<button type="button" data-cart-inc="' + esc(p.id) + '" aria-label="Increase quantity" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black text-sm flex items-center justify-center">+</button>' +
+            '<div class="flex items-center justify-between bg-[#EFF6FF] border border-[#1D63D8] rounded-xl p-1">' +
+              '<button type="button" data-cart-dec="' + esc(p.id) + '" aria-label="Decrease quantity" class="w-7 h-7 rounded-lg bg-[#1D63D8] text-white font-black text-sm flex items-center justify-center">−</button>' +
+              '<span class="text-xs font-black text-[#0E3A7A]">' + inCart + "</span>" +
+              '<button type="button" data-cart-inc="' + esc(p.id) + '" aria-label="Increase quantity" class="w-7 h-7 rounded-lg bg-[#1D63D8] text-white font-black text-sm flex items-center justify-center">+</button>' +
             "</div>";
         } else {
           btnHtml = ActionButton({
-            variant: "primary",
+            variant: "accent",
+            size: "sm",
             fullWidth: true,
             label: "+ " + t("addToCart"),
             attrs: 'data-cart-inc="' + esc(p.id) + '"'
@@ -2807,37 +2841,32 @@
         return (
           '<article class="ilmora-card ilmora-card-hover overflow-hidden flex flex-col justify-between">' +
             "<div>" +
-              '<div class="relative h-36 sm:h-40 bg-[#F2F6F3] overflow-hidden border-b border-slate-100">' +
-                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="w-full h-full block">' +
+              '<div class="relative aspect-square max-h-40 bg-[#F7FAFF] overflow-hidden border-b border-slate-100">' +
+                '<button type="button" data-prod-drawer="' + esc(p.id) + '" class="w-full h-full block">' +
                   '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" loading="lazy" class="w-full h-full object-contain p-2.5 transition-transform duration-200 hover:scale-105" />' +
                 "</button>" +
                 StatusBadge({
                   label: avail.label,
                   customCls: avail.cls,
-                  className: "absolute top-2.5 start-2.5"
+                  className: "absolute top-2 start-2"
                 }) +
-                '<div class="absolute top-2 end-2.5 flex items-center gap-1">' +
-                  '<button type="button" data-quick-view="' + esc(p.id) + '" aria-label="Quick View Product" ' +
-                  'class="w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-700 hover:text-[#0F5132] flex items-center justify-center shadow-xs transition-colors">' + svgIcon("eye", "w-4 h-4") + "</button>" +
-                  '<button type="button" data-fav-toggle="' + esc(p.id) + '" aria-label="' + (isFav ? "Remove from Favorites" : "Save to Favorites") + '" ' +
-                  'class="w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-700 flex items-center justify-center shadow-xs transition-colors">' +
-                    svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
-                  "</button>" +
-                "</div>" +
-              "</div>" +
-              '<div class="p-3.5">' +
-                '<div class="flex items-center justify-between gap-1.5 mb-1.5">' +
-                  '<span class="text-[11px] font-extrabold text-[#B45309] truncate">' + esc(p.category) + "</span>" +
-                  '<span class="text-[10px] font-extrabold bg-emerald-50 text-[#0F5132] border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">' + t("freeDeliveryTag") + "</span>" +
-                "</div>" +
-                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="text-start w-full">' +
-                  '<h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 urdu-tight">' + esc(title) + "</h3>" +
+                '<button type="button" data-fav-toggle="' + esc(p.id) + '" aria-label="' + (isFav ? "Remove from Favorites" : "Save to Favorites") + '" ' +
+                'class="absolute top-2 end-2 w-8 h-8 rounded-full bg-white/95 border border-slate-200 text-slate-700 flex items-center justify-center shadow-xs transition-colors">' +
+                  svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
                 "</button>" +
-                '<p class="text-xs text-slate-500 mt-1 line-clamp-2 urdu-tight">' + esc(desc) + "</p>" +
+              "</div>" +
+              '<div class="p-2.5 pb-1.5">' +
+                '<div class="flex items-center justify-between gap-1 mb-1">' +
+                  '<span class="text-[10px] font-extrabold text-[#1D63D8] truncate">' + esc(p.category) + "</span>" +
+                  '<span class="text-[10px] font-extrabold bg-[#FFF1E8] text-[#F26B21] border border-orange-200 px-1.5 py-0.5 rounded-full shrink-0">' + esc(detailChip) + "</span>" +
+                "</div>" +
+                '<button type="button" data-prod-drawer="' + esc(p.id) + '" class="text-start w-full">' +
+                  '<h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 urdu-tight">' + esc(title) + "</h3>" +
+                "</button>" +
               "</div>" +
             "</div>" +
-            '<div class="px-3.5 pb-3.5 pt-1">' +
-              '<div class="text-base font-black text-[#0F5132] mb-2.5">' + formatRs(p.price) + "</div>" +
+            '<div class="px-2.5 pb-2.5 pt-1">' +
+              '<div class="text-sm sm:text-base font-black text-[#1D63D8] mb-2">' + formatRs(p.price) + "</div>" +
               btnHtml +
             "</div>" +
           "</article>"
@@ -2921,8 +2950,8 @@
             mandatory: !!upd.mandatory,
             importance: upd.importance || "optional",
             progressPercent: progressPct,
-            currentVersion: cfg.versionName || upd.currentVersionName || "1.7.0",
-            latestVersion: upd.latestVersionName || cfg.versionName || "1.7.0",
+            currentVersion: cfg.versionName || upd.currentVersionName || "1.8.0",
+            latestVersion: upd.latestVersionName || cfg.versionName || "1.8.0",
             sizeLabel: upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "",
             cleanNotes: UpdateController.sanitizeNotes(upd.releaseNotes || "")
           };
@@ -2959,8 +2988,8 @@
                 checking: false,
                 downloadPhase: "ready_to_download",
                 updateAvailable: false,
-                currentVersionName: cfg.versionName || "1.7.0",
-                latestVersionName: cfg.versionName || "1.7.0"
+                currentVersionName: cfg.versionName || "1.8.0",
+                latestVersionName: cfg.versionName || "1.8.0"
               };
               ui.updateCheckMsg = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
               renderAll();
@@ -3058,11 +3087,11 @@
             ? (st.progressPercent + "%")
             : (st.canRetryDownload ? t("updateRetryDownloadBtn") : (st.verifiedReady ? t("updateInstallBtn") : t("updateBtn")));
           return (
-            '<div id="inAppUpdateBanner" class="ilmora-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-emerald-200 bg-gradient-to-r from-white to-emerald-50/60 no-print">' +
+            '<div id="inAppUpdateBanner" class="ilmora-card mb-4 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-blue-200 bg-gradient-to-r from-white to-blue-50/70 no-print">' +
               '<div class="space-y-1 min-w-0">' +
                 '<div class="flex flex-wrap items-center gap-2">' +
                   StatusBadge({ tone: bTone, label: bLabel, icon: "download" }) +
-                  '<span class="text-xs font-black text-slate-900">ILMORA v' + esc(st.latestVersion) + (st.sizeLabel ? " • " + esc(st.sizeLabel) : "") + "</span>" +
+                  '<span class="text-xs font-black text-slate-900">AASANI v' + esc(st.latestVersion) + (st.sizeLabel ? " • " + esc(st.sizeLabel) : "") + "</span>" +
                 "</div>" +
                 '<p class="text-xs text-slate-600 line-clamp-2">' + esc(st.cleanNotes || t("updateAvailableDesc")) + "</p>" +
               "</div>" +
@@ -3076,7 +3105,7 @@
           );
         }
 
-        var iconWrapCls = "bg-emerald-50 border-emerald-200 text-[#0F5132]";
+        var iconWrapCls = "bg-blue-50 border-blue-200 text-[#1D63D8]";
         var heroIcon = "checkCircle";
         var headline = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
         var subtitle = t("updateVersionLabel") + ": v" + esc(st.currentVersion);
@@ -3114,7 +3143,7 @@
           statusTone = "info";
           statusLabel = t("updateVerifyingTitle");
         } else if (st.phase === "permission_required") {
-          iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
+          iconWrapCls = "bg-amber-50 border-amber-200 text-[#F26B21]";
           heroIcon = "alertCircle";
           headline = t("updatePermTitle");
           subtitle = t("updatePermDesc");
@@ -3141,7 +3170,7 @@
           statusTone = "danger";
           statusLabel = t("updateRetryDownloadBtn");
         } else if (st.phase === "ready_to_download") {
-          iconWrapCls = "bg-amber-50 border-amber-200 text-[#B45309]";
+          iconWrapCls = "bg-[#FFF1E8] border-orange-200 text-[#F26B21]";
           heroIcon = "download";
           headline = t("updateAvailableTitle") + " — v" + esc(st.latestVersion);
           subtitle = t("updateAvailableDesc") + (st.sizeLabel ? " (" + esc(st.sizeLabel) + ")" : "");
@@ -3171,25 +3200,25 @@
               "</div>" +
             "</div>" +
             '<div class="grid grid-cols-2 gap-2.5 text-xs">' +
-              '<div class="rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] p-3">' +
+              '<div class="rounded-2xl bg-[#F4F8FE] border border-[#DCE9F8] p-3">' +
                 '<div class="text-[11px] font-bold text-slate-500">' + esc(t("updateVersionLabel")) + "</div>" +
                 '<div class="text-sm font-black text-slate-900 mt-0.5">v' + esc(st.currentVersion) + "</div>" +
               "</div>" +
-              '<div class="rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] p-3">' +
+              '<div class="rounded-2xl bg-[#F4F8FE] border border-[#DCE9F8] p-3">' +
                 '<div class="text-[11px] font-bold text-slate-500">' + esc(t("updateNewVersionLabel")) + "</div>" +
-                '<div class="text-sm font-black text-[#0F5132] mt-0.5">v' + esc(st.latestVersion) + "</div>" +
+                '<div class="text-sm font-black text-[#1D63D8] mt-0.5">v' + esc(st.latestVersion) + "</div>" +
               "</div>" +
             "</div>" +
             (st.cleanNotes && (st.hasUpdate || st.verifiedReady || st.needsPerm || st.isBusyDownload || st.canRetryDownload)
-              ? '<div class="rounded-2xl bg-[#F8FAF8] border border-[#E2E8E4] p-3.5 space-y-1">' +
-                  '<div class="text-xs font-black text-[#0F5132]">' + esc(t("updateWhatsNew")) + "</div>" +
+              ? '<div class="rounded-2xl bg-[#EEF5FC] border border-[#DCE9F8] p-3.5 space-y-1">' +
+                  '<div class="text-xs font-black text-[#1D63D8]">' + esc(t("updateWhatsNew")) + "</div>" +
                   '<div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + esc(st.cleanNotes) + "</div>" +
                 "</div>"
               : "") +
             (st.isBusyDownload
-              ? '<div class="space-y-2 rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">' +
-                  '<div class="flex items-center justify-between text-xs font-black text-[#0F5132]"><span>' + esc(headline) + "</span><span>" + (st.isDownloading ? (st.progressPercent + "%") : (st.isDownloadDone || st.isVerifying ? "100%" : "…")) + "</span></div>" +
-                  '<div class="w-full h-2.5 rounded-full bg-white border border-emerald-200 overflow-hidden"><div class="h-full bg-[#0F5132] transition-all duration-200" style="width:' + (st.isDownloading ? st.progressPercent : (st.isDownloadDone || st.isVerifying ? 100 : 12)) + '%"></div></div>' +
+              ? '<div class="space-y-2 rounded-2xl bg-blue-50 border border-blue-200 p-3.5">' +
+                  '<div class="flex items-center justify-between text-xs font-black text-[#1D63D8]"><span>' + esc(headline) + "</span><span>" + (st.isDownloading ? (st.progressPercent + "%") : (st.isDownloadDone || st.isVerifying ? "100%" : "…")) + "</span></div>" +
+                  '<div class="w-full h-2.5 rounded-full bg-white border border-blue-200 overflow-hidden"><div class="h-full bg-[#1D63D8] transition-all duration-200" style="width:' + (st.isDownloading ? st.progressPercent : (st.isDownloadDone || st.isVerifying ? 100 : 12)) + '%"></div></div>' +
                 "</div>"
               : "") +
             '<div class="flex flex-wrap items-center gap-2 pt-1">' +
@@ -3680,7 +3709,7 @@
         var effPerf = resolveEffectivePerfTier(ui.perfTier, ui.deviceProfile);
         root.setAttribute("data-perf", effPerf);
         var metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0B1510" : "#0F5132");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0B1424" : "#1D63D8");
       }
 
       function applyUiTypographyPrefs() {
@@ -3723,8 +3752,8 @@
           } catch (eCfg) {}
         }
         var cfg = ui.nativeConfigCache || {
-          versionName: "1.7.0",
-          versionCode: 8,
+          versionName: "1.8.0",
+          versionCode: 9,
           applicationId: "com.aistudio.ilmora.kxmpzq",
           githubOwner: "howiearn53-cyber",
           githubRepo: "ILMORA-Technology",
@@ -4134,7 +4163,7 @@
                       '<div class="text-xs font-extrabold text-slate-900 truncate">' + esc(pName) + "</div>" +
                       '<div class="text-[10px] text-slate-500">' + esc(p.category) + ' • <span class="font-bold">' + esc(avail.label) + "</span></div>" +
                     "</div>" +
-                    '<span class="text-xs font-black text-[#0B1F47] shrink-0">' + formatRs(p.price) + "</span>" +
+                    '<span class="text-xs font-black text-[#1D63D8] shrink-0">' + formatRs(p.price) + "</span>" +
                   "</button>"
                 );
               }).join("");
@@ -4191,19 +4220,20 @@
                 { id: "app_update", icon: "refresh", label: t("menuAppUpdate") }
               ];
               menuDropdown.innerHTML =
-                '<div class="bg-[#0F5132] text-white px-3.5 py-2.5 text-[11px] font-black tracking-wide uppercase border-b border-[#D97706]">' + esc(t("ilmoraMenuTitle")) + "</div>" +
+                '<div class="bg-[#1D63D8] text-white px-3.5 py-2.5 text-[11px] font-black tracking-wide uppercase border-b border-[#FF8A47]">' + esc(t("ilmoraMenuTitle")) + "</div>" +
                 '<div class="divide-y divide-slate-100">' +
                   menuItems.map(function (item) {
-                    var activeCls = (ui.customerView === item.id) ? "bg-emerald-50 text-[#0F5132]" : "text-slate-800 hover:bg-slate-50";
+                    var activeCls = (ui.customerView === item.id) ? "bg-[#EFF6FF] text-[#1D63D8]" : "text-slate-800 hover:bg-slate-50";
                     return (
                       '<button type="button" role="menuitem" data-menu-item="' + item.id + '" ' +
                       'class="w-full text-start px-3.5 py-3 text-xs font-bold flex items-center gap-2.5 transition-colors ' + activeCls + '">' +
-                        '<span class="text-[#0F5132] shrink-0">' + svgIcon(item.icon, "w-4 h-4") + "</span>" +
+                        '<span class="text-[#1D63D8] shrink-0">' + svgIcon(item.icon, "w-4 h-4") + "</span>" +
                         '<span class="flex-1 truncate">' + esc(item.label) + "</span>" +
                       "</button>"
                     );
                   }).join("") +
-                "</div>";
+                "</div>" +
+                '<div class="px-3.5 py-2 bg-[#F7FAFF] border-t border-slate-100 text-[10px] font-bold text-slate-500 text-center">' + esc(t("developedByCredit")) + "</div>";
               menuDropdown.classList.remove("hidden");
             } else {
               menuDropdown.classList.add("hidden");
@@ -4222,7 +4252,7 @@
             if (!btn) return;
             var active = ui.customerView === key;
             btn.className = "relative flex flex-col items-center justify-center text-xs transition-colors " +
-              (active ? "font-black text-[#0F5132]" : "font-bold text-slate-600");
+              (active ? "font-black text-[#1D63D8]" : "font-bold text-slate-600");
           });
         }
       }
@@ -4234,47 +4264,65 @@
         return ProductCard(p);
       }
 
-      function renderQuickViewModalHtml() {
-        if (!ui.quickViewProductId) return "";
-        var p = findProduct(ui.quickViewProductId);
+      function renderProductDetailDrawerHtml() {
+        if (!ui.productDrawerId) return "";
+        var p = findProduct(ui.productDrawerId);
         if (!p) return "";
         var title = ui.lang === "ur" ? (p.nameUr || p.nameEn) : p.nameEn;
         var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
+        var detailChip = getProductSizeDetail(p);
         var avail = getAvailabilityBadge(p.stock);
         var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
-        var bodyHtml =
-          '<div class="h-48 rounded-2xl bg-[#F2F6F3] border border-[#E2E8E4] overflow-hidden flex items-center justify-center p-3">' +
-            '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain" />' +
-          "</div>" +
-          '<div class="flex items-center justify-between gap-2">' +
-            StatusBadge({ label: avail.label, customCls: avail.cls }) +
-            '<span class="text-lg font-black text-[#0F5132]">' + formatRs(p.price) + "</span>" +
-          "</div>" +
-          '<h2 class="text-base font-black text-slate-900 urdu-tight">' + esc(title) + "</h2>" +
-          '<p class="text-xs text-slate-600 leading-relaxed urdu-tight">' + esc(desc) + "</p>";
-        var footerHtml =
-          '<div class="flex items-center gap-2">' +
-            ActionButton({
-              variant: "secondary",
-              label: t("fullDetailsBtn"),
-              attrs: 'data-prod-detail="' + esc(p.id) + '"'
-            }) +
-            '<div class="flex-1">' +
-              (!avail.canOrder
-                ? ActionButton({ variant: "disabled", disabled: true, fullWidth: true, label: t("unavailable") })
-                : (inCart > 0
-                  ? '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1"><button type="button" data-cart-dec="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black">−</button><span class="text-xs font-black text-[#0F5132]">' + inCart + ' in cart</span><button type="button" data-cart-inc="' + esc(p.id) + '" class="w-8 h-8 rounded-lg bg-[#0F5132] text-white font-black">+</button></div>'
-                  : ActionButton({ variant: "primary", fullWidth: true, label: "+ " + t("addToCart"), attrs: 'data-cart-inc="' + esc(p.id) + '"' }))) +
+        var draftQty = Math.max(1, Math.min(Math.max(1, Number(p.stock) || 1), Math.floor(Number(ui.productDrawerDraftQty) || 1)));
+        var isFav = isProductFavorited(p.id);
+
+        return (
+          '<div id="productDrawerBackdrop" class="fixed inset-0 z-50 aasani-sheet-backdrop flex items-end justify-center no-print" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+            '<div id="productDrawerSheet" class="aasani-bottom-sheet bg-white w-full max-w-lg rounded-t-3xl border-t border-x border-[#DCE9F8] shadow-2xl overflow-hidden max-h-[85vh] overflow-y-auto">' +
+              '<div id="productDrawerHandle" class="pt-2.5 pb-1 flex items-center justify-center cursor-grab">' +
+                '<span class="w-10 h-1.5 rounded-full bg-slate-300 block"></span>' +
+              "</div>" +
+              '<div class="px-4 pb-2 flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="text-[11px] font-black text-[#1D63D8] bg-[#EFF6FF] border border-[#DCE9F8] px-2.5 py-0.5 rounded-full">' + esc(p.category) + "</span>" +
+                  '<span class="text-[11px] font-black text-[#F26B21] bg-[#FFF1E8] border border-orange-200 px-2.5 py-0.5 rounded-full">' + esc(detailChip) + "</span>" +
+                "</div>" +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<button type="button" data-fav-toggle="' + esc(p.id) + '" aria-label="' + (isFav ? "Remove from Favorites" : "Save to Favorites") + '" class="w-9 h-9 rounded-full bg-[#F7FAFF] border border-slate-200 text-slate-700 flex items-center justify-center">' +
+                    svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
+                  "</button>" +
+                  '<button id="closeProductDrawerBtn" type="button" aria-label="Close Product Details" class="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center">✕</button>' +
+                "</div>" +
+              "</div>" +
+              '<div class="px-4 pb-4 space-y-3">' +
+                '<div class="h-44 rounded-2xl bg-[#F7FAFF] border border-[#DCE9F8] overflow-hidden flex items-center justify-center p-3 relative">' +
+                  '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain" />' +
+                  StatusBadge({ label: avail.label, customCls: avail.cls, className: "absolute top-2.5 start-2.5" }) +
+                "</div>" +
+                '<div class="flex items-start justify-between gap-3">' +
+                  '<h2 class="text-base sm:text-lg font-black text-slate-900 leading-snug urdu-tight flex-1">' + esc(title) + "</h2>" +
+                  '<div class="text-end shrink-0">' +
+                    '<div class="text-lg sm:text-xl font-black text-[#1D63D8]">' + formatRs(p.price) + "</div>" +
+                    '<div class="text-[10px] font-bold text-slate-500">Free COD • Makli</div>' +
+                  "</div>" +
+                "</div>" +
+                '<p class="text-xs sm:text-sm text-slate-600 leading-relaxed urdu-tight">' + esc(desc) + "</p>" +
+                (!avail.canOrder
+                  ? ActionButton({ variant: "disabled", disabled: true, fullWidth: true, label: t("unavailable") })
+                  : '<div class="pt-2 border-t border-slate-100 flex items-center gap-2.5">' +
+                      '<div class="flex items-center gap-1.5 bg-[#EFF6FF] border border-[#DCE9F8] rounded-xl p-1 shrink-0">' +
+                        '<button id="drawerQtyDecBtn" type="button" aria-label="Decrease quantity" class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-[#0E3A7A] font-black text-base flex items-center justify-center">−</button>' +
+                        '<span id="drawerQtyVal" class="w-7 text-center text-sm font-black text-[#0E3A7A]">' + draftQty + "</span>" +
+                        '<button id="drawerQtyIncBtn" type="button" aria-label="Increase quantity" class="w-9 h-9 rounded-lg bg-[#1D63D8] text-white font-black text-base flex items-center justify-center">+</button>' +
+                      "</div>" +
+                      '<button id="drawerAddToCartBtn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-[#F26B21] hover:bg-[#D95B16] text-white text-xs sm:text-sm font-black shadow-sm">' +
+                        (inCart > 0 ? ("Update Cart (" + draftQty + ") • " + formatRs(p.price * draftQty)) : ("+ " + t("addToCart") + " • " + formatRs(p.price * draftQty))) +
+                      "</button>" +
+                    "</div>") +
+              "</div>" +
             "</div>" +
-          "</div>";
-        return ModalSheet({
-          backdropId: "quickViewBackdrop",
-          closeBtnId: "closeQuickViewBtn",
-          closeAriaLabel: "Close Quick View",
-          headerHtml: '<span class="text-[11px] font-black text-[#B45309] uppercase tracking-wide">' + esc(p.category) + "</span>",
-          bodyHtml: bodyHtml,
-          footerHtml: footerHtml
-        });
+          "</div>"
+        );
       }
 
       function renderCustomerStorefront() {
@@ -4299,7 +4347,7 @@
           return (
             '<button type="button" data-cust-cat="' + esc(c) + '" ' +
             'class="px-3.5 py-2 rounded-full text-xs font-extrabold whitespace-nowrap border transition-colors ' +
-            (act ? "bg-[#0F5132] text-white border-[#0F5132] shadow-xs" : "bg-white text-slate-700 border-[#E2E8E4] hover:border-[#0F5132]") + '">' +
+            (act ? "bg-[#1D63D8] text-white border-[#1D63D8] shadow-xs" : "bg-white text-slate-700 border-[#DCE9F8] hover:border-[#1D63D8]") + '">' +
             (c === "All" ? t("allCats") : esc(c)) +
             "</button>"
           );
@@ -4307,9 +4355,9 @@
 
         var emptySvg =
           '<svg width="72" height="72" viewBox="0 0 72 72" fill="none" class="mx-auto mb-2" aria-hidden="true">' +
-            '<circle cx="36" cy="36" r="32" fill="#ECFDF5" stroke="#D97706" stroke-width="2"/>' +
-            '<path d="M24 28H48L45.5 46H26.5L24 28Z" stroke="#0F5132" stroke-width="2.5" stroke-linejoin="round"/>' +
-            '<path d="M30 28V24C30 20.7 32.7 18 36 18C39.3 18 42 20.7 42 24V28" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>' +
+            '<circle cx="36" cy="36" r="32" fill="#EFF6FF" stroke="#FF8A47" stroke-width="2"/>' +
+            '<path d="M24 28H48L45.5 46H26.5L24 28Z" stroke="#1D63D8" stroke-width="2.5" stroke-linejoin="round"/>' +
+            '<path d="M30 28V24C30 20.7 32.7 18 36 18C39.3 18 42 20.7 42 24V28" stroke="#F26B21" stroke-width="2.5" stroke-linecap="round"/>' +
           "</svg>";
 
         var gridHtml = filtered.length === 0
@@ -4318,9 +4366,9 @@
 
         var paginationHtml = totalPages > 1
           ? '<div class="flex items-center justify-center gap-2 mt-4">' +
-              '<button type="button" data-cat-page="' + Math.max(1, curPage - 1) + '" ' + (curPage <= 1 ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8E4] text-xs font-black ' + (curPage <= 1 ? "opacity-40" : "text-[#0F5132]") + '">← Prev</button>' +
+              '<button type="button" data-cat-page="' + Math.max(1, curPage - 1) + '" ' + (curPage <= 1 ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#DCE9F8] text-xs font-black ' + (curPage <= 1 ? "opacity-40" : "text-[#1D63D8]") + '">← Prev</button>' +
               '<span class="text-xs font-extrabold text-slate-600 px-2">Page ' + curPage + " of " + totalPages + "</span>" +
-              '<button type="button" data-cat-page="' + Math.min(totalPages, curPage + 1) + '" ' + (curPage >= totalPages ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#E2E8E4] text-xs font-black ' + (curPage >= totalPages ? "opacity-40" : "text-[#0F5132]") + '">Next →</button>' +
+              '<button type="button" data-cat-page="' + Math.min(totalPages, curPage + 1) + '" ' + (curPage >= totalPages ? "disabled " : "") + 'class="px-3 py-1.5 rounded-xl bg-white border border-[#DCE9F8] text-xs font-black ' + (curPage >= totalPages ? "opacity-40" : "text-[#1D63D8]") + '">Next →</button>' +
             "</div>"
           : "";
 
@@ -4331,7 +4379,7 @@
         var greetingBanner =
           '<div class="ilmora-card px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2">' +
             '<div class="text-xs font-bold text-slate-700 flex items-center gap-1.5 flex-wrap">' +
-              '<span>Welcome,</span><span class="text-[#0F5132] font-black">' + esc(custProf.name) + "</span>" +
+              '<span>Welcome,</span><span class="text-[#1D63D8] font-black">' + esc(custProf.name) + "</span>" +
               StatusBadge({ tone: "info", label: custProf.id }) +
             "</div>" +
             '<div class="flex flex-wrap items-center gap-1.5">' +
@@ -4355,14 +4403,14 @@
         var hb = store.homeBanner || {};
         var isUr = ui.lang === "ur";
         var bannerHtml = hb.enabled !== false
-          ? '<section class="ilmora-hero rounded-3xl text-white p-5 sm:p-6 mb-4 shadow-md border border-[#083B24]">' +
-              '<span class="inline-block text-[11px] font-black bg-amber-100 text-slate-950 px-3 py-1 rounded-full mb-2.5">' +
+          ? '<section class="ilmora-hero rounded-3xl text-white p-5 sm:p-6 mb-4 shadow-md border border-[#0E3A7A]">' +
+              '<span class="inline-block text-[11px] font-black bg-[#FFF1E8] text-[#0E3A7A] px-3 py-1 rounded-full mb-2.5">' +
                 esc((isUr ? hb.badgeUr : hb.badgeEn) || t("heroBadge")) +
               "</span>" +
               '<h1 class="text-lg sm:text-2xl font-black leading-snug urdu-tight text-white">' + esc((isUr ? hb.titleUr : hb.titleEn) || t("heroTitle")) + "</h1>" +
-              '<p class="text-xs sm:text-sm text-emerald-100 mt-1.5 max-w-2xl urdu-tight">' + esc((isUr ? hb.subtitleUr : hb.subtitleEn) || t("heroDesc")) + "</p>" +
+              '<p class="text-xs sm:text-sm text-sky-100 mt-1.5 max-w-2xl urdu-tight">' + esc((isUr ? hb.subtitleUr : hb.subtitleEn) || t("heroDesc")) + "</p>" +
               (hb.ctaCategory && hb.ctaCategory !== "All"
-                ? '<button type="button" data-cust-cat="' + esc(hb.ctaCategory) + '" class="mt-3 px-4 py-2 rounded-full bg-amber-100 text-slate-950 text-xs font-black shadow-xs">Explore ' + esc(hb.ctaCategory) + " →</button>"
+                ? '<button type="button" data-cust-cat="' + esc(hb.ctaCategory) + '" class="mt-3 px-4 py-2 rounded-full bg-[#FFF1E8] text-[#0E3A7A] text-xs font-black shadow-xs">Explore ' + esc(hb.ctaCategory) + " →</button>"
                 : "") +
             "</section>"
           : "";
@@ -4370,17 +4418,22 @@
         var cartCnt = getCartCount();
         var miniCartHtml = (!ui.floatingCartHidden && cartCnt > 0)
           ? '<div class="fixed inset-x-0 ilmora-mini-cart z-30 px-3 pointer-events-none no-print">' +
-              '<div class="max-w-lg mx-auto bg-[#0F5132] text-white border border-[#D97706] rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2 pointer-events-auto">' +
+              '<div class="max-w-lg mx-auto bg-[#1D63D8] text-white border border-[#FF8A47] rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2 pointer-events-auto">' +
                 '<div class="text-xs font-extrabold flex items-center gap-1.5">' +
-                  '<span class="text-amber-200 flex items-center gap-1">' + svgIcon("cart", "w-4 h-4") + " " + cartCnt + ' item(s)</span> • <span>' + formatRs(getCartSubtotal()) + "</span>" +
+                  '<span class="text-[#FFF1E8] flex items-center gap-1">' + svgIcon("cart", "w-4 h-4") + " " + cartCnt + ' item(s)</span> • <span>' + formatRs(getCartSubtotal()) + "</span>" +
                 "</div>" +
                 '<div class="flex items-center gap-1.5">' +
-                  '<button type="button" data-nav-view="cart" class="px-3 py-1.5 rounded-xl bg-amber-100 text-slate-950 text-xs font-black">View Cart →</button>' +
+                  '<button type="button" data-nav-view="cart" class="px-3 py-1.5 rounded-xl bg-[#F26B21] text-white text-xs font-black shadow-xs">View Cart →</button>' +
                   '<button id="hideFloatingCartBtn" type="button" aria-label="Hide Cart Bar" class="w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center">' + svgIcon("close", "w-3.5 h-3.5") + "</button>" +
                 "</div>" +
               "</div>" +
             "</div>"
           : "";
+
+        var footerCredit =
+          '<footer class="mt-6 pt-3 pb-2 text-center text-[11px] font-bold text-slate-500">' +
+            esc(t("developedByCredit")) +
+          "</footer>";
 
         return (
           greetingBanner +
@@ -4388,54 +4441,8 @@
           '<div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">' + catHtml + "</div>" +
           '<section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">' + gridHtml + "</section>" +
           paginationHtml +
-          miniCartHtml +
-          renderQuickViewModalHtml()
-        );
-      }
-
-      /* Product Detail View */
-      function renderProductDetailPage() {
-        var p = findProduct(ui.selectedProductId);
-        if (!p) {
-          return renderCustomerStorefront();
-        }
-        var title = ui.lang === "ur" ? (p.nameUr || p.nameEn) : p.nameEn;
-        var desc = ui.lang === "ur" ? (p.descUr || p.descEn) : p.descEn;
-        var avail = getAvailabilityBadge(p.stock);
-        var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
-        var isFav = isProductFavorited(p.id);
-
-        return (
-          '<div class="max-w-2xl mx-auto space-y-4">' +
-            SectionHeader({ backView: "shop", title: title, subtitle: p.category }) +
-            '<div class="ilmora-card rounded-3xl overflow-hidden">' +
-              '<div class="relative h-64 bg-[#F2F6F3] border-b border-slate-100">' +
-                '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-full h-full object-contain p-3" />' +
-                '<button type="button" data-fav-toggle="' + esc(p.id) + '" class="absolute top-4 end-4 px-3 py-2 rounded-full bg-white/95 border border-slate-200 text-xs font-black shadow-xs flex items-center gap-1.5">' +
-                  svgIcon(isFav ? "heartFilled" : "heart", "w-4 h-4") +
-                  "<span>" + (isFav ? "Saved" : "Save") + "</span>" +
-                "</button>" +
-              "</div>" +
-              '<div class="p-5 space-y-3">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<span class="text-xs font-extrabold text-[#B45309]">' + esc(p.category) + "</span>" +
-                  StatusBadge({ label: avail.label, customCls: avail.cls }) +
-                "</div>" +
-                '<h2 class="text-lg font-black text-slate-900 urdu-tight">' + esc(title) + "</h2>" +
-                '<p class="text-sm text-slate-600 leading-relaxed urdu-tight">' + esc(desc) + "</p>" +
-                '<div class="flex items-center justify-between pt-3 border-t border-slate-100">' +
-                  '<div><div class="text-xs text-slate-500 font-bold">Makli Free COD Price</div><div class="text-2xl font-black text-[#0F5132]">' + formatRs(p.price) + "</div></div>" +
-                  '<div class="w-44">' +
-                    (!avail.canOrder
-                      ? ActionButton({ variant: "disabled", disabled: true, fullWidth: true, label: t("unavailable") })
-                      : (inCart > 0
-                        ? '<div class="flex items-center justify-between bg-emerald-50 border border-[#0F5132] rounded-xl p-1"><button type="button" data-cart-dec="' + esc(p.id) + '" class="w-9 h-9 rounded-lg bg-[#0F5132] text-white font-black">−</button><span class="text-sm font-black text-[#0F5132]">' + inCart + '</span><button type="button" data-cart-inc="' + esc(p.id) + '" class="w-9 h-9 rounded-lg bg-[#0F5132] text-white font-black">+</button></div>'
-                        : ActionButton({ variant: "primary", fullWidth: true, label: "+ " + t("addToCart"), attrs: 'data-cart-inc="' + esc(p.id) + '"' }))) +
-                  "</div>" +
-                "</div>" +
-              "</div>" +
-            "</div>" +
-          "</div>"
+          footerCredit +
+          miniCartHtml
         );
       }
 
@@ -4455,7 +4462,7 @@
           return (
             headerBar +
             '<div class="ilmora-card rounded-3xl p-8 text-center max-w-xl mx-auto space-y-3">' +
-              '<div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-[#0F5132] flex items-center justify-center">' + svgIcon("heart", "w-7 h-7") + "</div>" +
+              '<div class="w-14 h-14 mx-auto rounded-2xl bg-[#EFF6FF] border border-[#DCE9F8] text-[#1D63D8] flex items-center justify-center">' + svgIcon("heart", "w-7 h-7") + "</div>" +
               '<p class="text-sm font-bold text-slate-700">' + t("favoritesEmpty") + "</p>" +
               ActionButton({ variant: "primary", label: t("browseProducts"), attrs: 'data-nav-view="shop"' }) +
             "</div>"
@@ -4542,7 +4549,7 @@
             '<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center max-w-xl mx-auto shadow-xs">' +
               '<div class="text-4xl mb-2">🛒</div>' +
               '<p class="text-sm font-bold text-slate-700 mb-4">' + t("cartEmpty") + "</p>" +
-              '<button type="button" data-nav-view="shop" class="px-5 py-2.5 rounded-xl bg-[#1746A2] text-white text-xs font-black shadow">' + t("browseProducts") + "</button>" +
+              '<button type="button" data-nav-view="shop" class="px-5 py-2.5 rounded-xl bg-[#1D63D8] text-white text-xs font-black shadow">' + t("browseProducts") + "</button>" +
             "</div>"
           );
         }
@@ -4555,17 +4562,17 @@
 
           return (
             '<div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs flex items-center gap-3">' +
-              '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-16 h-16 rounded-xl object-contain p-1 shrink-0 bg-slate-50 border border-slate-200" />' +
+              '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" class="w-16 h-16 rounded-xl object-contain p-1 shrink-0 bg-[#F7FAFF] border border-[#DCE9F8]" />' +
               '<div class="flex-1 min-w-0">' +
                 '<div class="text-sm font-extrabold text-slate-900 leading-snug urdu-tight">' + esc(title) + "</div>" +
                 '<div class="text-xs text-slate-500 mt-0.5">' + t("unitPrice") + ": <strong>" + formatRs(p.price) + "</strong></div>" +
-                '<div class="text-xs font-black text-[#0B1F47] mt-1">' + t("lineSubtotal") + ": " + formatRs(lineSub) + "</div>" +
+                '<div class="text-xs font-black text-[#1D63D8] mt-1">' + t("lineSubtotal") + ": " + formatRs(lineSub) + "</div>" +
               "</div>" +
               '<div class="flex flex-col items-end gap-2 shrink-0">' +
                 '<div class="flex items-center gap-1.5">' +
                   '<button type="button" data-cart-dec="' + p.id + '" aria-label="Decrease quantity" class="w-8 h-8 rounded-lg bg-slate-200 text-slate-900 font-black">−</button>' +
                   '<span class="text-xs font-black w-5 text-center">' + qty + "</span>" +
-                  '<button type="button" data-cart-inc="' + p.id + '" aria-label="Increase quantity" class="w-8 h-8 rounded-lg bg-[#0B1F47] text-white font-black">+</button>' +
+                  '<button type="button" data-cart-inc="' + p.id + '" aria-label="Increase quantity" class="w-8 h-8 rounded-lg bg-[#1D63D8] text-white font-black">+</button>' +
                 "</div>" +
                 '<button type="button" data-cart-rem="' + p.id + '" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-extrabold">' + t("remove") + "</button>" +
               "</div>" +
@@ -4577,15 +4584,15 @@
 
         var summaryCard =
           '<div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-2xs">' +
-            '<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-1.5 text-xs">' +
+            '<div class="bg-[#EFF6FF] border border-[#DCE9F8] rounded-xl p-3.5 space-y-1.5 text-xs">' +
               '<div class="flex justify-between"><span>' + t("subtotal") + "</span><strong>" + formatRs(subtotal) + "</strong></div>" +
-              '<div class="flex justify-between text-emerald-800"><span>' + t("deliveryFee") + "</span><strong>" + t("freeRs0") + "</strong></div>" +
+              '<div class="flex justify-between text-[#1D63D8]"><span>' + t("deliveryFee") + "</span><strong>" + t("freeRs0") + "</strong></div>" +
               '<div class="flex justify-between"><span>' + t("paymentMethodLabel") + "</span><strong>" + t("codOnlyValue") + "</strong></div>" +
-              '<div class="flex justify-between text-base font-black text-[#0B1F47] pt-2 border-t border-emerald-200"><span>' + t("totalPayable") + "</span><span>" + formatRs(subtotal) + "</span></div>" +
+              '<div class="flex justify-between text-base font-black text-[#0E3A7A] pt-2 border-t border-[#DCE9F8]"><span>' + t("totalPayable") + "</span><span>" + formatRs(subtotal) + "</span></div>" +
             "</div>" +
-            '<div class="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-[11px] font-bold text-[#0B1F47]">💵 Cash on Delivery (COD) Only — Pay in cash to your ILMORA rider upon doorstep delivery in Makli.</div>' +
+            '<div class="rounded-xl bg-[#FFF1E8] border border-orange-200 px-3 py-2 text-[11px] font-bold text-[#0E3A7A]">💵 Cash on Delivery (COD) Only — Pay in cash to your AASANI rider upon doorstep delivery in Makli.</div>' +
             (!ui.checkoutFormOpen
-              ? '<button id="proceedCheckoutBtn" type="button" class="w-full py-3 rounded-xl bg-[#D97706] text-white text-sm font-black shadow">' + t("proceedCheckoutBtn") + " →</button>"
+              ? '<button id="proceedCheckoutBtn" type="button" class="w-full py-3 rounded-xl bg-[#F26B21] text-white text-sm font-black shadow">' + t("proceedCheckoutBtn") + " →</button>"
               : "") +
           "</div>";
 
@@ -4670,7 +4677,7 @@
 
             checkoutSection =
               '<form id="makliCheckoutForm" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">' +
-                '<h2 class="text-sm font-black uppercase tracking-wider text-[#0B1F47]">' + t("checkoutHeading") + "</h2>" +
+                '<h2 class="text-sm font-black uppercase tracking-wider text-[#0E3A7A]">' + t("checkoutHeading") + "</h2>" +
                 addrPickerHtml +
                 '<div><label class="block text-xs font-bold mb-1">' + t("custName") + '</label><input id="chkName" type="text" required value="' + esc(custRec.name === "Makli Customer" ? "" : custRec.name) + '" placeholder="Your full name" class="w-full rounded-xl px-3 py-2 text-xs sm:text-sm" /></div>' +
                 '<div><label class="block text-xs font-bold mb-1">' + t("custPhone") + '</label><input id="chkPhone" type="tel" required value="' + esc(custRec.phoneDisplay || "") + '" placeholder="03XX-XXXXXXX" class="w-full rounded-xl px-3 py-2 text-xs sm:text-sm" /></div>' +
@@ -4685,7 +4692,7 @@
                     : '<div class="flex flex-wrap gap-2"><button type="button" data-pick-photo="camera" data-photo-target="checkout_inline" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold">📷 Camera</button><button type="button" data-pick-photo="gallery" data-photo-target="checkout_inline" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold">🖼️ Gallery</button><input id="chkInlinePhotoFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" /></div>') +
                 "</div>" +
                 gpsBoxHtml +
-                '<button id="placeOrderSubmitBtn" type="submit"' + (ui.checkoutSubmitting ? " disabled" : "") + ' class="w-full py-3 rounded-xl bg-[#D97706] text-white text-sm font-black shadow' + (ui.checkoutSubmitting ? " opacity-60 cursor-not-allowed" : "") + '">' + (ui.checkoutSubmitting ? "Submitting Order..." : t("placeOrderBtn")) + "</button>" +
+                '<button id="placeOrderSubmitBtn" type="submit"' + (ui.checkoutSubmitting ? " disabled" : "") + ' class="w-full py-3 rounded-xl bg-[#F26B21] text-white text-sm font-black shadow' + (ui.checkoutSubmitting ? " opacity-60 cursor-not-allowed" : "") + '">' + (ui.checkoutSubmitting ? "Submitting Order..." : t("placeOrderBtn")) + "</button>" +
               "</form>";
         }
 
@@ -4870,7 +4877,7 @@
             '<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-xs space-y-3">' +
               '<div class="text-4xl">📦</div>' +
               '<p class="text-sm font-bold text-slate-700">' + t("noOrdersYet") + "</p>" +
-              '<button type="button" data-nav-view="shop" class="px-5 py-2.5 rounded-xl bg-[#FF8A24] text-white text-xs font-black shadow">' + t("startShopping") + "</button>" +
+              '<button type="button" data-nav-view="shop" class="px-5 py-2.5 rounded-xl bg-[#F26B21] text-white text-xs font-black shadow">' + t("startShopping") + "</button>" +
             "</div>";
         } else if (visible.length === 0) {
           bodyHtml =
@@ -5142,9 +5149,9 @@
                   '<div><label class="block text-[11px] font-bold mb-1">Rating *</label><select id="fbRatingSel" class="w-full rounded-xl px-3 py-2 text-xs font-bold"><option value="5">★★★★★ (5 - Excellent)</option><option value="4">★★★★☆ (4 - Good)</option><option value="3">★★★☆☆ (3 - Average)</option><option value="2">★★☆☆☆ (2 - Needs Work)</option><option value="1">★☆☆☆☆ (1 - Poor)</option></select></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Order Ref (Optional)</label><input id="fbOrderInp" type="text" value="' + esc(ui.feedbackOrderId) + '" placeholder="e.g. ILM-1001" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 "</div>" +
-                '<div><label class="block text-[11px] font-bold mb-1">Your Review / Feedback *</label><textarea id="fbTextInp" required rows="2" placeholder="Share your experience with ILMORA Home Delivery..." class="w-full rounded-xl px-3 py-2 text-xs"></textarea></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Your Review / Feedback *</label><textarea id="fbTextInp" required rows="2" placeholder="Share your experience with AASANI Home Delivery..." class="w-full rounded-xl px-3 py-2 text-xs"></textarea></div>' +
                 '<p class="text-[11px] text-slate-500">Privacy note: Public reviews display only your Customer ID (' + esc(rec.id) + "), star rating, and message—never your name or phone.</p>" +
-                '<button type="submit" class="px-4 py-2 rounded-xl bg-[#0B1F47] text-white text-xs font-black">Submit Feedback</button>' +
+                '<button type="submit" class="px-4 py-2 rounded-xl bg-[#1D63D8] text-white text-xs font-black">Submit Feedback</button>' +
               "</form>" +
               (myFeedback.length > 0
                 ? '<div class="pt-2 border-t border-slate-100 space-y-1.5">' +
@@ -5156,6 +5163,7 @@
                   "</div>"
                 : "") +
             "</div>" +
+            '<div class="text-center text-[11px] font-bold text-slate-500 pt-1">' + esc(t("developedByCredit")) + "</div>" +
           "</div>"
         );
       }
@@ -5168,24 +5176,24 @@
         var inCart = Math.floor(Number(ui.cart[p.id]) || 0);
         return (
           '<div class="bg-white rounded-2xl border ' + (isComplementary ? "border-blue-200 bg-blue-50/30" : "border-slate-200") + ' p-3.5 shadow-2xs flex gap-3">' +
-            '<button type="button" data-prod-detail="' + esc(p.id) + '" class="w-20 h-20 rounded-xl overflow-hidden bg-slate-50 shrink-0">' +
+            '<button type="button" data-prod-drawer="' + esc(p.id) + '" class="w-20 h-20 rounded-xl overflow-hidden bg-[#F7FAFF] shrink-0">' +
               '<img src="' + esc(formatProductImageUrl(p)) + '" alt="' + esc(title) + '" loading="lazy" class="w-full h-full object-contain p-1" />' +
             "</button>" +
             '<div class="flex-1 min-w-0 flex flex-col justify-between gap-2">' +
               "<div>" +
                 '<div class="flex items-center justify-between gap-1 flex-wrap">' +
-                  '<span class="text-[10px] font-extrabold text-[#D97706]">' + esc(p.category) + (isComplementary ? " • Pair With" : "") + "</span>" +
+                  '<span class="text-[10px] font-extrabold text-[#F26B21]">' + esc(p.category) + (isComplementary ? " • Pair With" : "") + "</span>" +
                   '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ' + avail.cls + '">' + esc(avail.label) + "</span>" +
                 "</div>" +
-                '<button type="button" data-prod-detail="' + esc(p.id) + '" class="text-start font-black text-xs sm:text-sm text-slate-900 mt-0.5 urdu-tight">' + esc(title) + "</button>" +
+                '<button type="button" data-prod-drawer="' + esc(p.id) + '" class="text-start font-black text-xs sm:text-sm text-slate-900 mt-0.5 urdu-tight">' + esc(title) + "</button>" +
                 '<p class="text-[11px] text-slate-500 line-clamp-2 urdu-tight">' + esc(desc) + "</p>" +
               "</div>" +
               '<div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">' +
-                '<span class="text-sm font-black text-[#1746A2]">' + formatRs(p.price) + "</span>" +
+                '<span class="text-sm font-black text-[#1D63D8]">' + formatRs(p.price) + "</span>" +
                 '<div class="flex items-center gap-1.5 flex-wrap">' +
-                  '<button type="button" data-asst-add-list="' + esc(p.id) + '" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[#1746A2] text-[11px] font-extrabold">+ List</button>' +
+                  '<button type="button" data-asst-add-list="' + esc(p.id) + '" class="px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] text-[#1D63D8] text-[11px] font-extrabold">+ List</button>' +
                   (avail.canOrder
-                    ? '<button type="button" data-cart-inc="' + esc(p.id) + '" class="px-3 py-1.5 rounded-lg bg-[#1746A2] text-white text-[11px] font-black">' + (inCart > 0 ? "In Cart (" + inCart + ") +" : "+ Cart") + "</button>"
+                    ? '<button type="button" data-cart-inc="' + esc(p.id) + '" class="px-3 py-1.5 rounded-lg bg-[#F26B21] text-white text-[11px] font-black">' + (inCart > 0 ? "In Cart (" + inCart + ") +" : "+ Cart") + "</button>"
                     : '<span class="text-[10px] font-bold text-rose-700">Out of Stock</span>') +
                 "</div>" +
               "</div>" +
@@ -5289,12 +5297,12 @@
             '<div class="ilmora-hero rounded-3xl text-white p-5 shadow-md space-y-2">' +
               '<span class="inline-block text-[10px] font-black bg-white/15 border border-white/25 px-2.5 py-0.5 rounded-full">AI SMART SHOP ASSISTANT • REAL LIVE CATALOG ONLY</span>' +
               '<h2 class="text-base sm:text-lg font-black">Natural-Language Shopping Help in English &amp; Urdu</h2>' +
-              '<p class="text-xs text-teal-100">Ask for groceries, meal ingredients, or budget picks. Every product, price, and stock status comes strictly from ILMORA live inventory.</p>' +
+              '<p class="text-xs text-sky-100">Ask for groceries, meal ingredients, or budget picks. Every product, price, and stock status comes strictly from AASANI live inventory.</p>' +
             "</div>" +
             '<div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-xs space-y-3">' +
               '<form id="assistantAiForm" class="flex flex-col sm:flex-row gap-2">' +
                 '<input id="assistantAiPromptInp" type="text" value="' + esc(ui.assistantAiPrompt) + '" placeholder="Ask in English or Urdu (e.g. I need tea, sugar and milk under Rs. 1500)..." class="flex-1 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm" />' +
-                '<button id="assistantAskBtn" type="submit" ' + (ui.assistantLoading ? "disabled " : "") + 'class="px-5 py-2.5 rounded-xl bg-[#FF8A24] text-white text-xs sm:text-sm font-black shadow shrink-0">' + (ui.assistantLoading ? "Thinking..." : "✨ Ask Assistant") + "</button>" +
+                '<button id="assistantAskBtn" type="submit" ' + (ui.assistantLoading ? "disabled " : "") + 'class="px-5 py-2.5 rounded-xl bg-[#F26B21] text-white text-xs sm:text-sm font-black shadow shrink-0">' + (ui.assistantLoading ? "Thinking..." : "✨ Ask Assistant") + "</button>" +
               "</form>" +
               '<div class="flex flex-wrap gap-1.5">' +
                 aiPromptExamples.map(function (ex, idx) {
@@ -5535,6 +5543,7 @@
               subtitle: t("updateSubtitle")
             }) +
             UpdateStatusSheet({ compact: false }) +
+            '<div class="text-center text-[11px] font-bold text-slate-500 pt-1">' + esc(t("developedByCredit")) + "</div>" +
           "</div>"
         );
       }
@@ -7215,7 +7224,7 @@
           });
           results.push({
             group: "Technology",
-            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.7.0") + ")",
+            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.8.0") + ")",
             sub: "Select APK, Verify Compatibility/SHA-256 & Publish GitHub Release",
             tab: "technology",
             meta: "tech:releases"
@@ -9500,7 +9509,7 @@
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Default Branch &amp; Sync</div><div class="text-sm font-black text-[#1746A2] mt-1">' + esc((snap && snap.repo && snap.repo.defaultBranch) || "main") + '</div><div class="text-[11px] text-slate-500 mt-0.5">Last Sync: ' + esc(snap && snap.syncedAt ? snap.syncedAt.slice(0, 19).replace("T", " ") : "Not synced yet") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Commit</div><div class="text-xs font-black text-slate-900 mt-1 font-mono">' + esc(latestCommit ? latestCommit.shortSha : "—") + '</div><div class="text-[11px] text-slate-600 truncate">' + esc(latestCommit ? latestCommit.message.split("\n")[0] : "Tap Sync GitHub") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Published Release</div><div class="text-xs font-black text-slate-900 mt-1">' + esc(latestRel ? (latestRel.tagName || latestRel.name) : "No Release Yet") + '</div><div class="text-[11px] text-slate-600">' + esc(latestRel && latestRel.publishedAt ? latestRel.publishedAt.slice(0, 10) : "GitHub Releases") + "</div></div>" +
-                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#0B1F47] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.7.0") + " (" + esc(nativeCfg.versionCode || 8) + ")</div></div>" +
+                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#0B1F47] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.8.0") + " (" + esc(nativeCfg.versionCode || 9) + ")</div></div>" +
               "</div>" +
             "</div>";
 
@@ -9690,13 +9699,13 @@
           var latestRelNotesPreview = latestRelObj && latestRelObj.releaseNotes ? String(latestRelObj.releaseNotes).split("---")[0].trim() : "";
           var updateStatusTxt = !latestRelObj
             ? "Sync GitHub to compare"
-            : ((Number(latestRelObj.versionCode) || 0) > (Number(nativeCfg.versionCode) || 8) ? "New Release Published" : "Current Build Matches Latest");
+            : ((Number(latestRelObj.versionCode) || 0) > (Number(nativeCfg.versionCode) || 9) ? "New Release Published" : "Current Build Matches Latest");
 
           var dashboardKpis =
             '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">' +
               '<div class="bg-white rounded-2xl border border-slate-200 p-4">' +
                 '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Installed Build Identity</div>' +
-                '<div class="text-base font-black text-[#0B1F47] mt-1">v' + esc(nativeCfg.versionName || "1.7.0") + " (Code " + esc(nativeCfg.versionCode || 8) + ")</div>" +
+                '<div class="text-base font-black text-[#0B1F47] mt-1">v' + esc(nativeCfg.versionName || "1.8.0") + " (Code " + esc(nativeCfg.versionCode || 9) + ")</div>" +
                 '<div class="text-[10px] font-mono text-slate-600 mt-1 break-all">Pkg: ' + esc(nativeCfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "</div>" +
                 (nativeCfg.signingSha256 ? '<div class="text-[10px] font-mono text-emerald-700 mt-1 truncate">Sign: ' + esc(nativeCfg.signingSha256) + "</div>" : "") +
               "</div>" +
@@ -9751,10 +9760,10 @@
             '<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 space-y-3">' +
               '<h4 class="text-sm font-black text-[#1746A2]">2. Publish GitHub Release via Secure Backend</h4>' +
               '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
-                '<div><label class="block text-[11px] font-bold mb-1">Version Name *</label><input id="relVersionNameInp" type="text" value="' + esc(ui.relDraftVersionName || (apk && apk.ok ? apk.versionName : "")) + '" placeholder="e.g. 1.7.1" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div><label class="block text-[11px] font-bold mb-1">Version Code (&gt; ' + esc(nativeCfg.versionCode || 8) + ') *</label><input id="relVersionCodeInp" type="number" value="' + esc(ui.relDraftVersionCode || (apk && apk.ok ? apk.versionCode : "")) + '" placeholder="e.g. ' + esc(Number(nativeCfg.versionCode || 8) + 1) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div><label class="block text-[11px] font-bold mb-1">Git Release Tag *</label><input id="relTagInp" type="text" value="' + esc(ui.relDraftTag || (apk && apk.ok && apk.versionName ? ("v" + apk.versionName) : "")) + '" placeholder="e.g. v1.7.1" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Title *</label><input id="relTitleInp" type="text" value="' + esc(ui.relDraftTitle || (apk && apk.ok && apk.versionName ? ("ILMORA v" + apk.versionName) : "")) + '" placeholder="ILMORA v1.7.1 Production Release" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Version Name *</label><input id="relVersionNameInp" type="text" value="' + esc(ui.relDraftVersionName || (apk && apk.ok ? apk.versionName : "")) + '" placeholder="e.g. 1.8.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Version Code (&gt; ' + esc(nativeCfg.versionCode || 9) + ') *</label><input id="relVersionCodeInp" type="number" value="' + esc(ui.relDraftVersionCode || (apk && apk.ok ? apk.versionCode : "")) + '" placeholder="e.g. ' + esc(Number(nativeCfg.versionCode || 9) + 1) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Git Release Tag *</label><input id="relTagInp" type="text" value="' + esc(ui.relDraftTag || (apk && apk.ok && apk.versionName ? ("v" + apk.versionName) : "")) + '" placeholder="e.g. v1.8.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Title *</label><input id="relTitleInp" type="text" value="' + esc(ui.relDraftTitle || (apk && apk.ok && apk.versionName ? ("AASANI v" + apk.versionName) : "")) + '" placeholder="AASANI v1.8.0 Production Release" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div><label class="block text-[11px] font-bold mb-1">Importance</label><select id="relImportanceSel" class="w-full rounded-xl px-3 py-2 text-xs"><option value="optional"' + (ui.relDraftImportance === "optional" ? " selected" : "") + '>Optional</option><option value="important"' + (ui.relDraftImportance === "important" ? " selected" : "") + '>Important</option><option value="mandatory"' + (ui.relDraftImportance === "mandatory" ? " selected" : "") + '>Mandatory (Force Update)</option></select></div>' +
                 '<div><label class="block text-[11px] font-bold mb-1">Min Supported Build Code</label><input id="relMinVerInp" type="number" value="' + esc(ui.relDraftMinVersion || "1") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Notes / Changelog *</label><textarea id="relNotesInp" rows="3" placeholder="Summarize bug fixes, security improvements, and new features..." class="w-full rounded-xl px-3 py-2 text-xs">' + esc(ui.relDraftNotes || "") + "</textarea></div>" +
@@ -9816,7 +9825,7 @@
                   '<input id="cfgBackendUrlInp" type="url" value="' + esc(nativeCfg.backendBaseUrlOverride != null ? nativeCfg.backendBaseUrlOverride : "") + '" placeholder="Leave blank to use BuildConfig default (or enter https://api.yourdomain.com)" class="w-full rounded-xl px-3 py-2 text-xs" />' +
                   '<p class="text-[11px] text-slate-500 mt-1">' +
                     (nativeCfg.defaultBackendBaseUrl
-                      ? ('Gradle BuildConfig Default Active: <span class="font-mono font-bold text-[#0F5132]">' + esc(nativeCfg.defaultBackendBaseUrl) + '</span> — leave blank to keep using default.')
+                      ? ('Gradle BuildConfig Default Active: <span class="font-mono font-bold text-[#1D63D8]">' + esc(nativeCfg.defaultBackendBaseUrl) + '</span> — leave blank to keep using default.')
                       : 'Gradle BuildConfig Default: Not configured — leave blank to use GitHub Releases directly, or enter an optional HTTPS backend API server (do not enter github.com web URLs).') +
                   "</p>" +
                 "</div>" +
@@ -9909,7 +9918,7 @@
               "</form>" +
             "</div>" +
             '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">' +
-              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#0B1F47]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#0B1F47] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.7.0") + "</span></div>" +
+              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#0B1F47]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#0B1F47] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.8.0") + "</span></div>" +
               '<p class="text-xs text-slate-500">Export all orders, customers, products, financial records, and audit logs before upgrades.</p>' +
               '<div class="flex flex-wrap items-center gap-2">' +
                 '<button id="exportBackupJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-[#0B1F47] text-white text-xs font-black">💾 Download Full Backup (.json)</button>' +
@@ -10784,15 +10793,15 @@
 
       function exportBackupJson() {
         var payload = {
-          app: "ILMORA HOME DELIVERY SERVICE",
+          app: "AASANI — Life Made Easier.",
           company: "ILMORA TECHNOLOGIES",
-          version: "1.7.0",
+          version: "1.8.0",
           storageKey: STORAGE_KEY,
           exportedAt: new Date().toISOString(),
           data: store
         };
         var jsonStr = JSON.stringify(payload, null, 2);
-        var fileName = "ILMORA_Backup_" + todayISO() + ".json";
+        var fileName = "AASANI_Backup_" + todayISO() + ".json";
         if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.saveFile === "function") {
           window.IlmoraAndroidBridge.saveFile(fileName, "application/json", jsonStr);
           return;
@@ -10856,12 +10865,14 @@
           else if (ui.customerView === "account") custBody = renderAccountPage();
           else if (ui.customerView === "favorites") custBody = renderFavoritesPage();
           else if (ui.customerView === "reviews") custBody = renderPublicReviewsPage();
-          else if (ui.customerView === "product_detail") custBody = renderProductDetailPage();
           else if (ui.customerView === "assistant") custBody = renderAssistantPage();
           else if (ui.customerView === "shopping_list") custBody = renderShoppingListPage();
           else if (ui.customerView === "app_update") custBody = renderAppUpdatePage();
           else custBody = renderCustomerStorefront();
-          main.innerHTML = bannerHtml + custBody;
+          main.innerHTML = bannerHtml + custBody + renderProductDetailDrawerHtml();
+          if (ui.productDrawerId) {
+            attachProductDrawerSwipe();
+          }
         }
       }
 
@@ -11099,7 +11110,7 @@
             if (!ui.relDraftVersionName && res.versionName) ui.relDraftVersionName = res.versionName;
             if (!ui.relDraftVersionCode && res.versionCode) ui.relDraftVersionCode = String(res.versionCode);
             if (!ui.relDraftTag && res.versionName) ui.relDraftTag = "v" + res.versionName;
-            if (!ui.relDraftTitle && res.versionName) ui.relDraftTitle = "ILMORA v" + res.versionName;
+            if (!ui.relDraftTitle && res.versionName) ui.relDraftTitle = "AASANI v" + res.versionName;
           }
           renderAll();
         } catch (e) {
@@ -11960,9 +11971,55 @@
         if (def) ui.addrDraft.isDefault = !!def.checked;
       }
 
+      function openProductDrawer(pid) {
+        if (!pid || ui.staffSession) return;
+        var p = findProduct(pid);
+        if (!p) return;
+        ui.searchSuggestOpen = false;
+        ui.productDrawerId = p.id;
+        ui.productDrawerDraftQty = Math.max(1, Math.min(Math.max(1, Number(p.stock) || 1), Math.floor(Number(ui.cart[p.id]) || 1)));
+        renderAll();
+      }
+
+      function attachProductDrawerSwipe() {
+        var sheet = document.getElementById("productDrawerSheet");
+        if (!sheet || sheet.getAttribute("data-swipe-wired") === "1") return;
+        sheet.setAttribute("data-swipe-wired", "1");
+        var startY = 0;
+        var currentDy = 0;
+        var dragging = false;
+        sheet.addEventListener("touchstart", function (ev) {
+          if (sheet.scrollTop > 2) return;
+          if (!ev.touches || !ev.touches.length) return;
+          startY = ev.touches[0].clientY;
+          currentDy = 0;
+          dragging = true;
+        }, { passive: true });
+        sheet.addEventListener("touchmove", function (ev) {
+          if (!dragging || !ev.touches || !ev.touches.length) return;
+          var dy = ev.touches[0].clientY - startY;
+          if (dy > 0) {
+            currentDy = dy;
+            sheet.style.transform = "translateY(" + Math.min(dy, 260) + "px)";
+          }
+        }, { passive: true });
+        sheet.addEventListener("touchend", function () {
+          if (!dragging) return;
+          dragging = false;
+          if (currentDy > 65) {
+            ui.productDrawerId = null;
+            renderAll();
+          } else {
+            sheet.style.transform = "";
+          }
+          currentDy = 0;
+        });
+      }
+
       function goToCustomerView(viewName) {
         if (ui.staffSession) return;
         ui.moreMenuOpen = false;
+        ui.productDrawerId = null;
         if (viewName === "orders") {
           openOrdersPageWithLoading();
           window.scrollTo({ top: 0 });
@@ -12265,21 +12322,52 @@
 
         var searchPickBtn = el.closest("[data-search-pick]");
         if (searchPickBtn && !ui.staffSession) {
-          ui.searchSuggestOpen = false;
-          ui.selectedProductId = searchPickBtn.getAttribute("data-search-pick");
-          goToCustomerView("product_detail");
+          openProductDrawer(searchPickBtn.getAttribute("data-search-pick"));
           return;
         }
 
-        var quickViewBtn = el.closest("[data-quick-view]");
-        if (quickViewBtn && !ui.staffSession) {
-          ui.quickViewProductId = quickViewBtn.getAttribute("data-quick-view");
+        var prodDrawerBtn = el.closest("[data-prod-drawer]");
+        if (prodDrawerBtn && !ui.staffSession) {
+          openProductDrawer(prodDrawerBtn.getAttribute("data-prod-drawer"));
+          return;
+        }
+
+        if ((el.id === "closeProductDrawerBtn" || el.id === "productDrawerBackdrop") && !ui.staffSession) {
+          ui.productDrawerId = null;
           renderAll();
           return;
         }
 
-        if ((el.id === "closeQuickViewBtn" || el.id === "quickViewBackdrop") && !ui.staffSession) {
-          ui.quickViewProductId = null;
+        if (el.id === "drawerQtyDecBtn" && !ui.staffSession && ui.productDrawerId) {
+          ui.productDrawerDraftQty = Math.max(1, (Math.floor(Number(ui.productDrawerDraftQty) || 1) - 1));
+          renderAll();
+          return;
+        }
+
+        if (el.id === "drawerQtyIncBtn" && !ui.staffSession && ui.productDrawerId) {
+          var drawerP = findProduct(ui.productDrawerId);
+          var maxStockD = drawerP ? Math.max(1, Number(drawerP.stock) || 1) : 1;
+          var nextDQ = Math.floor(Number(ui.productDrawerDraftQty) || 1) + 1;
+          if (nextDQ > maxStockD) {
+            showToast(ui.lang === "ur" ? "موجودہ اسٹاک کی حد پوری ہو گئی" : "Maximum available stock reached");
+            ui.productDrawerDraftQty = maxStockD;
+          } else {
+            ui.productDrawerDraftQty = nextDQ;
+          }
+          renderAll();
+          return;
+        }
+
+        if (el.id === "drawerAddToCartBtn" && !ui.staffSession && ui.productDrawerId) {
+          var addP = findProduct(ui.productDrawerId);
+          if (addP && addP.stock > 0) {
+            var qApply = Math.max(1, Math.min(addP.stock, Math.floor(Number(ui.productDrawerDraftQty) || 1)));
+            ui.cart[addP.id] = qApply;
+            ui.floatingCartHidden = false;
+            saveCart(ui.cart);
+            showToast((ui.lang === "ur" ? (addP.nameUr || addP.nameEn) : addP.nameEn) + " × " + qApply + " added to cart");
+          }
+          ui.productDrawerId = null;
           renderAll();
           return;
         }
@@ -12311,16 +12399,8 @@
 
         var navBtn = el.closest("[data-nav-view]");
         if (navBtn && !ui.staffSession) {
-          ui.quickViewProductId = null;
+          ui.productDrawerId = null;
           goToCustomerView(navBtn.getAttribute("data-nav-view"));
-          return;
-        }
-
-        var prodDetBtn = el.closest("[data-prod-detail]");
-        if (prodDetBtn && !ui.staffSession) {
-          ui.quickViewProductId = null;
-          ui.selectedProductId = prodDetBtn.getAttribute("data-prod-detail");
-          goToCustomerView("product_detail");
           return;
         }
 
@@ -14506,7 +14586,7 @@
               showToast("Failed to save service configuration — check URL format");
             }
           } else {
-            ui.nativeConfigCache = Object.assign({ versionName: "1.7.0", versionCode: 8, defaultBackendBaseUrl: defaultBackend }, cfgPayload);
+            ui.nativeConfigCache = Object.assign({ versionName: "1.8.0", versionCode: 9, defaultBackendBaseUrl: defaultBackend }, cfgPayload);
             showToast("Service config updated in session");
           }
           recordAdminAuditLog("Updated Service Config", "Technology", "NativeConfig", (cfgPayload.githubOwner || "-") + "/" + (cfgPayload.githubRepo || "-"), "", cfgPayload.backendBaseUrlOverride ? "Backend Override Set" : (cfgPayload.backendBaseUrl ? "BuildConfig Backend Active" : cfgPayload.githubAssetPattern));
@@ -15667,8 +15747,8 @@
           renderChrome();
           return "handled";
         }
-        if (ui.quickViewProductId) {
-          ui.quickViewProductId = null;
+        if (ui.productDrawerId) {
+          ui.productDrawerId = null;
           renderAll();
           return "handled";
         }
@@ -15778,10 +15858,6 @@
           }
           return "exit";
         }
-        if (ui.customerView === "product_detail") {
-          goToCustomerView("shop");
-          return "handled";
-        }
         if (ui.customerView !== "shop") {
           goToCustomerView("shop");
           return "handled";
@@ -15791,8 +15867,8 @@
 
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
-          if (ui.quickViewProductId || ui.drilldownModal || ui.moreMenuOpen || ui.searchSuggestOpen) {
-            ui.quickViewProductId = null;
+          if (ui.productDrawerId || ui.drilldownModal || ui.moreMenuOpen || ui.searchSuggestOpen) {
+            ui.productDrawerId = null;
             ui.drilldownModal = null;
             ui.moreMenuOpen = false;
             ui.searchSuggestOpen = false;
@@ -15802,6 +15878,14 @@
       });
 
       window.__ilmoraShowToast = showToast;
+
+      if ("serviceWorker" in navigator &&
+          location.hostname !== "appassets.androidplatform.net" &&
+          (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
 
       /* Initial Boot: Display Optimization, Theme, Typography & Active Local Profile */
       initThemeAndPerfEngine();

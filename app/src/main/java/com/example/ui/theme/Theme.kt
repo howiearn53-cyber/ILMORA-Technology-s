@@ -4,43 +4,44 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme =
   darkColorScheme(
-    primary = IlmoraGoldWarm,
-    onPrimary = IlmoraEmeraldDeep,
-    secondary = IlmoraEmeraldMid,
+    primary = AasaniOrangeBright,
+    onPrimary = AasaniBlueDeep,
+    secondary = AasaniBlueMid,
     onSecondary = IlmoraWhite,
-    tertiary = IlmoraEmerald,
+    tertiary = AasaniBluePrimary,
     background = IlmoraDarkBg,
     onBackground = IlmoraWhite,
     surface = IlmoraDarkSurface,
     onSurface = IlmoraWhite,
-    surfaceVariant = IlmoraEmeraldDeep,
+    surfaceVariant = AasaniBlueDeep,
     onSurfaceVariant = ColorTokens.DarkMutedText,
-    outline = IlmoraEmeraldMid,
+    outline = AasaniBlueMid,
     error = IlmoraErrorRed,
   )
 
 private val LightColorScheme =
   lightColorScheme(
-    primary = IlmoraEmerald,
+    primary = AasaniBluePrimary,
     onPrimary = IlmoraWhite,
-    secondary = IlmoraAmber,
+    secondary = AasaniOrangePrimary,
     onSecondary = IlmoraWhite,
-    tertiary = IlmoraEmeraldMid,
-    background = IlmoraIvoryBg,
+    tertiary = AasaniBlueMid,
+    background = AasaniBgSoftBlue,
     onBackground = IlmoraSlateText,
     surface = IlmoraWhite,
     onSurface = IlmoraSlateText,
-    surfaceVariant = IlmoraIvoryBg,
+    surfaceVariant = AasaniSurfaceFrost,
     onSurfaceVariant = IlmoraMutedText,
-    outline = IlmoraBorderSoft,
+    outline = AasaniBorderBlue,
     error = IlmoraErrorRed,
   )
 
 private object ColorTokens {
-  val DarkMutedText = androidx.compose.ui.graphics.Color(0xFFD1DBD4)
+  val DarkMutedText = Color(0xFFCBD5E1)
 }
 
 @Composable

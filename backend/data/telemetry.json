@@ -1,8 +1,9 @@
 {
   "versionCounts": {
-    "8": 2
+    "8": 2,
+    "9": 1
   },
-  "totalChecks": 2,
-  "latestReportedVersion": "v1.7.0 (Build 8)",
-  "lastCheckAt": "2026-12-09T08:07:59.043Z"
+  "totalChecks": 3,
+  "latestReportedVersion": "v1.8.0 (Build 9)",
+  "lastCheckAt": "2026-12-09T19:22:52.601Z"
 }

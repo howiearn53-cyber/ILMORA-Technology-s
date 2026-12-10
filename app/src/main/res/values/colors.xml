@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ilmora_emerald">#FF0F5132</color>
-    <color name="ilmora_emerald_deep">#FF083B24</color>
-    <color name="ilmora_amber">#FFB45309</color>
-    <color name="ilmora_ivory_bg">#FFF8FAF8</color>
-    <color name="ilmora_navy">#FF0F5132</color>
-    <color name="ilmora_navy_dark">#FF083B24</color>
-    <color name="ilmora_gold">#FFD97706</color>
-    <color name="ilmora_gold_warm">#FFD97706</color>
-    <color name="ilmora_royal_blue">#FF0F5132</color>
-    <color name="ilmora_orange">#FFB45309</color>
+    <color name="ilmora_emerald">#FF1D63D8</color>
+    <color name="ilmora_emerald_deep">#FF0E3A7A</color>
+    <color name="ilmora_amber">#FFF26B21</color>
+    <color name="ilmora_ivory_bg">#FFEEF5FC</color>
+    <color name="ilmora_navy">#FF1D63D8</color>
+    <color name="ilmora_navy_dark">#FF0E3A7A</color>
+    <color name="ilmora_gold">#FFFF8A47</color>
+    <color name="ilmora_gold_warm">#FFFF8A47</color>
+    <color name="ilmora_royal_blue">#FF1D63D8</color>
+    <color name="ilmora_orange">#FFF26B21</color>
     <color name="ilmora_white">#FFFFFFFF</color>
-    <color name="ilmora_light_grey">#FFF8FAF8</color>
+    <color name="ilmora_light_grey">#FFEEF5FC</color>
 </resources>

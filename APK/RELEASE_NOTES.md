@@ -1,4 +1,10 @@
-# ILMORA Production Release Notes
+# AASANI by ILMORA Technologies — Production Release Notes
+
+## v1.8.0 (Build 9) — AASANI Rebrand, Soft Blue & Peach Orange Storefront & PWA Package
+- **Customer-Facing Brand Redesign (AASANI — *Life Made Easier.*)**: Upgraded the customer-facing Android app, splash screen, adaptive launcher icons, and Web/PWA storefront to **AASANI** (Urdu: **آسانی**) with official attribution **Developed by ILMORA Technology** while preserving all customer IDs (`ILM-10001+`), orders (`ILM-1001+`), Makli FREE COD delivery logic, and native Kotlin integrations.
+- **3D Splash Emblem & Soft Blue / Peach Orange Design System**: Extracted the official AASANI emblem (`aasani_symbol.png` / `icons/aasani-symbol.png`) for the animated 3D perspective splash screen and refreshed Material 3 + CSS tokens (`#EEF5FC` Soft Blue, `#1D63D8` Primary Blue, `#F26B21` / `#FF8A47` Peach Orange, `#FFFFFF` Pure White) alongside refined Dark Mode overrides.
+- **Zero-Duplication Storefront & Bottom Drawer Detail View**: Consolidated product quick-view/detail routes into one reusable slide-up/swipe-down **`renderProductDetailDrawerHtml()`** bottom drawer (`#productDrawerSheet`), streamlined the mobile 2-column grid with near-square images and clean availability badges, and tightened visual spacing across English LTR and Urdu RTL.
+- **Full PWA & Release Bundle Synchronization**: Added `manifest.webmanifest` and offline `sw.js` (`aasani-v1.8.0-b9`), unified `versionName = "1.8.0"` (`versionCode = 9`) across Android, Web, Backend, `APK/version.json`, `ILMORA/Release/release.json`, and `release/update-manifest.json`, and preserved SHA-256 + signing verification.
 
 ## v1.7.0 (Build 8) — Light Mode Emerald & Amber Redesign, Privacy-Safe Updates & Single-Source Configuration
 - **High-Contrast Light Mode Identity & Zero-Duplication UI**: Upgraded native Material 3 (`#0F5132` Emerald, `#B45309` Amber, `#F8FAF8` Ivory, `#FFFFFF` cards) and web design tokens (`StatusBadge`, `ActionButton`, `SectionHeader`, `ModalSheet`, `ProductCard`, `UpdateStatusSheet`) with English LTR and Urdu RTL support across Customer, Rider, and Admin views.

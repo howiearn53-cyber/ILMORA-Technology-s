@@ -1,6 +1,6 @@
 {
-  "name": "ILMORA",
-  "description": "ILMORA Technologies mobile shopping, delivery, and store management app",
+  "name": "AASANI",
+  "description": "AASANI — Life Made Easier. Home delivery & store platform developed by ILMORA Technologies.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

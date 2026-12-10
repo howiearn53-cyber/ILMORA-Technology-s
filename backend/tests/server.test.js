@@ -66,12 +66,12 @@ test("verifies APK ZIP header and SHA-256 digest strictly", () => {
   assert.throws(() => verifyApkBufferBasics(Buffer.from("not-apk"), digest, 4));
 });
 
-test("serves /health v1.7.0 and rejects unauthorized /api/github calls without secret", async () => {
+test("serves /health v1.8.0 and rejects unauthorized /api/github calls without secret", async () => {
   const health = await invokeHandler("GET", "/health");
   assert.equal(health.status, 200);
   assert.equal(health.json.ok, true);
-  assert.equal(health.json.version, "1.7.0");
-  assert.equal(health.json.versionCode, 8);
+  assert.equal(health.json.version, "1.8.0");
+  assert.equal(health.json.versionCode, 9);
   assert.equal(health.json.repository, "howiearn53-cyber/ILMORA-Technology");
 
   const unauth = await invokeHandler("GET", "/api/github/status");
@@ -81,8 +81,8 @@ test("serves /health v1.7.0 and rejects unauthorized /api/github calls without s
 
 test("records telemetry pings cleanly", async () => {
   const res = await invokeHandler("POST", "/api/updates/telemetry", {
-    versionCode: 8,
-    versionName: "1.7.0",
+    versionCode: 9,
+    versionName: "1.8.0",
   });
   assert.equal(res.status, 200);
   assert.equal(res.json.ok, true);
