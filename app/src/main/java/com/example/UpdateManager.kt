@@ -193,6 +193,24 @@ object UpdateManager {
             error(result.validationError)
           }
 
+          if (result.updateAvailable) {
+            if (!isDirectApkAssetUrl(result.apkDownloadUrl)) {
+              error(
+                "Update v${result.versionName} was announced, but its download URL does not point to a valid HTTPS .apk asset."
+              )
+            }
+            val probe =
+              probeApkAssetReachability(
+                apkUrl = result.apkDownloadUrl,
+                owner = owner,
+                repo = repo,
+                releaseTag = result.releaseTag.ifBlank { "v${result.versionName}" },
+              )
+            if (!probe.reachable) {
+              error(probe.errorMessage)
+            }
+          }
+
           IlmoraConfigStore.recordUpdateCheckTimestamp(context)
           result
         }
@@ -224,9 +242,36 @@ object UpdateManager {
         )
       }
 
-    val rawGh = releaseResult.getOrNull()
+    var rawGh = releaseResult.getOrNull()
     val stableValid = rawStable?.takeIf { it.validationError.isBlank() }
-    val ghValid = rawGh?.takeIf { it.validationError.isBlank() }
+    val ghValid0 = rawGh?.takeIf { it.validationError.isBlank() }
+
+    // If manifest announces a newer version tag whose release wasn't matched by /releases/latest,
+    // query that exact tag on GitHub Releases so we always use the real browser_download_url.
+    val taggedGh =
+      if (
+        stableValid != null &&
+          stableValid.updateAvailable &&
+          (ghValid0 == null || ghValid0.versionCode != stableValid.versionCode)
+      ) {
+        val targetTag = stableValid.releaseTag.ifBlank { "v${stableValid.versionName}" }
+        runCatching {
+            fetchGitHubReleaseByTagBlocking(
+              owner = owner,
+              repo = repo,
+              tag = targetTag,
+              assetPattern = assetPattern,
+              currentVersionCode = currentVersionCode,
+              currentVersionName = currentVersionName,
+            )
+          }
+          .getOrNull()
+          ?.takeIf { it.validationError.isBlank() && it.hasApkAsset }
+      } else {
+        null
+      }
+
+    val ghValid = taggedGh ?: ghValid0
 
     val enrichedStable =
       if (stableValid != null && !stableValid.hasTrustedChecksum && ghValid != null && ghValid.versionCode == stableValid.versionCode) {
@@ -254,9 +299,13 @@ object UpdateManager {
     if (enrichedGh != null && enrichedStable != null) {
       return when {
         enrichedStable.versionCode > enrichedGh.versionCode && enrichedStable.hasTrustedChecksum ->
-          enrichedStable
+          if (enrichedGh.versionCode == enrichedStable.versionCode && enrichedGh.hasApkAsset) {
+            mergeManifestMetadata(enrichedGh, enrichedStable)
+          } else {
+            enrichedStable
+          }
         enrichedStable.versionCode == enrichedGh.versionCode ->
-          if (enrichedGh.hasTrustedChecksum) mergeManifestMetadata(enrichedGh, enrichedStable)
+          if (enrichedGh.hasApkAsset) mergeManifestMetadata(enrichedGh, enrichedStable)
           else mergeManifestMetadata(enrichedStable, enrichedGh)
         enrichedGh.updateAvailable && enrichedGh.hasTrustedChecksum ->
           enrichedGh
@@ -443,41 +492,91 @@ object UpdateManager {
       }
       val releaseObj = IlmoraHttpClient.parseJsonObjectSafe(raw, contentType, "GitHub Releases API")
 
-      var companionManifestJson: String? = null
-      var companionChecksumHex = ""
-      val assets = releaseObj.optJSONArray("assets")
-      val preferredApk = selectPreferredApkAsset(assets, assetPattern)
-      val preferredApkFileName = preferredApk?.name.orEmpty()
-      if (assets != null) {
-        for (i in 0 until assets.length()) {
-          val a = assets.optJSONObject(i) ?: continue
-          val name = a.optString("name", "").lowercase(Locale.US)
-          val url = a.optString("browser_download_url", "").trim()
-          if (!url.startsWith("https://", ignoreCase = true)) continue
-          if (
-            companionManifestJson == null &&
-              (name == "version.json" || name == "ilmora-version.json" || name == "manifest.json")
-          ) {
-            companionManifestJson = runCatching { fetchTextBlocking(url, "application/json") }.getOrNull()
-          } else if (
-            companionChecksumHex.isEmpty() &&
-              (name.endsWith(".sha256") || name == "sha256sums.txt" || name == "checksums.txt")
-          ) {
-            val rawSum = runCatching { fetchTextBlocking(url) }.getOrNull().orEmpty()
-            companionChecksumHex = extractSha256FromChecksumText(rawSum, preferredApkFileName)
-          }
-        }
-      }
-
-      return parseGitHubReleaseJson(
+      return parseGitHubReleaseJsonObject(
+        releaseObj = releaseObj,
         releaseRaw = raw,
-        companionManifestRaw = companionManifestJson,
         assetPattern = assetPattern,
         currentVersionCode = currentVersionCode,
         currentVersionName = currentVersionName,
-        companionChecksumHex = companionChecksumHex,
       )
     }
+  }
+
+  private fun fetchGitHubReleaseByTagBlocking(
+    owner: String,
+    repo: String,
+    tag: String,
+    assetPattern: String,
+    currentVersionCode: Int,
+    currentVersionName: String,
+  ): RemoteVersionManifest? {
+    if (!isValidGitHubSegment(owner) || !isValidGitHubSegment(repo) || tag.isBlank()) return null
+    val apiUrl = "https://api.github.com/repos/$owner/$repo/releases/tags/${Uri.encode(tag)}"
+    val req =
+      Request.Builder()
+        .url(apiUrl)
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header("User-Agent", IlmoraHttpClient.userAgent)
+        .get()
+        .build()
+
+    return httpClient.newCall(req).execute().use { response ->
+      if (!response.isSuccessful) return@use null
+      val contentType = response.header("Content-Type")
+      val raw = response.body?.string()?.trim().orEmpty()
+      val releaseObj = IlmoraHttpClient.parseJsonObjectSafe(raw, contentType, "GitHub Release Tag API")
+      parseGitHubReleaseJsonObject(
+        releaseObj = releaseObj,
+        releaseRaw = raw,
+        assetPattern = assetPattern,
+        currentVersionCode = currentVersionCode,
+        currentVersionName = currentVersionName,
+      )
+    }
+  }
+
+  private fun parseGitHubReleaseJsonObject(
+    releaseObj: JSONObject,
+    releaseRaw: String,
+    assetPattern: String,
+    currentVersionCode: Int,
+    currentVersionName: String,
+  ): RemoteVersionManifest {
+    var companionManifestJson: String? = null
+    var companionChecksumHex = ""
+    val assets = releaseObj.optJSONArray("assets")
+    val preferredApk = selectPreferredApkAsset(assets, assetPattern)
+    val preferredApkFileName = preferredApk?.name.orEmpty()
+    if (assets != null) {
+      for (i in 0 until assets.length()) {
+        val a = assets.optJSONObject(i) ?: continue
+        val name = a.optString("name", "").lowercase(Locale.US)
+        val url = a.optString("browser_download_url", "").trim()
+        if (!url.startsWith("https://", ignoreCase = true)) continue
+        if (
+          companionManifestJson == null &&
+            (name == "version.json" || name == "ilmora-version.json" || name == "manifest.json")
+        ) {
+          companionManifestJson = runCatching { fetchTextBlocking(url, "application/json") }.getOrNull()
+        } else if (
+          companionChecksumHex.isEmpty() &&
+            (name.endsWith(".sha256") || name == "sha256sums.txt" || name == "checksums.txt")
+        ) {
+          val rawSum = runCatching { fetchTextBlocking(url) }.getOrNull().orEmpty()
+          companionChecksumHex = extractSha256FromChecksumText(rawSum, preferredApkFileName)
+        }
+      }
+    }
+
+    return parseGitHubReleaseJson(
+      releaseRaw = releaseRaw,
+      companionManifestRaw = companionManifestJson,
+      assetPattern = assetPattern,
+      currentVersionCode = currentVersionCode,
+      currentVersionName = currentVersionName,
+      companionChecksumHex = companionChecksumHex,
+    )
   }
 
   /**
@@ -1021,6 +1120,303 @@ object UpdateManager {
       .getOrDefault("invalid-url")
   }
 
+  data class ApkAssetProbeResult(
+    val reachable: Boolean,
+    val httpCode: Int = 0,
+    val finalUrl: String = "",
+    val contentType: String = "",
+    val contentLength: Long = -1L,
+    val errorMessage: String = "",
+  )
+
+  private data class GitHubAssetCoordinates(
+    val owner: String,
+    val repo: String,
+    val tag: String,
+    val fileName: String,
+  )
+
+  private fun parseGitHubAssetCoordinates(apkUrl: String): GitHubAssetCoordinates? {
+    val uri = runCatching { URI(apkUrl.trim()) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase(Locale.US).orEmpty()
+    if (host != "github.com" && host != "www.github.com") return null
+    val segments = uri.path.orEmpty().split('/').filter { it.isNotBlank() }
+    // /<owner>/<repo>/releases/download/<tag>/<file>
+    return if (
+      segments.size >= 6 &&
+        segments[2].equals("releases", ignoreCase = true) &&
+        segments[3].equals("download", ignoreCase = true)
+    ) {
+      GitHubAssetCoordinates(
+        owner = segments[0],
+        repo = segments[1],
+        tag = segments[4],
+        fileName = segments.last(),
+      )
+    } else null
+  }
+
+  private fun isForbiddenHtmlRedirectUrl(rawUrl: String): Boolean {
+    val uri = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return true
+    if (!uri.scheme.equals("https", ignoreCase = true)) return true
+    val host = uri.host?.lowercase(Locale.US).orEmpty()
+    val path = uri.path?.lowercase(Locale.US).orEmpty()
+    if (host.isBlank()) return true
+    return path.contains("/releases/tag/") ||
+      path.contains("/login") ||
+      path.contains("/session") ||
+      path.contains("/archive/") ||
+      path.contains("/blob/") ||
+      path.contains("/tree/") ||
+      path.endsWith(".html") ||
+      path.endsWith(".htm")
+  }
+
+  private fun parseContentRangeTotalBytes(contentRange: String?): Long {
+    if (contentRange.isNullOrBlank()) return -1L
+    val slashIdx = contentRange.lastIndexOf('/')
+    if (slashIdx < 0) return -1L
+    return contentRange.substring(slashIdx + 1).trim().toLongOrNull() ?: -1L
+  }
+
+  private fun diagnoseMissingGitHubAsset(
+    apkUrl: String,
+    ownerHint: String = "",
+    repoHint: String = "",
+    tagHint: String = "",
+  ): String {
+    val coords = parseGitHubAssetCoordinates(apkUrl)
+    val owner = coords?.owner ?: ownerHint.trim()
+    val repo = coords?.repo ?: repoHint.trim()
+    val tag = coords?.tag ?: tagHint.trim()
+    val fileName = coords?.fileName ?: apkUrl.substringAfterLast('/').substringBefore('?')
+
+    if (owner.isBlank() || repo.isBlank() || !isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
+      return "Update APK asset ($fileName) was not found on the release server (HTTP 404). Make sure the release APK file is published."
+    }
+
+    val repoDetail = diagnoseGitHub404(owner, repo)
+    if (tag.isNotBlank()) {
+      val tagReq =
+        Request.Builder()
+          .url("https://api.github.com/repos/$owner/$repo/releases/tags/${Uri.encode(tag)}")
+          .header("Accept", "application/vnd.github+json")
+          .header("X-GitHub-Api-Version", "2022-11-28")
+          .header("User-Agent", IlmoraHttpClient.userAgent)
+          .get()
+          .build()
+      val tagMsg =
+        runCatching {
+            httpClient.newCall(tagReq).execute().use { r ->
+              when {
+                r.code == 404 ->
+                  "GitHub Release '$tag' ($fileName) does not exist yet on $owner/$repo (HTTP 404). Publish the signed APK release first."
+                r.isSuccessful -> {
+                  val relObj = JSONObject(r.body?.string().orEmpty().ifBlank { "{}" })
+                  val assets = relObj.optJSONArray("assets")
+                  val hasApk =
+                    (0 until (assets?.length() ?: 0)).any { idx ->
+                      assets?.optJSONObject(idx)?.optString("name", "")?.lowercase(Locale.US)?.endsWith(".apk") == true
+                    }
+                  if (hasApk) {
+                    "Release '$tag' exists on GitHub, but APK file '$fileName' was not found (HTTP 404). Check the filename in version.json."
+                  } else {
+                    "GitHub Release '$tag' is published without an attached .apk asset (HTTP 404)."
+                  }
+                }
+                else -> ""
+              }
+            }
+          }
+          .getOrNull()
+          .orEmpty()
+      if (tagMsg.isNotBlank()) return tagMsg
+    }
+
+    return repoDetail
+  }
+
+  fun probeApkAssetReachability(
+    apkUrl: String,
+    owner: String = "",
+    repo: String = "",
+    releaseTag: String = "",
+  ): ApkAssetProbeResult {
+    if (!isDirectApkAssetUrl(apkUrl)) {
+      return ApkAssetProbeResult(
+        reachable = false,
+        errorMessage = "Update URL does not point directly to a valid HTTPS .apk release asset.",
+      )
+    }
+
+    fun executeProbe(useHead: Boolean): ApkAssetProbeResult {
+      val builder =
+        Request.Builder()
+          .url(apkUrl.trim())
+          .header("Accept", "application/vnd.android.package-archive, application/octet-stream")
+          .header("User-Agent", IlmoraHttpClient.userAgent)
+      val req =
+        if (useHead) builder.head().build()
+        else builder.header("Range", "bytes=0-3").get().build()
+
+      return downloadHttpClient.newCall(req).execute().use { resp ->
+        val code = resp.code
+        val finalUrl = resp.request.url.toString()
+        val ct = resp.header("Content-Type").orEmpty()
+        val totalFromRange = parseContentRangeTotalBytes(resp.header("Content-Range"))
+        val cl =
+          if (totalFromRange > 0L) totalFromRange
+          else (resp.body?.contentLength() ?: -1L)
+
+        if (useHead && code == 405) {
+          return@use ApkAssetProbeResult(reachable = false, httpCode = 405)
+        }
+        if (code == 404) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = 404,
+            finalUrl = finalUrl,
+            contentType = ct,
+            errorMessage = diagnoseMissingGitHubAsset(apkUrl, owner, repo, releaseTag),
+          )
+        }
+        if (code == 401 || code == 403 || code == 429) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = code,
+            finalUrl = finalUrl,
+            contentType = ct,
+            errorMessage = IlmoraHttpClient.formatGitHubHttpError(resp),
+          )
+        }
+        if (!resp.isSuccessful) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = code,
+            finalUrl = finalUrl,
+            contentType = ct,
+            errorMessage = "Release asset server returned HTTP $code.",
+          )
+        }
+        if (isForbiddenHtmlRedirectUrl(finalUrl)) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = code,
+            finalUrl = finalUrl,
+            contentType = ct,
+            errorMessage = "Release asset URL redirected to a web page instead of a direct APK download.",
+          )
+        }
+        if (IlmoraHttpClient.looksLikeNonBinaryApkContentType(ct)) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = code,
+            finalUrl = finalUrl,
+            contentType = ct,
+            errorMessage = "Release download link returned non-APK content ($ct) instead of an APK archive.",
+          )
+        }
+        if (!useHead) {
+          val headBytes = resp.body?.bytes() ?: ByteArray(0)
+          if (IlmoraHttpClient.looksLikeHtmlOrTextErrorPrefix(headBytes, headBytes.size)) {
+            return@use ApkAssetProbeResult(
+              reachable = false,
+              httpCode = code,
+              finalUrl = finalUrl,
+              contentType = ct,
+              errorMessage = "Release download link returned an HTML/text error page instead of an APK package.",
+            )
+          }
+          if (headBytes.size >= 4 && !IlmoraHttpClient.isApkZipMagic(headBytes, headBytes.size)) {
+            return@use ApkAssetProbeResult(
+              reachable = false,
+              httpCode = code,
+              finalUrl = finalUrl,
+              contentType = ct,
+              errorMessage = "Remote release file does not have a valid Android APK header.",
+            )
+          }
+        }
+        if (cl in 0L until 100_000L) {
+          return@use ApkAssetProbeResult(
+            reachable = false,
+            httpCode = code,
+            finalUrl = finalUrl,
+            contentType = ct,
+            contentLength = cl,
+            errorMessage = "Remote release file is too small ($cl bytes) to be a valid APK.",
+          )
+        }
+        ApkAssetProbeResult(
+          reachable = true,
+          httpCode = code,
+          finalUrl = finalUrl,
+          contentType = ct,
+          contentLength = cl,
+        )
+      }
+    }
+
+    return runCatching {
+        val headRes = executeProbe(useHead = true)
+        if (headRes.httpCode == 405) executeProbe(useHead = false) else headRes
+      }
+      .getOrElse { err ->
+        ApkAssetProbeResult(
+          reachable = false,
+          errorMessage = toUserFriendlyErrorMessage(err, isVerification = false),
+        )
+      }
+  }
+
+  fun toUserFriendlyErrorMessage(err: Throwable, isVerification: Boolean): String {
+    val raw = err.message?.trim().orEmpty()
+    val low = raw.lowercase(Locale.US)
+    val sanitizedRaw =
+      raw
+        .replace(Regex("https?://\\S+", RegexOption.IGNORE_CASE), "release server")
+        .replace(Regex("\\b[0-9a-fA-F]{64}\\b"), "checksum")
+        .replace(Regex("com\\.aistudio\\.[a-z0-9_.]+", RegexOption.IGNORE_CASE), "installed package")
+
+    if (isVerification || err is ApkVerificationException) {
+      return when {
+        low.contains("signing certificate") || low.contains("different keystore") || low.contains("release signature") ->
+          "Update blocked: the downloaded APK is signed with a different certificate than your installed app."
+        low.contains("package id mismatch") ->
+          "Update blocked: the downloaded APK belongs to a different app package."
+        low.contains("not newer") || low.contains("does not match expected update version") ->
+          "Update blocked: the downloaded APK build is not newer than your current version."
+        low.contains("sha-256") || low.contains("checksum") ->
+          if (low.contains("does not provide") || low.contains("missing")) {
+            "Update blocked: this release does not include a valid verification checksum."
+          } else {
+            "APK integrity check failed: the downloaded file appears corrupted. Tap Retry Download."
+          }
+        low.contains("not a valid") || low.contains("parse") || low.contains("too small") ->
+          "Downloaded file is not a valid Android APK package. Tap Retry Download."
+        else -> sanitizedRaw.ifBlank { "Update verification failed. Tap Retry Download to try again." }
+      }
+    }
+
+    return when {
+      low.contains("no internet") || low.contains("unknownhost") || low.contains("unable to resolve host") ->
+        "No internet connection. Connect to Wi-Fi or mobile data and tap Retry Download."
+      low.contains("timeout") || low.contains("timed out") ->
+        "Connection timed out while contacting the release server. Tap Retry Download."
+      low.contains("404") || low.contains("does not exist") || low.contains("not found") ->
+        "Update APK file was not found on the release server (HTTP 404). The release may not be published yet."
+      low.contains("401") || low.contains("403") || low.contains("429") || low.contains("rate limit") ->
+        sanitizedRaw.ifBlank { "Release server rejected or rate-limited the download. Try again shortly." }
+      low.contains("html") || low.contains("text") || low.contains("non-apk") || low.contains("redirected to a web page") ->
+        "Release download link returned an error web page instead of an APK file."
+      low.contains("storage") || low.contains("space") ->
+        sanitizedRaw
+      low.contains("size") || low.contains("interrupted") ->
+        sanitizedRaw
+      else -> sanitizedRaw.ifBlank { "Download failed due to a network error. Tap Retry Download to try again." }
+    }
+  }
+
   suspend fun downloadAndVerifyApk(
     context: Context,
     apkUrl: String,
@@ -1066,102 +1462,192 @@ object UpdateManager {
             )
           }
 
-          val existingBytes = if (partFile.exists()) partFile.length() else 0L
-          val storedEtag = if (etagFile.exists()) etagFile.readText().trim() else ""
-          val canAttemptResume = existingBytes > 0L && storedEtag.isNotBlank()
-          if (existingBytes > 0L && !canAttemptResume) {
-            partFile.delete()
-          }
+          var downloaded = 0L
+          var completedTransfer = false
 
-          val reqBuilder =
-            Request.Builder()
-              .url(apkUrl.trim())
-              .header("Accept", "application/vnd.android.package-archive, application/octet-stream")
-              .header("User-Agent", IlmoraHttpClient.userAgent)
-              .get()
-          if (canAttemptResume) {
-            reqBuilder.header("Range", "bytes=$existingBytes-")
-            reqBuilder.header("If-Range", storedEtag)
-          }
+          for (attempt in 0..1) {
+            currentCoroutineContext().ensureActive()
+            val existingBytes = if (partFile.exists()) partFile.length() else 0L
+            val storedEtag = if (etagFile.exists()) etagFile.readText().trim() else ""
+            val canAttemptResume = attempt == 0 && existingBytes > 0L && storedEtag.isNotBlank()
+            if (!canAttemptResume) {
+              if (partFile.exists()) partFile.delete()
+              if (etagFile.exists()) etagFile.delete()
+            }
 
-          downloadHttpClient.newCall(reqBuilder.build()).execute().use { response ->
-            val appendMode = response.code == 206 && canAttemptResume
-            if (response.code == 401 || response.code == 403 || response.code == 429) {
-              error(IlmoraHttpClient.formatGitHubHttpError(response))
+            val reqBuilder =
+              Request.Builder()
+                .url(apkUrl.trim())
+                .header("Accept", "application/vnd.android.package-archive, application/octet-stream")
+                .header("User-Agent", IlmoraHttpClient.userAgent)
+                .get()
+            if (canAttemptResume) {
+              reqBuilder.header("Range", "bytes=$existingBytes-")
+              reqBuilder.header("If-Range", storedEtag)
             }
-            if (response.code == 404) {
-              error(
-                "Update APK file was not found on the release server (HTTP 404). Make sure the release APK is published."
-              )
-            }
-            if (response.code == 416 && partFile.exists()) {
-              partFile.delete()
-              etagFile.delete()
-              error("Download offset expired. Tap Retry Download to restart cleanly.")
-            }
-            if (!response.isSuccessful) {
-              error("APK download failed with HTTP ${response.code}.")
-            }
-            val contentType = response.header("Content-Type")?.lowercase(Locale.US).orEmpty()
-            if (IlmoraHttpClient.looksLikeHtmlResponse("", contentType)) {
-              error("Release download endpoint returned an HTML page instead of an APK file.")
-            }
-            val body = response.body ?: error("Empty APK download response.")
-            val contentLen = body.contentLength()
-            val resolvedExpectedTotal =
-              when {
-                appendMode && contentLen > 0L -> existingBytes + contentLen
-                contentLen > 0L -> contentLen
-                expectedSizeBytes > 0L -> expectedSizeBytes
-                else -> -1L
+
+            var shouldRetryFresh = false
+            downloadHttpClient.newCall(reqBuilder.build()).execute().use { response ->
+              if (response.code == 416) {
+                partFile.delete()
+                etagFile.delete()
+                if (attempt == 0) {
+                  shouldRetryFresh = true
+                  return@use
+                }
+                error("Download offset expired on release server. Tap Retry Download to restart cleanly.")
               }
-            var downloaded = if (appendMode) existingBytes else 0L
-
-            val remainingToWrite =
-              if (resolvedExpectedTotal > 0L) (resolvedExpectedTotal - downloaded).coerceAtLeast(0L) else 0L
-            if (remainingToWrite > 0L) {
-              val availNow = getAvailableBytes(updatesDir)
-              if (availNow < remainingToWrite + 10L * 1024L * 1024L) {
-                error("Insufficient free storage to complete APK download.")
+              if (response.code == 401 || response.code == 403 || response.code == 429) {
+                error(IlmoraHttpClient.formatGitHubHttpError(response))
               }
-            }
+              if (response.code == 404) {
+                partFile.delete()
+                etagFile.delete()
+                error(diagnoseMissingGitHubAsset(apkUrl))
+              }
+              if (!response.isSuccessful) {
+                error("APK download failed with HTTP ${response.code}.")
+              }
 
-            if (!appendMode && partFile.exists()) {
-              partFile.delete()
-            }
-            val respEtag = response.header("ETag")?.trim().orEmpty()
-            if (respEtag.isNotBlank()) {
-              runCatching { etagFile.writeText(respEtag) }
-            }
+              val finalUrl = response.request.url.toString()
+              if (isForbiddenHtmlRedirectUrl(finalUrl)) {
+                partFile.delete()
+                etagFile.delete()
+                error("Release download URL redirected to a web page instead of an APK file.")
+              }
 
-            onPhaseChanged(DownloadPhase.DOWNLOADING)
-            body.byteStream().use { input ->
-              FileOutputStream(partFile, appendMode).use { output ->
-                val buffer = ByteArray(16 * 1024)
-                var lastPct = -1
-                while (true) {
-                  currentCoroutineContext().ensureActive()
-                  val read = input.read(buffer)
-                  if (read <= 0) break
-                  output.write(buffer, 0, read)
-                  downloaded += read
-                  if (resolvedExpectedTotal > 0L) {
-                    val pct = ((downloaded * 100L) / resolvedExpectedTotal).toInt().coerceIn(0, 100)
-                    if (pct != lastPct) {
+              val contentType = response.header("Content-Type")?.lowercase(Locale.US).orEmpty()
+              if (IlmoraHttpClient.looksLikeNonBinaryApkContentType(contentType)) {
+                partFile.delete()
+                etagFile.delete()
+                error("Release download endpoint returned an HTML/text page ($contentType) instead of an APK file.")
+              }
+
+              val rawAppendMode = response.code == 206 && canAttemptResume
+              val contentRange = response.header("Content-Range")?.trim().orEmpty()
+              if (rawAppendMode && contentRange.isNotBlank() && !contentRange.startsWith("bytes $existingBytes-", ignoreCase = true)) {
+                partFile.delete()
+                etagFile.delete()
+                if (attempt == 0) {
+                  shouldRetryFresh = true
+                  return@use
+                }
+                error("Server returned mismatched Content-Range while resuming download.")
+              }
+              val appendMode = rawAppendMode
+
+              val body = response.body ?: error("Empty APK download response.")
+              val contentLen = body.contentLength()
+              val resolvedExpectedTotal =
+                when {
+                  appendMode && contentLen > 0L -> existingBytes + contentLen
+                  contentLen > 0L -> contentLen
+                  expectedSizeBytes > 0L -> expectedSizeBytes
+                  else -> -1L
+                }
+              downloaded = if (appendMode) existingBytes else 0L
+
+              val remainingToWrite =
+                if (resolvedExpectedTotal > 0L) (resolvedExpectedTotal - downloaded).coerceAtLeast(0L) else 0L
+              if (remainingToWrite > 0L) {
+                val availNow = getAvailableBytes(updatesDir)
+                if (availNow < remainingToWrite + 10L * 1024L * 1024L) {
+                  error("Insufficient free storage to complete APK download.")
+                }
+              }
+
+              if (!appendMode && partFile.exists()) {
+                partFile.delete()
+              }
+              val respEtag = response.header("ETag")?.trim().orEmpty()
+              if (respEtag.isNotBlank()) {
+                runCatching { etagFile.writeText(respEtag) }
+              }
+
+              onPhaseChanged(DownloadPhase.DOWNLOADING)
+              body.byteStream().use { input ->
+                FileOutputStream(partFile, appendMode).use { output ->
+                  val buffer = ByteArray(16 * 1024)
+                  var lastPct = -1
+                  var checkedHeader = appendMode
+
+                  if (!checkedHeader) {
+                    val headerBuf = ByteArray(256)
+                    var headFilled = 0
+                    while (headFilled < 4) {
+                      currentCoroutineContext().ensureActive()
+                      val n = input.read(headerBuf, headFilled, headerBuf.size - headFilled)
+                      if (n <= 0) break
+                      headFilled += n
+                    }
+                    if (headFilled == 0) {
+                      partFile.delete()
+                      etagFile.delete()
+                      error("Release download returned an empty file.")
+                    }
+                    if (IlmoraHttpClient.looksLikeHtmlOrTextErrorPrefix(headerBuf, headFilled)) {
+                      partFile.delete()
+                      etagFile.delete()
+                      error("Release download endpoint returned an HTML/text error page instead of an APK package.")
+                    }
+                    if (!IlmoraHttpClient.isApkZipMagic(headerBuf, headFilled)) {
+                      partFile.delete()
+                      etagFile.delete()
+                      throw ApkVerificationException("Downloaded response is not a valid Android APK archive.")
+                    }
+                    checkedHeader = true
+                    output.write(headerBuf, 0, headFilled)
+                    downloaded += headFilled
+                    if (resolvedExpectedTotal > 0L) {
+                      val pct = ((downloaded * 100L) / resolvedExpectedTotal).toInt().coerceIn(0, 100)
                       lastPct = pct
                       onProgress(pct)
                     }
                   }
+
+                  while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    output.write(buffer, 0, read)
+                    downloaded += read
+                    if (resolvedExpectedTotal > 0L) {
+                      val pct = ((downloaded * 100L) / resolvedExpectedTotal).toInt().coerceIn(0, 100)
+                      if (pct != lastPct) {
+                        lastPct = pct
+                        onProgress(pct)
+                      }
+                    }
+                  }
+                  output.fd.sync()
                 }
-                output.fd.sync()
               }
-            }
-            if (contentLen > 0L) {
-              val expectedEnd = if (appendMode) existingBytes + contentLen else contentLen
-              if (downloaded != expectedEnd) {
-                error("Download interrupted ($downloaded of $expectedEnd bytes). Tap Retry Download to resume.")
+
+              if (contentLen > 0L) {
+                val expectedEnd = if (appendMode) existingBytes + contentLen else contentLen
+                if (downloaded != expectedEnd) {
+                  error("Download interrupted ($downloaded of $expectedEnd bytes). Tap Retry Download to resume.")
+                }
               }
+              if (downloaded < 100_000L) {
+                partFile.delete()
+                etagFile.delete()
+                throw ApkVerificationException("Downloaded file is too small ($downloaded bytes) to be a valid APK.")
+              }
+              if (expectedSizeBytes > 0L && downloaded != expectedSizeBytes) {
+                partFile.delete()
+                etagFile.delete()
+                error("Downloaded APK size ($downloaded bytes) does not match manifest size ($expectedSizeBytes bytes).")
+              }
+              completedTransfer = true
             }
+
+            if (completedTransfer) break
+            if (!shouldRetryFresh) break
+          }
+
+          if (!completedTransfer) {
+            error("APK download did not complete cleanly. Tap Retry Download to try again.")
           }
 
           currentCoroutineContext().ensureActive()

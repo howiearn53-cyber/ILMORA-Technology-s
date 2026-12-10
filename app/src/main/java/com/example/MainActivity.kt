@@ -111,6 +111,49 @@ import java.nio.charset.StandardCharsets
 private const val ILMORA_APP_URL = "https://appassets.androidplatform.net/assets/index.html"
 private const val ILMORA_ASSET_HOST = "appassets.androidplatform.net"
 
+internal object IlmoraAssetInterceptor {
+  private fun mimeTypeForPath(relPath: String): Pair<String, String?> {
+    val low = relPath.lowercase()
+    return when {
+      low.endsWith(".html") || low.endsWith(".htm") -> "text/html" to "UTF-8"
+      low.endsWith(".png") -> "image/png" to null
+      low.endsWith(".webp") -> "image/webp" to null
+      low.endsWith(".jpg") || low.endsWith(".jpeg") -> "image/jpeg" to null
+      low.endsWith(".svg") -> "image/svg+xml" to "UTF-8"
+      low.endsWith(".js") || low.endsWith(".mjs") -> "application/javascript" to "UTF-8"
+      low.endsWith(".css") -> "text/css" to "UTF-8"
+      low.endsWith(".webmanifest") -> "application/manifest+json" to "UTF-8"
+      low.endsWith(".json") -> "application/json" to "UTF-8"
+      low.endsWith(".woff2") -> "font/woff2" to null
+      low.endsWith(".ttf") -> "font/ttf" to null
+      else -> "application/octet-stream" to null
+    }
+  }
+
+  fun intercept(ctx: Context, uri: Uri?): WebResourceResponse? {
+    if (uri == null) return null
+    if (!uri.host.equals(ILMORA_ASSET_HOST, ignoreCase = true)) return null
+    val rawPath = uri.path ?: return null
+    if (!rawPath.startsWith("/assets/")) return null
+    val relPath = rawPath.removePrefix("/assets/").trimStart('/')
+    if (
+      relPath.isEmpty() ||
+        relPath.contains('\u0000') ||
+        relPath.contains('\\') ||
+        relPath.split('/').any { it == ".." || it == "." || it.isEmpty() }
+    ) {
+      return null
+    }
+    return try {
+      val (mimeType, encoding) = mimeTypeForPath(relPath)
+      val inputStream = ctx.assets.open(relPath)
+      WebResourceResponse(mimeType, encoding, inputStream)
+    } catch (_: Exception) {
+      null
+    }
+  }
+}
+
 class MainActivity : ComponentActivity() {
   private var externalUpdateCheckNonce by mutableStateOf(0)
 
@@ -191,6 +234,8 @@ fun IlmoraRootScreen(
   var updateUiState by remember { mutableStateOf(UpdateUiState()) }
   var lastCheckedManifest by remember { mutableStateOf<RemoteVersionManifest?>(null) }
   var activeDownloadJob by remember { mutableStateOf<Job?>(null) }
+  var pendingInstallAfterPermission by remember { mutableStateOf(false) }
+  val downloadLaunchGuard = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
   fun buildCombinedUpdateStateJson(
     manifestOverride: RemoteVersionManifest? = lastCheckedManifest,
@@ -335,22 +380,57 @@ fun IlmoraRootScreen(
   val unknownSourcesSettingsLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
       if (UpdateManager.canInstallPackages(context)) {
+        val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
         updateUiState =
           updateUiState.copy(
+            downloadPhase =
+              if (verifiedFile != null) DownloadPhase.READY_TO_INSTALL
+              else DownloadPhase.READY_TO_DOWNLOAD,
             needsUnknownSourcesPermission = false,
             errorMessage = null,
-            statusMessage = "Install permission enabled. Tap Install Update to continue.",
+            statusMessage =
+              if (verifiedFile != null) "Install permission enabled. Ready to install update."
+              else "Install permission enabled.",
           )
         pushUpdateStateToWebView()
+        if (pendingInstallAfterPermission && verifiedFile != null) {
+          pendingInstallAfterPermission = false
+          runCatching {
+              installApkLauncher.launch(UpdateManager.createApkInstallerIntent(context, verifiedFile))
+            }
+            .onSuccess {
+              updateUiState =
+                updateUiState.copy(
+                  downloadPhase = DownloadPhase.READY_TO_INSTALL,
+                  checksumVerified = true,
+                  verifiedApkPath = verifiedFile.absolutePath,
+                  needsUnknownSourcesPermission = false,
+                  errorMessage = null,
+                  statusMessage = "Installer opened. Please confirm installation when prompted.",
+                )
+              pushUpdateStateToWebView()
+            }
+            .onFailure { err ->
+              android.util.Log.e("ILMORAUpdate", "Failed launching APK installer after permission: ${err.message}", err)
+              updateUiState =
+                updateUiState.copy(
+                  downloadPhase = DownloadPhase.VERIFICATION_FAILED,
+                  errorMessage = "Unable to start installation right now. Please try again.",
+                )
+              pushUpdateStateToWebView(okOverride = false)
+            }
+        }
       }
     }
 
   fun launchApkInstallFlow(apkFile: File) {
     if (!UpdateManager.canInstallPackages(context)) {
+      pendingInstallAfterPermission = true
       runCatching {
           unknownSourcesSettingsLauncher.launch(UpdateManager.createUnknownSourcesSettingsIntent(context))
         }
         .onFailure { err ->
+          pendingInstallAfterPermission = false
           android.util.Log.e("ILMORAUpdate", "Failed opening unknown sources settings: ${err.message}", err)
           updateUiState =
             updateUiState.copy(
@@ -367,7 +447,7 @@ fun IlmoraRootScreen(
           needsUnknownSourcesPermission = true,
           errorMessage = null,
           statusMessage =
-            "Enable 'Allow from this source' in Android Settings, then return and tap Install Update.",
+            "Enable 'Allow from this source' in Android Settings, then return to continue installation.",
         )
       pushUpdateStateToWebView()
       return
@@ -400,12 +480,18 @@ fun IlmoraRootScreen(
   }
 
   fun startVerifiedApkDownloadOrInstall() {
+    if (!downloadLaunchGuard.compareAndSet(false, true)) {
+      android.util.Log.d("ILMORAUpdate", "Duplicate download request ignored by launch guard.")
+      return
+    }
     if (
       activeDownloadJob?.isActive == true ||
         updateUiState.downloading ||
         updateUiState.downloadPhase == DownloadPhase.STARTING_DOWNLOAD ||
+        updateUiState.downloadPhase == DownloadPhase.DOWNLOAD_COMPLETED ||
         updateUiState.downloadPhase == DownloadPhase.VERIFICATION_IN_PROGRESS
     ) {
+      downloadLaunchGuard.set(false)
       android.util.Log.d("ILMORAUpdate", "Duplicate download request ignored while active.")
       return
     }
@@ -438,10 +524,11 @@ fun IlmoraRootScreen(
               checksumVerified = false,
               downloadPhase = DownloadPhase.VERIFICATION_FAILED,
               statusMessage = null,
-              errorMessage = "Verification failed. Tap Retry Download to try again.",
+              errorMessage = UpdateManager.toUserFriendlyErrorMessage(err, isVerification = true),
             )
           pushUpdateStateToWebView(okOverride = false)
         }
+      downloadLaunchGuard.set(false)
       return
     }
 
@@ -490,12 +577,18 @@ fun IlmoraRootScreen(
               android.util.Log.e("ILMORAUpdate", "Manifest refresh before download failed: ${checkErr?.message}", checkErr)
               withContext(Dispatchers.Main) {
                 activeDownloadJob = null
+                downloadLaunchGuard.set(false)
                 updateUiState =
                   updateUiState.copy(
                     downloading = false,
                     downloadPhase = DownloadPhase.DOWNLOAD_FAILED,
                     statusMessage = null,
-                    errorMessage = "Download failed. Unable to locate update package. Please try again.",
+                    errorMessage =
+                      if (checkErr != null) {
+                        UpdateManager.toUserFriendlyErrorMessage(checkErr, isVerification = false)
+                      } else {
+                        "Unable to locate update package. Please try again."
+                      },
                   )
                 pushUpdateStateToWebView(okOverride = false)
               }
@@ -507,12 +600,13 @@ fun IlmoraRootScreen(
             android.util.Log.e("ILMORAUpdate", "Blocked invalid non-APK download URL.")
             withContext(Dispatchers.Main) {
               activeDownloadJob = null
+              downloadLaunchGuard.set(false)
               updateUiState =
                 updateUiState.copy(
                   downloading = false,
                   downloadPhase = DownloadPhase.DOWNLOAD_FAILED,
                   statusMessage = null,
-                  errorMessage = "Download failed. Update file is unavailable right now.",
+                  errorMessage = "Release download link does not point to a valid Android APK file.",
                 )
               pushUpdateStateToWebView(okOverride = false)
             }
@@ -564,6 +658,7 @@ fun IlmoraRootScreen(
             .onSuccess { apkFile ->
               withContext(Dispatchers.Main) {
                 activeDownloadJob = null
+                downloadLaunchGuard.set(false)
                 updateUiState =
                   updateUiState.copy(
                     downloading = false,
@@ -581,8 +676,11 @@ fun IlmoraRootScreen(
             .onFailure { err ->
               android.util.Log.e("ILMORAUpdate", "Update download/verification failed: ${err.message}", err)
               val isVerificationFailure = err is ApkVerificationException
+              val friendlyMsg =
+                UpdateManager.toUserFriendlyErrorMessage(err, isVerification = isVerificationFailure)
               withContext(Dispatchers.Main) {
                 activeDownloadJob = null
+                downloadLaunchGuard.set(false)
                 updateUiState =
                   updateUiState.copy(
                     downloading = false,
@@ -592,12 +690,7 @@ fun IlmoraRootScreen(
                       if (isVerificationFailure) DownloadPhase.VERIFICATION_FAILED
                       else DownloadPhase.DOWNLOAD_FAILED,
                     statusMessage = null,
-                    errorMessage =
-                      if (isVerificationFailure) {
-                        "Verification failed. Tap Retry Download to try again."
-                      } else {
-                        "Download failed. Tap Retry Download to try again."
-                      },
+                    errorMessage = friendlyMsg,
                   )
                 pushUpdateStateToWebView(okOverride = false)
               }
@@ -605,6 +698,7 @@ fun IlmoraRootScreen(
         } catch (_: CancellationException) {
           withContext(Dispatchers.Main) {
             activeDownloadJob = null
+            downloadLaunchGuard.set(false)
             updateUiState =
               updateUiState.copy(
                 downloading = false,
@@ -706,16 +800,26 @@ fun IlmoraRootScreen(
   // Refresh permission guidance smoothly when returning from Android Settings & run rate-limited resume check
   LifecycleResumeEffect(Unit) {
     if (
-      updateUiState.showDialog &&
-        updateUiState.needsUnknownSourcesPermission &&
+      updateUiState.needsUnknownSourcesPermission &&
         UpdateManager.canInstallPackages(context)
     ) {
+      val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
       updateUiState =
         updateUiState.copy(
+          downloadPhase =
+            if (verifiedFile != null) DownloadPhase.READY_TO_INSTALL
+            else DownloadPhase.READY_TO_DOWNLOAD,
           needsUnknownSourcesPermission = false,
           errorMessage = null,
-          statusMessage = "Install permission enabled. Tap Install Update to continue.",
+          statusMessage =
+            if (verifiedFile != null) "Install permission enabled. Ready to install update."
+            else "Install permission enabled.",
         )
+      pushUpdateStateToWebView()
+      if (pendingInstallAfterPermission && verifiedFile != null) {
+        pendingInstallAfterPermission = false
+        launchApkInstallFlow(verifiedFile)
+      }
     }
     val resumeJob =
       scope.launch {
@@ -1209,7 +1313,7 @@ fun IlmoraRootScreen(
                                 pushUpdateStateToWebView(manifest, okOverride = true)
                               }
                               .onFailure { err ->
-                                val msg = err.localizedMessage ?: "Update check failed."
+                                val msg = UpdateManager.toUserFriendlyErrorMessage(err, isVerification = false)
                                 updateUiState =
                                   updateUiState.copy(
                                     checking = false,
@@ -1226,6 +1330,9 @@ fun IlmoraRootScreen(
                     },
                     onOpenUpdateInstallerDialog = {
                       post {
+                        if (downloadLaunchGuard.get() || activeDownloadJob?.isActive == true || updateUiState.downloading) {
+                          return@post
+                        }
                         val cached = lastCheckedManifest
                         if (cached != null && cached.updateAvailable) {
                           applyManifestToUpdateUiState(cached, openDialog = true)
@@ -1251,7 +1358,7 @@ fun IlmoraRootScreen(
                                   }
                                 }
                                 .onFailure { err ->
-                                  val msg = err.localizedMessage ?: "Update check failed."
+                                  val msg = UpdateManager.toUserFriendlyErrorMessage(err, isVerification = false)
                                   updateUiState =
                                     updateUiState.copy(checking = false, errorMessage = msg)
                                   pushUpdateStateToWebView(okOverride = false, extraMessage = msg)
@@ -1270,6 +1377,7 @@ fun IlmoraRootScreen(
                       post {
                         activeDownloadJob?.cancel()
                         activeDownloadJob = null
+                        downloadLaunchGuard.set(false)
                         updateUiState =
                           updateUiState.copy(
                             downloading = false,
@@ -1528,18 +1636,9 @@ fun IlmoraRootScreen(
                       view: WebView?,
                       request: WebResourceRequest?,
                     ): WebResourceResponse? {
-                      val uri = request?.url ?: return null
-                      if (uri.host == ILMORA_ASSET_HOST && uri.path == "/assets/index.html") {
-                        return try {
-                          val bytes = ctx.assets.open("index.html").use { it.readBytes() }
-                          WebResourceResponse(
-                            "text/html",
-                            "UTF-8",
-                            ByteArrayInputStream(bytes),
-                          )
-                        } catch (_: Exception) {
-                          null
-                        }
+                      val intercepted = IlmoraAssetInterceptor.intercept(ctx, request?.url)
+                      if (intercepted != null) {
+                        return intercepted
                       }
                       return super.shouldInterceptRequest(view, request)
                     }
@@ -1866,6 +1965,7 @@ fun IlmoraRootScreen(
                     onClick = {
                       activeDownloadJob?.cancel()
                       activeDownloadJob = null
+                      downloadLaunchGuard.set(false)
                       updateUiState =
                         updateUiState.copy(
                           downloading = false,
@@ -1906,8 +2006,13 @@ fun IlmoraRootScreen(
             },
           confirmButton = {
             val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
+            val isBusyPhase =
+              updateUiState.downloading ||
+                updateUiState.downloadPhase == DownloadPhase.STARTING_DOWNLOAD ||
+                updateUiState.downloadPhase == DownloadPhase.DOWNLOAD_COMPLETED ||
+                updateUiState.downloadPhase == DownloadPhase.VERIFICATION_IN_PROGRESS
             Button(
-              enabled = !updateUiState.downloading,
+              enabled = !isBusyPhase,
               colors = ButtonDefaults.buttonColors(containerColor = IlmoraOrange),
               modifier = Modifier.testTag("update_now_button"),
               onClick = { startVerifiedApkDownloadOrInstall() },

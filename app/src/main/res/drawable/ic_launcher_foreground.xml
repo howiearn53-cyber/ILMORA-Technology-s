@@ -2,7 +2,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:drawable="@drawable/aasani_symbol"
-        android:width="70dp"
-        android:height="70dp"
+        android:width="66dp"
+        android:height="66dp"
         android:gravity="center" />
 </layer-list>

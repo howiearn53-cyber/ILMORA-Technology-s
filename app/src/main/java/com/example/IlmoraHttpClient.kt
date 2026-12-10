@@ -12,7 +12,7 @@ import kotlin.math.max
  */
 object IlmoraHttpClient {
   val userAgent: String
-    get() = "ILMORA-Android/${BuildConfig.VERSION_NAME}"
+    get() = "AASANI-Android/${BuildConfig.VERSION_NAME}"
 
   val shared: OkHttpClient by lazy {
     OkHttpClient.Builder()
@@ -73,7 +73,7 @@ object IlmoraHttpClient {
     }
 
     if (code == 401 || code == 403) {
-      return "GitHub API rejected the request (HTTP $code). Ensure the repository is public or configure a secure backend proxy."
+      return "GitHub rejected the request (HTTP $code). Ensure the repository is public or configure a secure backend proxy."
     }
 
     return jsonMsg.ifBlank { "GitHub API returned HTTP $code." }
@@ -88,6 +88,41 @@ object IlmoraHttpClient {
       trimmed.startsWith("<html", ignoreCase = true) ||
       trimmed.startsWith("<head", ignoreCase = true) ||
       trimmed.startsWith("<body", ignoreCase = true)
+  }
+
+  fun looksLikeNonBinaryApkContentType(contentType: String?): Boolean {
+    val ct = contentType?.trim()?.lowercase(java.util.Locale.US).orEmpty()
+    if (ct.isEmpty()) return false
+    return ct.contains("text/html") ||
+      ct.contains("application/xhtml") ||
+      ct.contains("text/plain") ||
+      ct.contains("application/json") ||
+      ct.contains("application/xml") ||
+      ct.contains("text/xml") ||
+      ct.contains("application/javascript") ||
+      ct.contains("text/javascript")
+  }
+
+  fun looksLikeHtmlOrTextErrorPrefix(bytes: ByteArray, length: Int): Boolean {
+    val sampleLen = length.coerceAtMost(256)
+    if (sampleLen <= 0) return false
+    val text = String(bytes, 0, sampleLen, Charsets.UTF_8).trimStart()
+    if (text.isEmpty()) return false
+    return text.startsWith("<!doctype", ignoreCase = true) ||
+      text.startsWith("<html", ignoreCase = true) ||
+      text.startsWith("<head", ignoreCase = true) ||
+      text.startsWith("<body", ignoreCase = true) ||
+      text.startsWith("<?xml", ignoreCase = true) ||
+      text.startsWith("<error", ignoreCase = true) ||
+      text.startsWith("{")
+  }
+
+  fun isApkZipMagic(bytes: ByteArray, length: Int): Boolean {
+    return length >= 4 &&
+      bytes[0] == 0x50.toByte() &&
+      bytes[1] == 0x4B.toByte() &&
+      bytes[2] == 0x03.toByte() &&
+      bytes[3] == 0x04.toByte()
   }
 
   fun parseJsonObjectSafe(

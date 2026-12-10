@@ -14,8 +14,11 @@ import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -1255,6 +1258,163 @@ class ExampleRobolectricTest {
       .forEach { stateToken ->
         assertTrue("Missing update state token in index.html: $stateToken", html.contains(stateToken))
       }
+  }
+
+  @Test
+  fun `http client rejects non-apk content types, html prefixes, and missing zip magic`() {
+    assertTrue(IlmoraHttpClient.looksLikeNonBinaryApkContentType("text/html; charset=utf-8"))
+    assertTrue(IlmoraHttpClient.looksLikeNonBinaryApkContentType("application/json"))
+    assertTrue(IlmoraHttpClient.looksLikeNonBinaryApkContentType("text/plain"))
+    assertFalse(IlmoraHttpClient.looksLikeNonBinaryApkContentType("application/vnd.android.package-archive"))
+    assertFalse(IlmoraHttpClient.looksLikeNonBinaryApkContentType("application/octet-stream"))
+
+    val htmlBytes = "  <!DOCTYPE html><html><body>404 Not Found</body></html>".toByteArray()
+    assertTrue(IlmoraHttpClient.looksLikeHtmlOrTextErrorPrefix(htmlBytes, htmlBytes.size))
+    assertFalse(IlmoraHttpClient.isApkZipMagic(htmlBytes, htmlBytes.size))
+
+    val xmlErr = "<?xml version=\"1.0\"?><Error><Code>AccessDenied</Code></Error>".toByteArray()
+    assertTrue(IlmoraHttpClient.looksLikeHtmlOrTextErrorPrefix(xmlErr, xmlErr.size))
+
+    val zipHeader = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00)
+    assertFalse(IlmoraHttpClient.looksLikeHtmlOrTextErrorPrefix(zipHeader, zipHeader.size))
+    assertTrue(IlmoraHttpClient.isApkZipMagic(zipHeader, zipHeader.size))
+  }
+
+  @Test
+  fun `update manager produces actionable privacy-clean error messages for download and verification failures`() {
+    val msg404 =
+      UpdateManager.toUserFriendlyErrorMessage(
+        IllegalStateException("GitHub Release 'v1.8.0' (AASANI_v1.8.0.apk) does not exist yet on howiearn53-cyber/ILMORA-Technology (HTTP 404)."),
+        isVerification = false,
+      )
+    assertTrue(msg404.contains("HTTP 404"))
+    assertFalse(msg404.contains("https://"))
+
+    val msgHtml =
+      UpdateManager.toUserFriendlyErrorMessage(
+        IllegalStateException("Release download endpoint https://github.com/test returned an HTML/text page instead of an APK."),
+        isVerification = false,
+      )
+    assertTrue(msgHtml.contains("web page", ignoreCase = true))
+    assertFalse(msgHtml.contains("https://github.com"))
+
+    val msgSig =
+      UpdateManager.toUserFriendlyErrorMessage(
+        ApkVerificationException("Signing certificate mismatch for com.aistudio.ilmora.kxmpzq."),
+        isVerification = true,
+      )
+    assertTrue(msgSig.contains("different certificate", ignoreCase = true))
+    assertFalse(msgSig.contains("com.aistudio"))
+
+    val msgSha =
+      UpdateManager.toUserFriendlyErrorMessage(
+        ApkVerificationException("APK SHA-256 checksum verification failed: ${"a".repeat(64)}"),
+        isVerification = true,
+      )
+    assertTrue(msgSha.contains("integrity check failed", ignoreCase = true))
+    assertFalse(msgSha.contains("a".repeat(64)))
+  }
+
+  @Test
+  fun `web update controller sanitizes and surfaces native error messages in UpdateStatusSheet`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
+    assertTrue(html.contains("sanitizeErrorMessage: function"))
+    assertTrue(html.contains("st.errorMessage || t(\"updateDownloadFailedDesc\")"))
+    assertTrue(html.contains("st.errorMessage || t(\"updateVerificationFailedDesc\")"))
+    assertTrue(html.contains("st.errorMessage || t(\"updateFailedDesc\")"))
+  }
+
+  @Test
+  fun `asset interceptor serves AASANI logo PNG and PWA assets with correct MIME types and blocks traversal`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+
+    val logoResp =
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://appassets.androidplatform.net/assets/icons/aasani-symbol.png"),
+      )
+    assertNotNull("AASANI logo symbol must resolve cleanly from assets", logoResp)
+    assertEquals("image/png", logoResp?.mimeType)
+    val logoBytes = logoResp?.data?.use { it.readBytes() } ?: ByteArray(0)
+    assertTrue("AASANI logo PNG must be non-empty", logoBytes.size > 100)
+
+    val manifestResp =
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://appassets.androidplatform.net/assets/manifest.webmanifest"),
+      )
+    assertNotNull(manifestResp)
+    assertEquals("application/manifest+json", manifestResp?.mimeType)
+
+    val swResp =
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://appassets.androidplatform.net/assets/sw.js"),
+      )
+    assertNotNull(swResp)
+    assertEquals("application/javascript", swResp?.mimeType)
+
+    val htmlResp =
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://appassets.androidplatform.net/assets/index.html"),
+      )
+    assertNotNull(htmlResp)
+    assertEquals("text/html", htmlResp?.mimeType)
+
+    assertNull(
+      "Must reject path traversal",
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://appassets.androidplatform.net/assets/../AndroidManifest.xml"),
+      ),
+    )
+    assertNull(
+      "Must reject untrusted host",
+      IlmoraAssetInterceptor.intercept(
+        context,
+        Uri.parse("https://evil.example.com/assets/icons/aasani-symbol.png"),
+      ),
+    )
+  }
+
+  @Test
+  fun `AASANI reports hub exposes 9 dedicated report categories, fallback logo, and removes duplicate finance report selector`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
+
+    listOf(
+        "window.__AASANI_LOGO_FALLBACK",
+        "icons/aasani-symbol.png",
+        "REPORT_CATEGORY_DEFINITIONS",
+        "buildActiveCategoryReportModel",
+        "exportActiveReportCsv",
+        "10. Daily Closing",
+        "← Back to Reports Hub",
+        "<tfoot>",
+        "id: \"sales\"",
+        "id: \"purchases\"",
+        "id: \"expenses\"",
+        "id: \"pnl\"",
+        "id: \"orders\"",
+        "id: \"delivery\"",
+        "id: \"inventory\"",
+        "id: \"finance\"",
+        "id: \"rider_settlement\"",
+      )
+      .forEach { token ->
+        assertTrue("Missing AASANI reports/logo token in index.html: $token", html.contains(token))
+      }
+
+    assertFalse(
+      "Duplicate Finance report selector label must be removed",
+      html.contains("10. 15 Reports & Closing"),
+    )
+    assertFalse(
+      "Duplicate #finReportTypeSel must be removed from Finance",
+      html.contains("finReportTypeSel"),
+    )
   }
 
   @Test

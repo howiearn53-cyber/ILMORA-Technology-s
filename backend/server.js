@@ -518,9 +518,26 @@ async function handleRequest(req, res) {
       if (ghResp.ok && ghResp.json) {
         const rel = ghResp.json;
         const assets = Array.isArray(rel.assets) ? rel.assets : [];
-        const apkAsset = assets.find((a) =>
+        const apkAssets = assets.filter((a) =>
           String(a.name || "").toLowerCase().endsWith(".apk")
         );
+        apkAssets.sort((a, b) => {
+          const score = (item) => {
+            const low = String(item.name || "").toLowerCase();
+            let s = 0;
+            if (!low.includes("unsigned") && !low.includes("-debug") && !low.includes("_debug")) s += 100;
+            if (
+              low === "aasani.apk" ||
+              low === "aasani-latest.apk" ||
+              low.startsWith("aasani_v") ||
+              low.startsWith("ilmora_v") ||
+              low === "ilmora.apk"
+            ) s += 20;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+        const apkAsset = apkAssets[0] || null;
         const manifestAsset = assets.find((a) => {
           const n = String(a.name || "").toLowerCase();
           return n === "version.json" || n === "ilmora-version.json" || n === "manifest.json";

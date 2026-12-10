@@ -694,6 +694,8 @@
       .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
       .sm\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
       .sm\:col-span-2 { grid-column: span 2 / span 2; }
       .sm\:col-span-3 { grid-column: span 3 / span 3; }
@@ -713,6 +715,7 @@
       .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
       .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
       .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
       .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
       .sm\:gap-2 { gap: 0.5rem; }
       .sm\:gap-4 { gap: 1rem; }
@@ -730,6 +733,8 @@
       .lg\:hidden { display: none !important; }
       .lg\:col-span-2 { grid-column: span 2 / span 2; }
       .lg\:col-span-4 { grid-column: span 4 / span 4; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
       .lg\:col-span-8 { grid-column: span 8 / span 8; }
       .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -882,7 +887,76 @@
     html[data-density="compact"] .rounded-2xl.p-4 {
       padding: 0.75rem !important;
     }
+
+    /* AASANI Report Tables, Sub-totals & Logo Polish */
+    .text-end { text-align: end; }
+    .border-t-2 { border-top-width: 2px; border-top-style: solid; }
+    .bg-\[\#F7FAFF\] { background-color: #F7FAFF; }
+    .bg-\[\#EFF6FF\] { background-color: #EFF6FF; }
+    .bg-\[\#F4F8FE\] { background-color: #F4F8FE; }
+    .bg-\[\#0E3A7A\] { background-color: #0E3A7A; }
+    .bg-amber-50\/60 { background-color: rgba(255, 241, 232, 0.7); }
+    .border-\[\#DCE9F8\] { border-color: #DCE9F8; }
+    .border-\[\#0E3A7A\] { border-color: #0E3A7A; }
+    .border-\[\#1D63D8\] { border-color: #1D63D8; }
+    .hover\:border-blue-300:hover { border-color: #93C5FD; }
+    .hover\:bg-\[\#D95B16\]:hover { background-color: #D95B16; }
+    .text-\[\#B45309\] { color: #B45309; }
+    .text-\[\#FFF1E8\] { color: #FFF1E8; }
+    .text-blue-950 { color: #172554; }
+    .text-amber-950 { color: #451A03; }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-top: 1px solid #F1F5F9; }
+    .min-w-\[160px\] { min-width: 160px; }
+    .max-h-56 { max-height: 14rem; }
+    .mt-6 { margin-top: 1.5rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+    .pb-4 { padding-bottom: 1rem; }
+    .leading-relaxed { line-height: 1.625; }
+    .rounded { border-radius: 0.25rem; }
+    .transition { transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+    .aasani-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #FFFFFF;
+      border: 1px solid var(--ilmora-primary-tint-border);
+      overflow: hidden;
+    }
+    tfoot td, tfoot th {
+      background-color: var(--ilmora-primary-tint);
+      border-top: 2px solid var(--ilmora-primary-tint-border);
+      font-weight: 900;
+      color: var(--ilmora-primary-deep);
+    }
+    html[data-theme="dark"] tfoot td, html[data-theme="dark"] tfoot th {
+      background-color: #162744 !important;
+      border-top-color: #243B61 !important;
+      color: #93C5FD !important;
+    }
   </style>
+  <script>
+    // Approved AASANI blue-orange abstract symbol fallback (preserves exact proportions & colors if image asset fails)
+    window.__AASANI_LOGO_FALLBACK = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+      '<defs>' +
+      '<linearGradient id="ab" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2B84F6"/><stop offset="55%" stop-color="#1D63D8"/><stop offset="100%" stop-color="#0E3A7A"/></linearGradient>' +
+      '<linearGradient id="ao" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#F26B21"/><stop offset="100%" stop-color="#FFB178"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="128" height="128" rx="28" fill="#FFFFFF"/>' +
+      '<g fill="url(#ao)">' +
+      '<rect x="12" y="45" width="24" height="6.5" rx="3.2"/>' +
+      '<rect x="16" y="55" width="18" height="6" rx="3"/>' +
+      '<rect x="12" y="65" width="24" height="6" rx="3"/>' +
+      '<path d="M98 18 L101 26 L109 29 L101 32 L98 40 L95 32 L87 29 L95 26 Z"/>' +
+      '</g>' +
+      '<path d="M31 102 C40 62 52 24 64 22 C76 20 86 42 94 56 L78 58 C72 47 68 38 64 38 C58 38 51 64 46 84 C54 78 65 78 73 88 C81 98 92 98 100 90 C90 105 74 107 65 96 C59 89 50 90 43 102 Z" fill="url(#ab)"/>' +
+      '<path d="M68 58 L104 54 L96 76 L72 78 Z" fill="none" stroke="url(#ab)" stroke-width="5.5" stroke-linejoin="round"/>' +
+      '<circle cx="77" cy="86" r="5" fill="#0E3A7A"/>' +
+      '<circle cx="92" cy="85" r="5" fill="#1D63D8"/>' +
+      '<path d="M27 89 C46 57 76 47 104 51 C116 52 121 40 106 31 C124 38 122 57 102 60 C72 64 46 70 29 94 Z" fill="url(#ao)"/>' +
+      '</svg>'
+    );
+  </script>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F3F6FA] text-slate-900">
 
@@ -898,8 +972,8 @@
         <!-- Brand Logo (5 Taps opens Staff Login — No Admin/Rider buttons on Customer UI) -->
         <button id="brandLogoTrigger" type="button" aria-label="AASANI — Life Made Easier"
                 class="flex items-center gap-2.5 text-start group select-none min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0 border border-blue-200">
-            <img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" />
+          <div class="w-11 h-11 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0 border border-blue-200 overflow-hidden">
+            <img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=window.__AASANI_LOGO_FALLBACK;}" />
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
@@ -1007,12 +1081,17 @@
   <div id="staffLoginModal" class="fixed inset-0 z-50 hidden ilmora-modal-backdrop items-center justify-center p-4 no-print" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
-        <div>
-          <span class="text-[10px] font-black uppercase tracking-wider bg-[#F3F6FA] text-[#1746A2] border border-blue-200 px-2.5 py-0.5 rounded-full">
-            ILMORA TECHNOLOGIES
-          </span>
-          <h2 id="staffModalHeading" class="text-lg font-black text-slate-900 mt-1">Staff Security Sign In</h2>
-          <p id="staffModalSub" class="text-[11px] font-semibold text-slate-500">Role-isolated access for Admin and Delivery Riders.</p>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl aasani-logo-badge p-1 shrink-0">
+            <img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=window.__AASANI_LOGO_FALLBACK;}" />
+          </div>
+          <div class="min-w-0">
+            <span class="text-[10px] font-black uppercase tracking-wider bg-[#EEF5FC] text-[#1D63D8] border border-blue-200 px-2.5 py-0.5 rounded-full">
+              ILMORA TECHNOLOGIES
+            </span>
+            <h2 id="staffModalHeading" class="text-lg font-black text-slate-900 mt-1">Staff Security Sign In</h2>
+            <p id="staffModalSub" class="text-[11px] font-semibold text-slate-500">Role-isolated access for Admin and Delivery Riders.</p>
+          </div>
         </div>
         <button id="closeStaffLoginBtn" type="button" aria-label="Close Staff Login" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-slate-700 shrink-0">✕</button>
       </div>
@@ -2307,6 +2386,8 @@
         reportTo: "",
         reportSearch: "",
         reportSort: "date_desc",
+        adminReportCategory: "",
+        adminReportSubTab: "",
         nativeConfigCache: null,
         updateCheckMsg: "",
         updateCheckLoading: false,
@@ -2895,6 +2976,17 @@
           }
           return clean.join("\n");
         },
+        sanitizeErrorMessage: function (rawErr) {
+          var txt = String(rawErr || "").replace(/\s+/g, " ").trim();
+          if (!txt) return "";
+          txt = txt
+            .replace(/https?:\/\/\S+/gi, "release server")
+            .replace(/\b[0-9a-f]{32,64}\b/gi, "checksum")
+            .replace(/com\.aistudio\.[a-z0-9_.]+/gi, "installed package")
+            .replace(/\bsha-?256\b/gi, "checksum")
+            .replace(/\bgithub\b/gi, "release server");
+          return txt.length > 220 ? txt.slice(0, 217) + "…" : txt;
+        },
         resolveState: function () {
           var cfg = getNativeConfigSafe();
           var upd = ui.lastUpdateResult || {};
@@ -2911,6 +3003,7 @@
           var hasUpdate = !!(upd.updateAvailable && (upd.ok !== false || downloadFailed || verificationFailed));
           var failed = (upd.ok === false || downloadFailed || verificationFailed) && !isChecking && !isStarting && !isDownloading && !isVerifying;
           var progressPct = Math.max(0, Math.min(100, Number(upd.progressPercent) || 0));
+          var errMsg = UpdateController.sanitizeErrorMessage(upd.errorMessage || (failed ? upd.message : ""));
           var phase = isChecking
             ? "checking"
             : (isStarting
@@ -2950,6 +3043,7 @@
             mandatory: !!upd.mandatory,
             importance: upd.importance || "optional",
             progressPercent: progressPct,
+            errorMessage: errMsg,
             currentVersion: cfg.versionName || upd.currentVersionName || "1.8.0",
             latestVersion: upd.latestVersionName || cfg.versionName || "1.8.0",
             sizeLabel: upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "",
@@ -3000,6 +3094,9 @@
           try {
             var res = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
             var phase = (res && res.downloadPhase) || "";
+            var sanitizedErr = UpdateController.sanitizeErrorMessage(
+              res && (res.errorMessage || (res.ok === false ? res.message : ""))
+            );
             ui.updateCheckLoading = !!(res && res.checking);
             ui.updateStarting = phase === "starting_download";
             ui.lastUpdateResult = res;
@@ -3012,11 +3109,11 @@
             } else if (phase === "verification_in_progress") {
               ui.updateCheckMsg = t("updateVerifyingTitle");
             } else if (phase === "verification_failed") {
-              ui.updateCheckMsg = t("updateVerificationFailedDesc");
+              ui.updateCheckMsg = sanitizedErr || t("updateVerificationFailedDesc");
             } else if (phase === "download_failed") {
-              ui.updateCheckMsg = t("updateDownloadFailedDesc");
-            } else if (!res || !res.ok || res.errorMessage) {
-              ui.updateCheckMsg = t("updateFailedDesc");
+              ui.updateCheckMsg = sanitizedErr || t("updateDownloadFailedDesc");
+            } else if (!res || !res.ok || sanitizedErr) {
+              ui.updateCheckMsg = sanitizedErr || t("updateFailedDesc");
             } else if (res.updateAvailable) {
               ui.updateBannerDismissedInSession = false;
               ui.updateCheckMsg = t("updateAvailableTitle");
@@ -3034,7 +3131,7 @@
         },
         startDownloadOrInstall: function () {
           var st = UpdateController.resolveState();
-          if (st.isBusyDownload) return;
+          if (st.isBusyDownload || ui.updateStarting) return;
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.startAppUpdateDownload === "function") {
             ui.updateStarting = true;
             ui.lastUpdateResult = Object.assign({}, ui.lastUpdateResult || {}, {
@@ -3083,6 +3180,9 @@
           var bLabel = st.isBusyDownload
             ? (st.isStarting ? t("updateStartingTitle") : (st.isVerifying ? t("updateVerifyingTitle") : (t("updateDownloadingTitle") + " " + st.progressPercent + "%")))
             : (st.verificationFailed ? t("updateVerificationFailedTitle") : (st.downloadFailed ? t("updateDownloadFailedTitle") : (st.mandatory ? t("updateMandatoryTag") : (st.importance === "important" ? t("updateImportantTag") : t("updateAvailableTitle")))));
+          var compactDesc = (st.verificationFailed || st.downloadFailed)
+            ? (st.errorMessage || t(st.verificationFailed ? "updateVerificationFailedDesc" : "updateDownloadFailedDesc"))
+            : (st.cleanNotes || t("updateAvailableDesc"));
           var compactBtnLabel = st.isBusyDownload
             ? (st.progressPercent + "%")
             : (st.canRetryDownload ? t("updateRetryDownloadBtn") : (st.verifiedReady ? t("updateInstallBtn") : t("updateBtn")));
@@ -3093,7 +3193,7 @@
                   StatusBadge({ tone: bTone, label: bLabel, icon: "download" }) +
                   '<span class="text-xs font-black text-slate-900">AASANI v' + esc(st.latestVersion) + (st.sizeLabel ? " • " + esc(st.sizeLabel) : "") + "</span>" +
                 "</div>" +
-                '<p class="text-xs text-slate-600 line-clamp-2">' + esc(st.cleanNotes || t("updateAvailableDesc")) + "</p>" +
+                '<p class="text-xs ' + ((st.verificationFailed || st.downloadFailed) ? "text-rose-700 font-semibold" : "text-slate-600") + ' line-clamp-2">' + esc(compactDesc) + "</p>" +
               "</div>" +
               '<div class="flex items-center gap-2 shrink-0">' +
                 (!st.mandatory && !st.isBusyDownload
@@ -3159,14 +3259,14 @@
           iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
           heroIcon = "alertCircle";
           headline = t("updateVerificationFailedTitle");
-          subtitle = t("updateVerificationFailedDesc");
+          subtitle = st.errorMessage || t("updateVerificationFailedDesc");
           statusTone = "danger";
           statusLabel = t("updateRetryDownloadBtn");
         } else if (st.phase === "download_failed") {
           iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
           heroIcon = "alertCircle";
           headline = t("updateDownloadFailedTitle");
-          subtitle = t("updateDownloadFailedDesc");
+          subtitle = st.errorMessage || t("updateDownloadFailedDesc");
           statusTone = "danger";
           statusLabel = t("updateRetryDownloadBtn");
         } else if (st.phase === "ready_to_download") {
@@ -3180,7 +3280,7 @@
           iconWrapCls = "bg-rose-50 border-rose-200 text-rose-700";
           heroIcon = "alertCircle";
           headline = t("updateFailedTitle");
-          subtitle = t("updateFailedDesc");
+          subtitle = st.errorMessage || t("updateFailedDesc");
           statusTone = "danger";
           statusLabel = t("retryBtn");
         }
@@ -3197,6 +3297,9 @@
                   '<h2 class="text-base font-black text-slate-900 leading-snug urdu-tight">' + esc(headline) + "</h2>" +
                   '<p class="text-xs text-slate-600 mt-0.5 leading-relaxed urdu-tight">' + esc(subtitle) + "</p>" +
                 "</div>" +
+              "</div>" +
+              '<div class="w-11 h-11 rounded-2xl aasani-logo-badge p-1 shrink-0">' +
+                '<img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" />' +
               "</div>" +
             "</div>" +
             '<div class="grid grid-cols-2 gap-2.5 text-xs">' +
@@ -5163,7 +5266,19 @@
                   "</div>"
                 : "") +
             "</div>" +
-            '<div class="text-center text-[11px] font-bold text-slate-500 pt-1">' + esc(t("developedByCredit")) + "</div>" +
+            '<div class="bg-white rounded-3xl border border-slate-200 p-4 shadow-xs flex items-center gap-3.5">' +
+              '<div class="w-12 h-12 rounded-2xl aasani-logo-badge p-1.5 shrink-0">' +
+                '<img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" />' +
+              "</div>" +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-2 flex-wrap">' +
+                  '<span class="text-sm font-black text-[#0E3A7A]">AASANI</span>' +
+                  '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#F26B21] border border-orange-200">v1.8.0</span>' +
+                "</div>" +
+                '<div class="text-xs font-bold text-slate-600 mt-0.5">Life Made Easier. • Makli Free Home Delivery</div>' +
+                '<div class="text-[11px] font-bold text-slate-500 mt-0.5">' + esc(t("developedByCredit")) + "</div>" +
+              "</div>" +
+            "</div>" +
           "</div>"
         );
       }
@@ -5592,14 +5707,14 @@
 
       function getDefaultAdminWidgets() {
         return [
-          { id: "kpis", label: "Executive KPI Scorecards", visible: true, size: "wide" },
+          { id: "kpis", label: "Executive KPI Scorecards & Summaries", visible: true, size: "wide" },
           { id: "sales_chart", label: "Sales & Net Profit Chart", visible: true, size: "normal" },
           { id: "status_chart", label: "Order Status Breakdown", visible: true, size: "normal" },
-          { id: "customer_growth", label: "Customer Signups Growth", visible: true, size: "normal" },
-          { id: "best_products", label: "Best-Selling Products", visible: true, size: "normal" },
-          { id: "rider_perf", label: "Rider Delivery Performance", visible: true, size: "wide" },
-          { id: "recent_orders", label: "Recent Orders Feed", visible: true, size: "normal" },
-          { id: "critical_alerts", label: "Operational Alerts & Tasks", visible: true, size: "normal" }
+          { id: "recent_orders", label: "Recent Orders Feed", visible: true, size: "wide" },
+          { id: "best_products", label: "Best-Selling Products", visible: false, size: "normal" },
+          { id: "customer_growth", label: "Customer Signups Growth", visible: false, size: "normal" },
+          { id: "rider_perf", label: "Rider Delivery Performance", visible: false, size: "wide" },
+          { id: "critical_alerts", label: "Operational Alerts & Tasks", visible: false, size: "normal" }
         ];
       }
 
@@ -7253,8 +7368,8 @@
           var cx = padL + stepX * idx + stepX / 2;
           var sH = Math.max(2, (Math.max(0, pt.sales) / maxVal) * plotH);
           var pH = Math.max(2, (Math.max(0, pt.profit) / maxVal) * plotH);
-          bars += '<rect x="' + (cx - barW - 2).toFixed(1) + '" y="' + (padT + plotH - sH).toFixed(1) + '" width="' + barW + '" height="' + sH.toFixed(1) + '" rx="4" fill="#0B1F47" />';
-          bars += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + (padT + plotH - pH).toFixed(1) + '" width="' + barW + '" height="' + pH.toFixed(1) + '" rx="4" fill="' + (pt.profit >= 0 ? "#D97706" : "#e11d48") + '" />';
+          bars += '<rect x="' + (cx - barW - 2).toFixed(1) + '" y="' + (padT + plotH - sH).toFixed(1) + '" width="' + barW + '" height="' + sH.toFixed(1) + '" rx="4" fill="#1D63D8" />';
+          bars += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + (padT + plotH - pH).toFixed(1) + '" width="' + barW + '" height="' + pH.toFixed(1) + '" rx="4" fill="' + (pt.profit >= 0 ? "#F26B21" : "#e11d48") + '" />';
           labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">' + esc(pt.date.slice(5)) + "</text>";
         });
 
@@ -7269,8 +7384,8 @@
           '<div class="space-y-2">' +
             '<svg viewBox="0 0 ' + W + " " + H + '" class="w-full h-48">' + grid + bars + labels + "</svg>" +
             '<div class="flex items-center justify-center gap-4 text-[11px] font-extrabold text-slate-700">' +
-              '<span><span class="inline-block w-3 h-3 rounded-md bg-[#0B1F47] me-1"></span>Completed Sales (PKR)</span>' +
-              '<span><span class="inline-block w-3 h-3 rounded-md bg-[#D97706] me-1"></span>Net Profit Contribution</span>' +
+              '<span><span class="inline-block w-3 h-3 rounded-md bg-[#1D63D8] me-1"></span>Completed Sales (PKR)</span>' +
+              '<span><span class="inline-block w-3 h-3 rounded-md bg-[#F26B21] me-1"></span>Net Profit Contribution</span>' +
             "</div>" +
           "</div>"
         );
@@ -7307,10 +7422,10 @@
         }
         var items = [
           { label: "Delivered", count: r.completedCount, color: "#059669" },
-          { label: "Out for Delivery", count: r.pickupCount, color: "#4f46e5" },
-          { label: "Preparing", count: r.preparingCount, color: "#0B1F47" },
-          { label: "Confirmed", count: r.confirmedCount, color: "#0284c7" },
-          { label: "Pending", count: r.pendingCount, color: "#D97706" },
+          { label: "Out for Delivery", count: r.pickupCount, color: "#3B82F6" },
+          { label: "Preparing", count: r.preparingCount, color: "#1D63D8" },
+          { label: "Confirmed", count: r.confirmedCount, color: "#0E3A7A" },
+          { label: "Pending", count: r.pendingCount, color: "#F26B21" },
           { label: "Cancelled / Failed", count: r.cancelledCount + r.failedCount, color: "#e11d48" }
         ];
         var rows = items.map(function (it) {
@@ -7465,43 +7580,144 @@
 
         var widgetHtmlMap = {};
 
+        var stockAlertItems = r.outOfStockProducts.concat(r.lowStockProducts);
+        var netMarginPctOv = r.netSales > 0 ? Math.round((r.netProfit / r.netSales) * 100) : 0;
+
+        var quickReportLinks = [
+          { id: "sales", icon: "📈", label: "Sales Reports", metric: formatRs(r.completedSales) },
+          { id: "purchases", icon: "🧾", label: "Purchase Reports", metric: formatRs(r.totalPurchasesPeriod) },
+          { id: "expenses", icon: "💸", label: "Expense Reports", metric: formatRs(r.totalExpenses) },
+          { id: "pnl", icon: "📊", label: "Profit & Loss", metric: formatRs(r.netProfit) },
+          { id: "orders", icon: "📦", label: "Order Reports", metric: r.orders.length + " Orders" },
+          { id: "delivery", icon: "🛵", label: "Delivery Reports", metric: (r.deliveryRatePct !== null ? (r.deliveryRatePct + "% Rate") : "Live") },
+          { id: "inventory", icon: "🏬", label: "Inventory Reports", metric: formatRs(r.inventoryValue) },
+          { id: "finance", icon: "🏦", label: "Financial Reports", metric: formatRs(r.accountSnap.cashAndBankTotal) },
+          { id: "rider_settlement", icon: "💵", label: "Rider Settlement", metric: formatRs(r.totalRiderCashOutstanding) + " Due" }
+        ];
+
         widgetHtmlMap.kpis =
-          '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">' +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Total Orders</div><div class="text-lg font-black text-slate-900 mt-1">' + r.orders.length + '</div><div class="text-[10px] text-slate-500 mt-0.5">Today: ' + r.todaysOrdersCount + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Today\'s Sales</div><div class="text-base font-black text-slate-900 mt-1">' + formatRs(r.todaysSales) + '</div><div class="text-[10px] text-emerald-700 font-bold mt-0.5">Delivered Only</div></div>' +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Completed Sales</div><div class="text-base font-black text-[#1746A2] mt-1">' + formatRs(r.completedSales) + '</div><div class="text-[10px] text-slate-500 mt-0.5">COD Collected: ' + formatRs(r.receivedCodAmount) + "</div></div>" +
-            '<div class="bg-[#1746A2] text-white p-3.5 rounded-2xl shadow"><div class="text-[11px] font-bold text-teal-200">Net Profit</div><div class="text-base font-black text-amber-400 mt-1">' + formatRs(r.netProfit) + '</div><div class="text-[10px] text-teal-100 mt-0.5">' + (r.cogsIncomplete ? "COGS partial (check cost)" : ("Gross: " + formatRs(r.grossProfit))) + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Pending / Active</div><div class="text-lg font-black text-[#FF8A24] mt-1">' + r.activeCount + '</div><div class="text-[10px] text-slate-500 mt-0.5">Pending: ' + r.pendingCount + " • Out: " + r.pickupCount + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Rider Cash Due</div><div class="text-base font-black text-amber-700 mt-1">' + formatRs(r.totalRiderCashOutstanding) + '</div><div class="text-[10px] text-slate-500 mt-0.5">Pending COD: ' + formatRs(r.pendingCodAmount) + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Delivered Orders</div><div class="text-lg font-black text-emerald-700 mt-1">' + r.completedCount + '</div><div class="text-[10px] text-rose-600 font-bold mt-0.5">Cancelled: ' + r.cancelledCount + " • Failed: " + r.failedCount + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Customers</div><div class="text-lg font-black text-slate-900 mt-1">' + r.totalCustomers + '</div><div class="text-[10px] text-slate-500 mt-0.5">AOV: ' + formatRs(r.avgOrderValue) + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Cash &amp; Bank</div><div class="text-base font-black text-emerald-700 mt-1">' + formatRs(r.accountSnap.cashAndBankTotal) + '</div><div class="text-[10px] text-slate-500 mt-0.5">Riders Live: ' + r.activeRidersCount + " / " + store.riders.length + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Total Expenses</div><div class="text-base font-black text-slate-900 mt-1">' + formatRs(r.totalExpenses) + '</div><div class="text-[10px] text-slate-500 mt-0.5">COGS: ' + formatRs(r.cogs) + "</div></div>" +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Low Stock Items</div><div class="text-lg font-black text-amber-600 mt-1">' + r.lowStockCount + '</div><div class="text-[10px] text-slate-500 mt-0.5">≤ 5 qty remaining</div></div>' +
-            '<div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs"><div class="text-[11px] font-bold text-slate-500">Out of Stock</div><div class="text-lg font-black text-rose-600 mt-1">' + r.outOfStockCount + '</div><div class="text-[10px] text-slate-500 mt-0.5">Discrepancies: ' + r.unresolvedDiscrepancyOrders.length + "</div></div>" +
+          '<div class="space-y-4">' +
+            '<!-- Financial Summary Row -->' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">' +
+              '<button type="button" data-adm-jump="reports" data-jump-meta="rep:sales" class="text-start bg-white hover:border-blue-300 p-4 rounded-2xl border border-slate-200 shadow-2xs transition">' +
+                '<div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-slate-500 uppercase tracking-wide">Total Sales</span><span class="px-2 py-0.5 rounded-full bg-[#EEF5FC] text-[#1D63D8] text-[10px] font-black">Today: ' + formatRs(r.todaysSales) + '</span></div>' +
+                '<div class="text-2xl font-black text-[#0E3A7A] mt-1.5">' + formatRs(r.completedSales) + '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-1">Net Sales: <strong>' + formatRs(r.netSales) + '</strong> • AOV: ' + formatRs(r.avgOrderValue) + '</div>' +
+              '</button>' +
+              '<button type="button" data-adm-jump="reports" data-jump-meta="rep:expenses" class="text-start bg-white hover:border-blue-300 p-4 rounded-2xl border border-slate-200 shadow-2xs transition">' +
+                '<div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-slate-500 uppercase tracking-wide">Total Expenses</span><span class="px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#F26B21] text-[10px] font-black">' + r.expenses.length + ' Entries</span></div>' +
+                '<div class="text-2xl font-black text-rose-700 mt-1.5">' + formatRs(r.totalExpenses) + '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-1">COGS: <strong>' + formatRs(r.cogs) + '</strong> • Purchases: ' + formatRs(r.totalPurchasesPeriod) + '</div>' +
+              '</button>' +
+              '<button type="button" data-adm-jump="reports" data-jump-meta="rep:pnl" class="text-start ilmora-hero text-white p-4 rounded-2xl transition">' +
+                '<div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-sky-100 uppercase tracking-wide">Profit (Net)</span><span class="px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#0E3A7A] text-[10px] font-black">' + netMarginPctOv + '% Margin</span></div>' +
+                '<div class="text-2xl font-black text-white mt-1.5">' + formatRs(r.netProfit) + '</div>' +
+                '<div class="text-[11px] text-sky-100 mt-1">' + (r.cogsIncomplete ? "COGS partial (verify unit cost)" : ("Gross Profit: " + formatRs(r.grossProfit))) + ' • Cash &amp; Bank: ' + formatRs(r.accountSnap.cashAndBankTotal) + '</div>' +
+              '</button>' +
+            '</div>' +
+
+            '<!-- Orders Snapshot Row -->' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
+              '<button type="button" data-adm-jump="reports" data-jump-meta="rep:orders" class="text-start bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">' +
+                '<div class="text-[11px] font-bold text-slate-500">Total Orders</div>' +
+                '<div class="text-xl font-black text-[#0E3A7A] mt-1">' + r.orders.length + '</div>' +
+                '<div class="text-[10px] text-slate-500 mt-0.5">Today: ' + r.todaysOrdersCount + ' • Customers: ' + r.totalCustomers + '</div>' +
+              '</button>' +
+              '<button type="button" data-adm-jump="orders" data-jump-meta="Pending" class="text-start bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">' +
+                '<div class="text-[11px] font-bold text-slate-500">Pending Orders</div>' +
+                '<div class="text-xl font-black text-[#F26B21] mt-1">' + r.pendingCount + '</div>' +
+                '<div class="text-[10px] text-slate-500 mt-0.5">Active Pipeline: ' + r.activeCount + '</div>' +
+              '</button>' +
+              '<button type="button" data-adm-jump="orders" data-jump-meta="all" class="text-start bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">' +
+                '<div class="text-[11px] font-bold text-slate-500">Delivered Orders</div>' +
+                '<div class="text-xl font-black text-emerald-700 mt-1">' + r.completedCount + '</div>' +
+                '<div class="text-[10px] text-emerald-700 font-bold mt-0.5">Rate: ' + (r.deliveryRatePct !== null ? (r.deliveryRatePct + "%") : "—") + '</div>' +
+              '</button>' +
+              '<button type="button" data-adm-jump="reports" data-jump-meta="rep:orders" class="text-start bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs">' +
+                '<div class="text-[11px] font-bold text-slate-500">Cancelled Orders</div>' +
+                '<div class="text-xl font-black text-rose-600 mt-1">' + r.cancelledCount + '</div>' +
+                '<div class="text-[10px] text-slate-500 mt-0.5">Failed Delivery: ' + r.failedCount + '</div>' +
+              '</button>' +
+            '</div>' +
+
+            '<!-- Delivery Summary & Low Stock Alerts -->' +
+            '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<h3 class="text-sm font-black text-[#0E3A7A]">🛵 Delivery Summary</h3>' +
+                  '<button type="button" data-adm-jump="reports" data-jump-meta="rep:delivery" class="text-[11px] font-black text-[#1D63D8]">Delivery Report →</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">' +
+                  '<div class="rounded-xl bg-[#EEF5FC] border border-blue-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Riders On Duty</div><div class="text-sm font-black text-[#1D63D8] mt-0.5">' + r.activeRidersCount + ' / ' + store.riders.length + '</div></div>' +
+                  '<div class="rounded-xl bg-[#EEF5FC] border border-blue-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Out for Delivery</div><div class="text-sm font-black text-[#0E3A7A] mt-0.5">' + r.pickupCount + '</div></div>' +
+                  '<div class="rounded-xl bg-[#FFF1E8] border border-orange-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Delayed (&gt;45m)</div><div class="text-sm font-black ' + (r.delayedOrders.length > 0 ? "text-rose-700" : "text-[#F26B21]") + ' mt-0.5">' + r.delayedOrders.length + '</div></div>' +
+                  '<div class="rounded-xl bg-[#FFF1E8] border border-orange-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Rider Cash Due</div><div class="text-sm font-black text-[#F26B21] mt-0.5">' + formatRs(r.totalRiderCashOutstanding) + '</div></div>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-600 border-t border-slate-100">' +
+                  '<span>COD Collected: <strong class="text-emerald-700">' + formatRs(r.receivedCodAmount) + '</strong> • Pending COD: <strong>' + formatRs(r.pendingCodAmount) + '</strong></span>' +
+                  '<button type="button" data-adm-jump="reports" data-jump-meta="rep:rider_settlement" class="font-black text-[#F26B21]">Settlements →</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<h3 class="text-sm font-black text-[#0E3A7A]">⚠️ Low Stock Alerts</h3>' +
+                  '<button type="button" data-adm-jump="reports" data-jump-meta="rep:inventory" class="text-[11px] font-black text-[#1D63D8]">Inventory Report →</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-3 gap-2 text-xs">' +
+                  '<div class="rounded-xl bg-[#FFF1E8] border border-orange-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Low Stock (≤5)</div><div class="text-sm font-black text-[#F26B21] mt-0.5">' + r.lowStockCount + ' SKUs</div></div>' +
+                  '<div class="rounded-xl bg-rose-50 border border-rose-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Out of Stock</div><div class="text-sm font-black text-rose-700 mt-0.5">' + r.outOfStockCount + ' SKUs</div></div>' +
+                  '<div class="rounded-xl bg-[#EEF5FC] border border-blue-200 p-2.5"><div class="text-[10px] font-bold text-slate-500">Stock Value</div><div class="text-sm font-black text-[#1D63D8] mt-0.5">' + formatRs(r.inventoryValue) + '</div></div>' +
+                '</div>' +
+                (stockAlertItems.length === 0
+                  ? '<div class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">All ' + store.products.length + ' catalog items have healthy stock (&gt;5 units).</div>'
+                  : '<div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] border-t border-slate-100">' +
+                      '<span class="text-slate-600 truncate">Needs Restock: <strong class="text-rose-700">' + stockAlertItems.slice(0, 3).map(function (p) { return esc(p.nameEn) + " (" + p.stock + ")"; }).join(", ") + '</strong></span>' +
+                      '<button type="button" data-adm-jump="products" data-jump-meta="alerts" class="font-black text-[#F26B21] shrink-0">Restock →</button>' +
+                    '</div>') +
+              '</div>' +
+            '</div>' +
+
+            '<!-- Quick Access to All 9 Dedicated Reports -->' +
+            '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-2xs">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div><h3 class="text-sm font-black text-[#0E3A7A]">📑 Business Reports Hub</h3><p class="text-[11px] text-slate-500">Open any dedicated report category for full date-wise analysis, tables, totals &amp; export.</p></div>' +
+                '<button type="button" data-adm-jump="reports" class="px-3 py-1.5 rounded-xl bg-[#1D63D8] text-white text-xs font-black">View All Reports →</button>' +
+              '</div>' +
+              '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">' +
+                quickReportLinks.map(function (ql) {
+                  return (
+                    '<button type="button" data-adm-jump="reports" data-jump-meta="rep:' + ql.id + '" class="text-start rounded-xl bg-[#F7FAFF] hover:border-blue-300 border border-[#DCE9F8] px-3 py-2 text-xs transition">' +
+                      '<div class="font-black text-[#0E3A7A] truncate">' + ql.icon + ' ' + esc(ql.label) + '</div>' +
+                      '<div class="text-[10px] font-bold text-[#F26B21] mt-0.5 truncate">' + esc(ql.metric) + '</div>' +
+                    '</button>'
+                  );
+                }).join("") +
+              '</div>' +
+            '</div>' +
           "</div>";
 
         widgetHtmlMap.sales_chart =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#1746A2]">📈 Daily Sales &amp; Net Profit Trend</h3><button type="button" data-adm-jump="reports" class="text-[11px] font-black text-[#FF8A24]">Open Reports →</button></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">📈 Daily Sales &amp; Net Profit Trend</h3><button type="button" data-adm-jump="reports" data-jump-meta="rep:sales" class="text-[11px] font-black text-[#F26B21]">Sales Report →</button></div>' +
             renderSalesProfitSvgChart(r.trendSeries) +
           "</div>";
 
         widgetHtmlMap.status_chart =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#1746A2]">📦 Order Status Breakdown</h3><button type="button" data-adm-jump="orders" class="text-[11px] font-black text-[#FF8A24]">Operations →</button></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">📦 Order Status Breakdown</h3><button type="button" data-adm-jump="reports" data-jump-meta="rep:orders" class="text-[11px] font-black text-[#F26B21]">Order Report →</button></div>' +
             renderStatusBreakdownChart(r) +
           "</div>";
 
         widgetHtmlMap.customer_growth =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#1746A2]">👥 Customer Registrations Trend</h3><button type="button" data-adm-jump="customers" class="text-[11px] font-black text-[#FF8A24]">Directory →</button></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">👥 Customer Registrations Trend</h3><button type="button" data-adm-jump="customers" class="text-[11px] font-black text-[#F26B21]">Directory →</button></div>' +
             renderCustomerGrowthSvgChart(r.customerGrowthSeries) +
           "</div>";
 
         widgetHtmlMap.best_products =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#1746A2]">🏆 Best-Selling Products</h3><button type="button" data-adm-jump="products" class="text-[11px] font-black text-[#FF8A24]">Inventory →</button></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">🏆 Best-Selling Products</h3><button type="button" data-adm-jump="reports" data-jump-meta="rep:inventory" class="text-[11px] font-black text-[#F26B21]">Inventory →</button></div>' +
             (r.topProducts.length === 0
               ? '<div class="rounded-xl bg-slate-50 border border-slate-200 p-5 text-center text-xs text-slate-500 font-bold">No delivered product sales recorded in this period yet.</div>'
               : '<div class="space-y-1.5">' +
@@ -7509,7 +7725,7 @@
                     return (
                       '<div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-xs">' +
                         '<div class="min-w-0 truncate font-bold text-slate-800">' + (i + 1) + ". " + esc(tp.nameEn) + "</div>" +
-                        '<div class="shrink-0 font-black text-[#1746A2]">' + tp.qtySold + " sold • " + formatRs(tp.revenue) + "</div>" +
+                        '<div class="shrink-0 font-black text-[#1D63D8]">' + tp.qtySold + " sold • " + formatRs(tp.revenue) + "</div>" +
                       "</div>"
                     );
                   }).join("") +
@@ -7518,13 +7734,13 @@
 
         widgetHtmlMap.rider_perf =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">' +
-            '<div class="flex items-center justify-between gap-2 mb-2"><h3 class="text-sm font-black text-slate-900">🛵 Rider Delivery Performance (Makli Zone)</h3><button type="button" data-adm-jump="riders" class="text-[11px] font-black text-[#FF8A24]">Manage Riders →</button></div>' +
+            '<div class="flex items-center justify-between gap-2 mb-2"><h3 class="text-sm font-black text-[#0E3A7A]">🛵 Rider Delivery Performance (Makli Zone)</h3><button type="button" data-adm-jump="reports" data-jump-meta="rep:delivery" class="text-[11px] font-black text-[#F26B21]">Delivery Report →</button></div>' +
             '<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr><th class="p-2.5">Rider &amp; Duty</th><th class="p-2.5">Assigned</th><th class="p-2.5">Delivered</th><th class="p-2.5">COD Collected</th></tr></thead><tbody class="divide-y">' + riderSummaryRows + "</tbody></table></div>" +
           "</div>";
 
         widgetHtmlMap.recent_orders =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#1746A2]">🧾 Recent Orders</h3><button type="button" data-adm-jump="orders" class="text-[11px] font-black text-[#FF8A24]">All Orders →</button></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">🧾 Recent Orders</h3><button type="button" data-adm-jump="orders" class="text-[11px] font-black text-[#F26B21]">All Orders →</button></div>' +
             (r.recentOrders.length === 0
               ? '<div class="rounded-xl bg-slate-50 border border-slate-200 p-5 text-center text-xs text-slate-500 font-bold">No customer orders placed yet.</div>'
               : '<div class="space-y-1.5">' +
@@ -7533,12 +7749,12 @@
                     return (
                       '<div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-xs">' +
                         '<button type="button" data-drilldown-type="order" data-drilldown-id="' + esc(o.id) + '" class="min-w-0 text-start flex-1">' +
-                          '<div class="font-black text-[#0B1F47]">' + esc(o.id) + ' <span class="text-slate-600 font-bold">• ' + esc(o.customerName) + '</span></div>' +
+                          '<div class="font-black text-[#0E3A7A]">' + esc(o.id) + ' <span class="text-slate-600 font-bold">• ' + esc(o.customerName) + '</span></div>' +
                           '<div class="text-[10px] text-slate-500">' + esc(o.createdAt) + "</div>" +
                         "</button>" +
                         '<div class="text-right shrink-0 flex items-center gap-2">' +
                           '<div><div class="font-black text-slate-900">' + formatRs(o.total) + '</div><span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ' + getStatusBadgeClass(st) + '">' + esc(st) + "</span></div>" +
-                          '<button type="button" data-adm-jump="orders" data-jump-meta="order:' + esc(o.id) + '" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-black text-[#0B1F47]">Open</button>' +
+                          '<button type="button" data-adm-jump="orders" data-jump-meta="order:' + esc(o.id) + '" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-black text-[#0E3A7A]">Open</button>' +
                         "</div>" +
                       "</div>"
                     );
@@ -7548,7 +7764,7 @@
 
         widgetHtmlMap.critical_alerts =
           '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs h-full">' +
-            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0B1F47]">🚨 Operational Alerts (' + notifs.items.length + ')</h3><span class="text-[10px] font-bold text-slate-500">Live Store Check</span></div>' +
+            '<div class="flex items-center justify-between gap-2"><h3 class="text-sm font-black text-[#0E3A7A]">🚨 Operational Alerts (' + notifs.items.length + ')</h3><span class="text-[10px] font-bold text-slate-500">Live Store Check</span></div>' +
             (notifs.items.length === 0
               ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-5 text-center text-xs text-emerald-800 font-bold">All Makli operations nominal — no critical alerts.</div>'
               : '<div class="space-y-1.5">' +
@@ -7589,15 +7805,15 @@
 
         var pinnedCanvasHtml = pinnedIds.length > 0
           ? '<div class="mt-4 space-y-3">' +
-              '<div class="text-xs font-black text-[#0B1F47]">📌 Pinned Smart Report Canvas (' + pinnedIds.length + ')</div>' +
+              '<div class="text-xs font-black text-[#0E3A7A]">📌 Pinned Smart Report Canvas (' + pinnedIds.length + ')</div>' +
               '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
                 pinnedIds.map(function (repId) {
                   var mod = generateFinancialReportModel(r, repId, "ALL", "ALL");
                   return (
                     '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-2xs">' +
                       '<div class="flex items-center justify-between gap-2">' +
-                        '<h4 class="text-xs font-black text-[#0B1F47]">' + esc(mod.title) + " (" + mod.rows.length + ")</h4>" +
-                        '<button type="button" data-adm-jump="reports" class="text-[11px] font-black text-[#D97706]">Open Full Report →</button>' +
+                        '<h4 class="text-xs font-black text-[#0E3A7A]">' + esc(mod.title) + " (" + mod.rows.length + ")</h4>" +
+                        '<button type="button" data-adm-jump="reports" class="text-[11px] font-black text-[#F26B21]">Open Full Report →</button>' +
                       "</div>" +
                       '<div class="overflow-x-auto max-h-56 overflow-y-auto"><table class="w-full text-[11px] text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr>' +
                         mod.columns.map(function (c) { return '<th class="p-2 whitespace-nowrap">' + esc(c) + "</th>"; }).join("") +
@@ -7608,7 +7824,7 @@
                             var dType = (cIdx === 0 && /^(ILM|PUR|EXP|STL|JRN)-/.test(sCell))
                               ? (sCell.indexOf("ILM-") === 0 ? "order" : (sCell.indexOf("PUR-") === 0 ? "purchase" : (sCell.indexOf("EXP-") === 0 ? "expense" : (sCell.indexOf("STL-") === 0 ? "settlement" : "journal"))))
                               : "";
-                            return '<td class="p-2">' + (dType ? '<button type="button" data-drilldown-type="' + dType + '" data-drilldown-id="' + esc(sCell) + '" class="font-black text-[#0B1F47] underline">' + esc(sCell) + "</button>" : esc(typeof cell === "number" && Math.abs(cell) >= 100 ? formatRs(cell) : cell)) + "</td>";
+                            return '<td class="p-2">' + (dType ? '<button type="button" data-drilldown-type="' + dType + '" data-drilldown-id="' + esc(sCell) + '" class="font-black text-[#0E3A7A] underline">' + esc(sCell) + "</button>" : esc(typeof cell === "number" && Math.abs(cell) >= 100 ? formatRs(cell) : cell)) + "</td>";
                           }).join("") + "</tr>";
                         }).join("") || '<tr><td colspan="' + Math.max(1, mod.columns.length) + '" class="p-3 text-center text-slate-400">No rows in period.</td></tr>') +
                       "</tbody></table></div>" +
@@ -7621,18 +7837,21 @@
 
         return (
           renderAdminModuleHeader(
-            isOps ? "Executive &amp; Live Operations Overview" : (isAna ? "Business Analytics Overview" : "Executive Command Overview"),
-            "Real-time Makli metrics computed exclusively from verified store transactions.",
-            '<button id="toggleAdminCustomizeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-[#0B1F47] text-xs font-black border border-slate-200">' +
-              (ui.adminCustomizeOpen ? "Close Customization" : "⚙️ Customize &amp; Pin Reports") +
-            "</button>"
+            isOps ? "Executive &amp; Live Operations Overview" : (isAna ? "Business Analytics Overview" : "Executive Dashboard Overview"),
+            "Concise Makli business health computed exclusively from verified store transactions.",
+            '<div class="flex flex-wrap gap-2">' +
+              '<button type="button" data-adm-jump="reports" class="px-3.5 py-2 rounded-xl bg-[#1D63D8] text-white text-xs font-black">📑 Reports Hub</button>' +
+              '<button id="toggleAdminCustomizeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#EEF5FC] text-[#0E3A7A] text-xs font-black border border-blue-200">' +
+                (ui.adminCustomizeOpen ? "Close Customization" : "⚙️ Customize &amp; Pin Reports") +
+              "</button>" +
+            "</div>"
           ) +
           customizeDrawer +
           renderAdminPresetFilterBar(false) +
           compBanner +
-          renderSmartInsightsCardHtml(smartInsights) +
           widgetsGrid +
-          pinnedCanvasHtml
+          pinnedCanvasHtml +
+          '<div class="mt-4">' + renderSmartInsightsCardHtml(smartInsights) + "</div>"
         );
       }
 
@@ -8236,7 +8455,7 @@
           { id: "suppliers", label: "7. Supplier Ledger", badge: r.totalSupplierPayables > 0 ? formatRs(r.totalSupplierPayables) : "" },
           { id: "pnl", label: "8. P&L & Equity", badge: "" },
           { id: "receivables", label: "9. Recv & Payables", badge: "" },
-          { id: "reports", label: "10. 15 Reports & Closing", badge: "" },
+          { id: "closing", label: "10. Daily Closing", badge: "" },
           { id: "audit", label: "11. Journal & Audit", badge: String((store.journalTransactions || []).length) }
         ];
 
@@ -8832,79 +9051,45 @@
             "</div>";
         }
 
-        /* ---- 10. FINANCIAL REPORTS HUB (15 REPORTS) & DAILY CLOSING ---- */
-        else if (sec === "reports") {
+        /* ---- 10. DAILY CLOSING & CASH LOCK ---- */
+        else if (sec === "closing" || sec === "reports") {
           var closeDate = ui.adminClosingDate || todayISO();
           var dc = computeDailyClosing(closeDate);
-          var repModel = generateFinancialReportModel(r, ui.adminFinReportType, ui.adminFinAccountFilter, ui.adminFinRiderFilter);
-          var acctOpts = ['<option value="ALL">All Accounts</option>'].concat(Object.keys(CHART_OF_ACCOUNTS).map(function (c) {
-            return '<option value="' + c + '"' + (ui.adminFinAccountFilter === c ? " selected" : "") + ">" + esc(CHART_OF_ACCOUNTS[c].name) + "</option>";
-          })).join("");
-          var riderOptsF = ['<option value="ALL">All Riders</option>'].concat(store.riders.map(function (rd) {
-            return '<option value="' + esc(rd.username) + '"' + (ui.adminFinRiderFilter === rd.username ? " selected" : "") + ">" + esc(rd.fullName + " (" + rd.username + ")") + "</option>";
-          })).join("");
 
           bodyHtml =
             '<div class="space-y-4">' +
               '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">' +
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<div><h3 class="text-sm font-black text-[#1746A2]">Daily Financial Closing &amp; Cash Lock</h3><p class="text-[11px] text-slate-500">11-point daily closing summary. Unresolved COD discrepancies are flagged and never auto-cleared.</p></div>' +
+                  '<div><h3 class="text-sm font-black text-[#1D63D8]">Daily Financial Closing &amp; Cash Lock</h3><p class="text-[11px] text-slate-500">11-point daily closing summary. Unresolved COD discrepancies are flagged and never auto-cleared.</p></div>' +
                   '<div class="flex items-center gap-2"><label class="font-bold">Closing Date:</label><input id="closingDateInp" type="date" value="' + esc(closeDate) + '" class="rounded-xl px-2.5 py-1.5 text-xs" /></div>' +
                 "</div>" +
                 '<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">' +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">1. Opening Cash</span><div class="font-black">' + formatRs(dc.openingCash) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">2. Delivered Sales (' + dc.deliveredOrdersCount + ')</span><div class="font-black text-[#1746A2]">' + formatRs(dc.deliveredSales) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">3. Rider COD Collected</span><div class="font-black">' + formatRs(dc.cashCollectedByRiders) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">4. Verified Cash In</span><div class="font-black text-emerald-700">' + formatRs(dc.verifiedCashHandovers) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">5. Verified Digital In</span><div class="font-black text-emerald-700">' + formatRs(dc.verifiedDigitalTransfers) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">6. Pending Digital (' + dc.pendingDigitalCount + ')</span><div class="font-black text-amber-700">' + formatRs(dc.pendingDigitalTransfers) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">7. Expenses (Cash: ' + formatRs(dc.cashExpensesTotal) + ')</span><div class="font-black text-rose-700">' + formatRs(dc.expensesTotal) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">8. Purchases (Cash: ' + formatRs(dc.cashPurchasesPaid) + ')</span><div class="font-black">' + formatRs(dc.purchasesTotal) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">9. Expected Closing Cash</span><div class="font-black text-[#1746A2]">' + formatRs(dc.expectedClosingCash) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5"><span class="text-slate-500">10. Pending Cash Handovers</span><div class="font-black text-amber-700">' + formatRs(dc.pendingCashHandovers) + "</div></div>" +
-                  '<div class="rounded-xl bg-[#F3F6FA] p-2.5 col-span-2"><span class="text-slate-500">11. Unresolved COD Discrepancies</span><div class="font-black ' + (dc.unresolvedDiscrepancyCount > 0 ? "text-rose-700" : "text-emerald-700") + '">' + dc.unresolvedDiscrepancyCount + (dc.unresolvedDiscrepancyCount > 0 ? " Flagged (Preserved in Audit)" : " (All Clear)") + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">1. Opening Cash</span><div class="font-black">' + formatRs(dc.openingCash) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">2. Delivered Sales (' + dc.deliveredOrdersCount + ')</span><div class="font-black text-[#1D63D8]">' + formatRs(dc.deliveredSales) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">3. Rider COD Collected</span><div class="font-black">' + formatRs(dc.cashCollectedByRiders) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">4. Verified Cash In</span><div class="font-black text-emerald-700">' + formatRs(dc.verifiedCashHandovers) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">5. Verified Digital In</span><div class="font-black text-emerald-700">' + formatRs(dc.verifiedDigitalTransfers) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">6. Pending Digital (' + dc.pendingDigitalCount + ')</span><div class="font-black text-[#F26B21]">' + formatRs(dc.pendingDigitalTransfers) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">7. Expenses (Cash: ' + formatRs(dc.cashExpensesTotal) + ')</span><div class="font-black text-rose-700">' + formatRs(dc.expensesTotal) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">8. Purchases (Cash: ' + formatRs(dc.cashPurchasesPaid) + ')</span><div class="font-black">' + formatRs(dc.purchasesTotal) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">9. Expected Closing Cash</span><div class="font-black text-[#1D63D8]">' + formatRs(dc.expectedClosingCash) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5"><span class="text-slate-500">10. Pending Cash Handovers</span><div class="font-black text-[#F26B21]">' + formatRs(dc.pendingCashHandovers) + "</div></div>" +
+                  '<div class="rounded-xl bg-[#F4F8FE] p-2.5 col-span-2"><span class="text-slate-500">11. Unresolved COD Discrepancies</span><div class="font-black ' + (dc.unresolvedDiscrepancyCount > 0 ? "text-rose-700" : "text-emerald-700") + '">' + dc.unresolvedDiscrepancyCount + (dc.unresolvedDiscrepancyCount > 0 ? " Flagged (Preserved in Audit)" : " (All Clear)") + "</div></div>" +
                 "</div>" +
                 (dc.lockedRecord
                   ? '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-emerald-900 font-bold">🔒 Daily Closing Locked (' + esc(dc.lockedRecord.id) + ") • Counted Cash: " + formatRs(dc.lockedRecord.actualCountedCash) + " • Variance: " + formatRs(dc.lockedRecord.cashVariance) + " • Closed By: " + esc(dc.lockedRecord.closedByAdmin) + "</div>"
                   : '<form id="dailyClosingForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">' +
                       '<div><label class="block text-[11px] font-bold mb-1">Actual Physical Counted Cash (Rs.) *</label><input id="closingCountedCashInp" type="number" min="0" step="0.01" required value="' + esc(dc.expectedClosingCash) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                       '<div><label class="block text-[11px] font-bold mb-1">Closing Note / Variance Explanation</label><input id="closingNoteInp" type="text" placeholder="End-of-day cash count note" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                      '<div class="flex items-end"><button type="submit" class="w-full py-2 rounded-xl bg-[#1746A2] text-white font-black">🔒 Lock Daily Closing (' + esc(closeDate) + ")</button></div>" +
+                      '<div class="flex items-end"><button type="submit" class="w-full py-2 rounded-xl bg-[#1D63D8] text-white font-black">🔒 Lock Daily Closing (' + esc(closeDate) + ")</button></div>" +
                     "</form>") +
               "</div>" +
-              '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2 no-print">' +
-                  '<h3 class="text-sm font-black text-[#1746A2]">Enterprise Financial Reports Hub (15 Reports)</h3>' +
-                  '<div class="flex flex-wrap gap-2">' +
-                    '<button id="exportFinReportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">⬇️ Export Selected CSV</button>' +
-                    '<button id="exportExcelCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-[#FF8A24] text-white text-xs font-black">⬇️ Full Summary CSV</button>' +
-                    '<button id="printReportBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-black">🖨️ Print / PDF</button>' +
-                  "</div>" +
+              '<div class="bg-[#EEF5FC] rounded-2xl border border-blue-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">' +
+                '<div><div class="font-black text-[#0E3A7A]">Looking for Financial Statements, P&amp;L, Cash Flow, or Ledger Reports?</div><div class="text-slate-600 mt-0.5">All business, financial, and settlement reports are organized cleanly in the unified Reports Hub.</div></div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  '<button type="button" data-adm-jump="reports" data-jump-meta="rep:finance" class="px-3.5 py-2 rounded-xl bg-[#1D63D8] text-white font-black">🏦 Financial Reports →</button>' +
+                  '<button type="button" data-adm-jump="reports" class="px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-[#0E3A7A] font-black">📑 Open Reports Hub</button>' +
                 "</div>" +
-                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs no-print">' +
-                  '<select id="finReportTypeSel" class="rounded-xl px-3 py-2 text-xs font-bold bg-white">' +
-                    FINANCIAL_REPORT_CATALOG.map(function (rc) { return '<option value="' + esc(rc.id) + '"' + (ui.adminFinReportType === rc.id ? " selected" : "") + ">" + esc(rc.label) + "</option>"; }).join("") +
-                  "</select>" +
-                  '<select id="finReportAcctSel" class="rounded-xl px-3 py-2 text-xs font-bold bg-white">' + acctOpts + "</select>" +
-                  '<select id="finReportRiderSel" class="rounded-xl px-3 py-2 text-xs font-bold bg-white">' + riderOptsF + "</select>" +
-                "</div>" +
-                (repModel.summaryNotes.length > 0 ? '<div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-xs font-bold text-amber-900">' + esc(repModel.summaryNotes.join(" ")) + "</div>" : "") +
-                '<div class="text-xs font-black text-slate-900">' + esc(repModel.title) + " (" + repModel.rows.length + " rows)</div>" +
-                '<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr>' +
-                  repModel.columns.map(function (col) { return '<th class="p-2.5 whitespace-nowrap">' + esc(col) + "</th>"; }).join("") +
-                '</tr></thead><tbody class="divide-y">' +
-                  (repModel.rows.length === 0
-                    ? '<tr><td colspan="' + Math.max(1, repModel.columns.length) + '" class="p-4 text-center text-slate-400">No financial records match the selected period/filters.</td></tr>'
-                    : repModel.rows.map(function (rw) {
-                        return "<tr>" + rw.map(function (cell, cIdx) {
-                          var sCell = String(cell == null ? "" : cell);
-                          var dType = (cIdx === 0 && /^(ILM|PUR|EXP|STL|JRN)-/.test(sCell))
-                            ? (sCell.indexOf("ILM-") === 0 ? "order" : (sCell.indexOf("PUR-") === 0 ? "purchase" : (sCell.indexOf("EXP-") === 0 ? "expense" : (sCell.indexOf("STL-") === 0 ? "settlement" : "journal"))))
-                            : "";
-                          return '<td class="p-2.5">' + (dType ? '<button type="button" data-drilldown-type="' + dType + '" data-drilldown-id="' + esc(sCell) + '" class="font-black text-[#0B1F47] underline">' + esc(sCell) + "</button>" : esc(typeof cell === "number" && Math.abs(cell) >= 100 ? formatRs(cell) : cell)) + "</td>";
-                        }).join("") + "</tr>";
-                      }).join("")) +
-                "</tbody></table></div>" +
               "</div>" +
             "</div>";
         }
@@ -8950,8 +9135,8 @@
         return (
           renderAdminModuleHeader(
             "Financial Control Center",
-            "Double-entry Chart of Accounts, COD verification, Rider Settlements, Purchases, 9-Category Expenses, Customer/Supplier Ledgers, Daily Closing &amp; 15 Reports.",
-            '<button type="button" data-adm-fin-sec="reports" class="px-3.5 py-2 rounded-xl bg-slate-100 text-[#1746A2] text-xs font-black border border-slate-200">15 Financial Reports →</button>'
+            "Double-entry Chart of Accounts, COD verification, Rider Settlements, Purchases, 9-Category Expenses, Customer/Supplier Ledgers &amp; Daily Closing.",
+            '<button type="button" data-adm-jump="reports" class="px-3.5 py-2 rounded-xl bg-[#EEF5FC] text-[#1D63D8] text-xs font-black border border-blue-200">📑 Open Reports Hub →</button>'
           ) +
           renderAdminPresetFilterBar(false) +
           subNav +
@@ -8960,116 +9145,895 @@
         );
       }
 
+      var REPORT_CATEGORY_DEFINITIONS = [
+        {
+          id: "sales",
+          icon: "📈",
+          title: "Sales Reports",
+          subtitle: "Daily, weekly, monthly, date-wise & complete delivered sales history.",
+          includes: ["Daily Sales", "Weekly Sales", "Monthly Sales", "Date-wise Sales", "Sales History"],
+          defaultSubTab: "daily"
+        },
+        {
+          id: "purchases",
+          icon: "🧾",
+          title: "Purchase Reports",
+          subtitle: "Stock purchase invoices, supplier totals, and date-wise purchase records.",
+          includes: ["Purchase History", "Supplier Purchases", "Purchase Totals", "Date-wise Purchases"],
+          defaultSubTab: "history"
+        },
+        {
+          id: "expenses",
+          icon: "💸",
+          title: "Expense Reports",
+          subtitle: "9 operating expense categories, date-wise spend & full voucher history.",
+          includes: ["Expense Categories", "Date-wise Expenses", "Expense History"],
+          defaultSubTab: "categories"
+        },
+        {
+          id: "pnl",
+          icon: "📊",
+          title: "Profit & Loss Reports",
+          subtitle: "Revenue, COGS, operating expenses, gross & net profit breakdown.",
+          includes: ["P&L Statement", "Date-wise P&L", "Cost & Margin Analysis"],
+          defaultSubTab: "statement"
+        },
+        {
+          id: "orders",
+          icon: "📦",
+          title: "Order Reports",
+          subtitle: "Pending, confirmed, delivered, cancelled & date-wise customer orders.",
+          includes: ["All Orders", "Pending", "Confirmed", "Delivered", "Cancelled", "Date-wise Orders"],
+          defaultSubTab: "all"
+        },
+        {
+          id: "delivery",
+          icon: "🛵",
+          title: "Delivery Reports",
+          subtitle: "Rider performance, delivery history, completed & active pending stops.",
+          includes: ["Delivery Performance", "Rider History", "Completed Deliveries", "Pending Deliveries"],
+          defaultSubTab: "performance"
+        },
+        {
+          id: "inventory",
+          icon: "🏬",
+          title: "Inventory Reports",
+          subtitle: "Current stock, movements, valuation, low stock, out-of-stock & warehouse stock.",
+          includes: ["Current Stock", "Stock Movement", "Stock Valuation", "Low Stock", "Out-of-Stock", "Warehouse Stock"],
+          defaultSubTab: "current"
+        },
+        {
+          id: "finance",
+          icon: "🏦",
+          title: "Financial Reports",
+          subtitle: "Journal ledger, opening balances, cash flow, income/expenses & outstanding balances.",
+          includes: ["Financial Ledger", "Opening Balances", "Cash Flow", "Income & Expenses", "Outstanding Balances"],
+          defaultSubTab: "ledger"
+        },
+        {
+          id: "rider_settlement",
+          icon: "💵",
+          title: "Rider Settlement Reports",
+          subtitle: "COD collections, business payables, settled amounts, pending & verification history.",
+          includes: ["Rider Balances", "Settlement History", "Pending Settlements", "Settled Amounts", "COD Discrepancies"],
+          defaultSubTab: "balances"
+        }
+      ];
+
+      function isoWeekKeyFromDate(isoStr) {
+        if (!isoStr || isoStr.length < 10) return "Unknown";
+        var parts = isoStr.slice(0, 10).split("-");
+        if (parts.length !== 3) return isoStr;
+        var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+        if (isNaN(dt.getTime())) return isoStr;
+        var dayNum = dt.getUTCDay() || 7;
+        dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+        var yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+        var weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+        return dt.getUTCFullYear() + "-W" + String(weekNo).padStart(2, "0");
+      }
+
+      function buildActiveCategoryReportModel(r, catId, requestedSubTab, searchQuery) {
+        var def = REPORT_CATEGORY_DEFINITIONS.filter(function (c) { return c.id === catId; })[0] || REPORT_CATEGORY_DEFINITIONS[0];
+        var q = String(searchQuery || "").trim().toLowerCase();
+        var activeSub = requestedSubTab || def.defaultSubTab;
+        var tabs = [];
+        var summaryCards = [];
+        var columns = [];
+        var rows = [];
+        var footerRow = null;
+        var emptyMsg = "No records match the selected period or search filter.";
+        var moneyCols = {};
+
+        function filterRowsBySearch(rawRows) {
+          if (!q) return rawRows;
+          return rawRows.filter(function (rw) {
+            return rw.join(" ").toLowerCase().indexOf(q) !== -1;
+          });
+        }
+
+        if (def.id === "sales") {
+          tabs = [
+            { id: "daily", label: "Daily Sales" },
+            { id: "weekly", label: "Weekly Sales" },
+            { id: "monthly", label: "Monthly Sales" },
+            { id: "datewise", label: "Date-wise Sales" },
+            { id: "history", label: "Sales History" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "daily";
+          summaryCards = [
+            { label: "Total Sales (Delivered)", value: formatRs(r.completedSales), tone: "blue" },
+            { label: "Net Sales (After Refunds)", value: formatRs(r.netSales), tone: "neutral" },
+            { label: "Cost of Goods (COGS)", value: formatRs(r.cogs), tone: "orange" },
+            { label: "Gross Profit", value: formatRs(r.grossProfit), tone: r.grossProfit >= 0 ? "green" : "danger" }
+          ];
+          var delOrders = r.orders.filter(function (o) { return normalizeDisplayOrderStatus(o.status) === "Delivered"; });
+
+          if (activeSub === "daily" || activeSub === "datewise") {
+            columns = ["Date", "Delivered Orders", "Gross Sales (PKR)", "COD Collected (PKR)", "COGS (PKR)", "Gross Profit (PKR)"];
+            moneyCols = { 2: true, 3: true, 4: true, 5: true };
+            var byDay = {};
+            delOrders.forEach(function (o) {
+              var d = o.date || todayISO();
+              if (!byDay[d]) byDay[d] = { k: d, cnt: 0, exp: 0, col: 0, cogs: 0 };
+              var exp = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              var col = roundMoney(o.actualCollectedAmount != null ? o.actualCollectedAmount : exp);
+              byDay[d].cnt++;
+              byDay[d].exp = roundMoney(byDay[d].exp + exp);
+              byDay[d].col = roundMoney(byDay[d].col + col);
+              byDay[d].cogs = roundMoney(byDay[d].cogs + computeOrderCogsDetails(o).cogs);
+            });
+            rows = Object.keys(byDay).sort().reverse().map(function (k) {
+              var b = byDay[k];
+              return [b.k, b.cnt, b.exp, b.col, b.cogs, roundMoney(b.exp - b.cogs)];
+            });
+          } else if (activeSub === "weekly") {
+            columns = ["Week", "Period Range", "Delivered Orders", "Gross Sales (PKR)", "COD Collected (PKR)", "COGS (PKR)", "Gross Profit (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true, 6: true };
+            var byWk = {};
+            delOrders.forEach(function (o) {
+              var d = o.date || todayISO();
+              var wk = isoWeekKeyFromDate(d);
+              if (!byWk[wk]) byWk[wk] = { k: wk, minD: d, maxD: d, cnt: 0, exp: 0, col: 0, cogs: 0 };
+              if (d < byWk[wk].minD) byWk[wk].minD = d;
+              if (d > byWk[wk].maxD) byWk[wk].maxD = d;
+              var exp = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              var col = roundMoney(o.actualCollectedAmount != null ? o.actualCollectedAmount : exp);
+              byWk[wk].cnt++;
+              byWk[wk].exp = roundMoney(byWk[wk].exp + exp);
+              byWk[wk].col = roundMoney(byWk[wk].col + col);
+              byWk[wk].cogs = roundMoney(byWk[wk].cogs + computeOrderCogsDetails(o).cogs);
+            });
+            rows = Object.keys(byWk).sort().reverse().map(function (k) {
+              var b = byWk[k];
+              return [b.k, b.minD + " to " + b.maxD, b.cnt, b.exp, b.col, b.cogs, roundMoney(b.exp - b.cogs)];
+            });
+          } else if (activeSub === "monthly") {
+            columns = ["Month", "Delivered Orders", "Gross Sales (PKR)", "COD Collected (PKR)", "COGS (PKR)", "Gross Profit (PKR)"];
+            moneyCols = { 2: true, 3: true, 4: true, 5: true };
+            var byMo = {};
+            delOrders.forEach(function (o) {
+              var m = (o.date || todayISO()).slice(0, 7);
+              if (!byMo[m]) byMo[m] = { k: m, cnt: 0, exp: 0, col: 0, cogs: 0 };
+              var exp = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              var col = roundMoney(o.actualCollectedAmount != null ? o.actualCollectedAmount : exp);
+              byMo[m].cnt++;
+              byMo[m].exp = roundMoney(byMo[m].exp + exp);
+              byMo[m].col = roundMoney(byMo[m].col + col);
+              byMo[m].cogs = roundMoney(byMo[m].cogs + computeOrderCogsDetails(o).cogs);
+            });
+            rows = Object.keys(byMo).sort().reverse().map(function (k) {
+              var b = byMo[k];
+              return [b.k, b.cnt, b.exp, b.col, b.cogs, roundMoney(b.exp - b.cogs)];
+            });
+          } else {
+            columns = ["Order ID", "Date", "Customer", "Rider", "Expected COD (PKR)", "Collected (PKR)", "COGS (PKR)", "Gross Profit (PKR)"];
+            moneyCols = { 4: true, 5: true, 6: true, 7: true };
+            rows = delOrders.map(function (o) {
+              var exp = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              var col = roundMoney(o.actualCollectedAmount != null ? o.actualCollectedAmount : exp);
+              var cg = computeOrderCogsDetails(o).cogs;
+              return [o.id, o.date, o.customerName, o.collectedByRiderId || o.assignedRider || "—", exp, col, cg, roundMoney(exp - cg)];
+            });
+          }
+          rows = filterRowsBySearch(rows);
+          if (rows.length > 0) {
+            if (activeSub === "weekly") {
+              footerRow = ["TOTAL", rows.length + " week(s)", rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            } else if (activeSub === "history") {
+              footerRow = ["TOTAL (" + rows.length + ")", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[7]) || 0)); }, 0)];
+            } else {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[2]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0)];
+            }
+          }
+        } else if (def.id === "purchases") {
+          tabs = [
+            { id: "history", label: "Purchase History" },
+            { id: "supplier", label: "Supplier Purchases" },
+            { id: "totals", label: "Purchase Totals" },
+            { id: "datewise", label: "Date-wise Purchases" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "history";
+          var totalPaidPur = r.purchases.reduce(function (s, p) { return roundMoney(s + roundMoney(p.paidAmount || 0)); }, 0);
+          var totalUnitsPur = r.purchases.reduce(function (s, p) { return s + (Number(p.qty) || 0); }, 0);
+          summaryCards = [
+            { label: "Total Purchases", value: formatRs(r.totalPurchasesPeriod), tone: "blue" },
+            { label: "Invoices & Units", value: r.purchases.length + " (" + totalUnitsPur + " units)", tone: "neutral" },
+            { label: "Paid Now", value: formatRs(totalPaidPur), tone: "green" },
+            { label: "Supplier Payables Due", value: formatRs(r.totalSupplierPayables), tone: r.totalSupplierPayables > 0 ? "orange" : "green" }
+          ];
+          if (activeSub === "supplier") {
+            columns = ["Supplier ID", "Supplier Name", "Invoices", "Total Purchased (PKR)", "Returns (PKR)", "Total Paid (PKR)", "Payable Due (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true, 6: true };
+            rows = filterRowsBySearch(r.supplierLedgers.map(function (sl) {
+              return [sl.supplier.id, sl.supplier.name, sl.invoiceCount, sl.totalPurchased, sl.totalReturned, sl.totalPaid, sl.remainingPayable];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " suppliers", rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "totals") {
+            columns = ["Product", "Invoices", "Total Qty", "Avg Unit Cost (PKR)", "Total Purchase Cost (PKR)"];
+            moneyCols = { 3: true, 4: true };
+            var byProdP = {};
+            r.purchases.forEach(function (pu) {
+              var k = pu.productId || pu.productName || "Product";
+              if (!byProdP[k]) byProdP[k] = { name: pu.productName || k, cnt: 0, qty: 0, cost: 0 };
+              byProdP[k].cnt++;
+              byProdP[k].qty += Number(pu.qty) || 0;
+              byProdP[k].cost = roundMoney(byProdP[k].cost + roundMoney(pu.totalCost));
+            });
+            rows = filterRowsBySearch(Object.keys(byProdP).map(function (k) {
+              var b = byProdP[k];
+              return [b.name, b.cnt, b.qty, b.qty > 0 ? roundMoney(b.cost / b.qty) : 0, b.cost];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), "—", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "datewise") {
+            columns = ["Date", "Invoices", "Total Qty", "Total Cost (PKR)", "Paid (PKR)", "Credit Payable (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true };
+            var byDateP = {};
+            r.purchases.forEach(function (pu) {
+              var d = pu.date || todayISO();
+              if (!byDateP[d]) byDateP[d] = { d: d, cnt: 0, qty: 0, tot: 0, paid: 0, pay: 0 };
+              byDateP[d].cnt++;
+              byDateP[d].qty += Number(pu.qty) || 0;
+              byDateP[d].tot = roundMoney(byDateP[d].tot + roundMoney(pu.totalCost));
+              byDateP[d].paid = roundMoney(byDateP[d].paid + roundMoney(pu.paidAmount || 0));
+              byDateP[d].pay = roundMoney(byDateP[d].pay + roundMoney(pu.remainingPayable || 0));
+            });
+            rows = filterRowsBySearch(Object.keys(byDateP).sort().reverse().map(function (d) {
+              var b = byDateP[d];
+              return [b.d, b.cnt, b.qty, b.tot, b.paid, b.pay];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["Purchase ID", "Date", "Invoice #", "Supplier", "Product", "Qty", "Unit Cost (PKR)", "Total Cost (PKR)", "Paid (PKR)", "Payable (PKR)"];
+            moneyCols = { 6: true, 7: true, 8: true, 9: true };
+            rows = filterRowsBySearch(r.purchases.map(function (pu) {
+              return [pu.id, pu.date, pu.invoiceNo || ("INV-" + pu.id), pu.supplierName || pu.supplier, pu.productName, Number(pu.qty) || 0, roundMoney(pu.unitCost), roundMoney(pu.totalCost), roundMoney(pu.paidAmount || 0), roundMoney(pu.remainingPayable || 0)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + ")", "", "", "", "", rows.reduce(function (s, x) { return s + (Number(x[5]) || 0); }, 0), "—", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[7]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[8]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[9]) || 0)); }, 0)];
+            }
+          }
+        } else if (def.id === "expenses") {
+          tabs = [
+            { id: "categories", label: "Expense Categories" },
+            { id: "datewise", label: "Date-wise Expenses" },
+            { id: "history", label: "Expense History" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "categories";
+          summaryCards = [
+            { label: "Total Approved Expenses", value: formatRs(r.totalExpenses), tone: "danger" },
+            { label: "Rider Fuel & Delivery", value: formatRs(r.deliveryExpenses), tone: "orange" },
+            { label: "Other Operating Expenses", value: formatRs(r.otherExpenses), tone: "blue" },
+            { label: "Pending Approvals", value: String(r.pendingExpensesCount), tone: r.pendingExpensesCount > 0 ? "orange" : "green" }
+          ];
+          if (activeSub === "categories") {
+            columns = ["Expense Category", "Approved Entries", "Pending Entries", "Approved Amount (PKR)", "% Share"];
+            moneyCols = { 3: true };
+            rows = filterRowsBySearch(EXPENSE_CATEGORIES.map(function (ec) {
+              var appCnt = r.expenses.filter(function (ex) { return normalizeExpenseCategoryName(ex.category) === ec.label && ex.approvalStatus !== "Pending" && ex.approvalStatus !== "Rejected"; }).length;
+              var pendCnt = r.expenses.filter(function (ex) { return normalizeExpenseCategoryName(ex.category) === ec.label && ex.approvalStatus === "Pending"; }).length;
+              var amt = roundMoney(r.expenseByCategory[ec.label] || 0);
+              var pct = r.totalExpenses > 0 ? Math.round((amt / r.totalExpenses) * 100) + "%" : "0%";
+              return [ec.label, appCnt, pendCnt, amt, pct];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), "100%"];
+            }
+          } else if (activeSub === "datewise") {
+            columns = ["Date", "Approved Entries", "Approved Total (PKR)"];
+            moneyCols = { 2: true };
+            var byDateE = {};
+            r.expenses.forEach(function (ex) {
+              if (ex.approvalStatus === "Pending" || ex.approvalStatus === "Rejected") return;
+              var d = ex.date || todayISO();
+              if (!byDateE[d]) byDateE[d] = { d: d, cnt: 0, amt: 0 };
+              byDateE[d].cnt++;
+              byDateE[d].amt = roundMoney(byDateE[d].amt + roundMoney(ex.amount));
+            });
+            rows = filterRowsBySearch(Object.keys(byDateE).sort().reverse().map(function (d) {
+              return [byDateE[d].d, byDateE[d].cnt, byDateE[d].amt];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[2]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["Expense ID", "Date", "Category", "Description", "Paid Via", "Status", "Amount (PKR)"];
+            moneyCols = { 6: true };
+            rows = filterRowsBySearch(r.expenses.map(function (ex) {
+              return [ex.id, ex.date, normalizeExpenseCategoryName(ex.category), ex.description || "—", getAccountName(ex.paymentAccount || "CASH_IN_HAND"), ex.approvalStatus || "Approved", roundMoney(ex.amount)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + ")", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          }
+        } else if (def.id === "pnl") {
+          tabs = [
+            { id: "statement", label: "P&L Statement" },
+            { id: "datewise", label: "Date-wise P&L" },
+            { id: "margin", label: "Cost & Margin" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "statement";
+          summaryCards = [
+            { label: "Net Revenue", value: formatRs(r.netSales), tone: "blue" },
+            { label: "COGS", value: formatRs(r.cogs), tone: "orange" },
+            { label: "Gross Profit", value: formatRs(r.grossProfit), tone: r.grossProfit >= 0 ? "green" : "danger" },
+            { label: "Net Profit / (Loss)", value: formatRs(r.netProfit), tone: r.netProfit >= 0 ? "green" : "danger" }
+          ];
+          if (activeSub === "datewise") {
+            columns = ["Date", "Delivered Orders", "Sales Revenue (PKR)", "COGS (PKR)", "Gross Profit (PKR)", "Operating Expenses (PKR)", "Net Profit (PKR)"];
+            moneyCols = { 2: true, 3: true, 4: true, 5: true, 6: true };
+            var pnlDay = {};
+            r.orders.forEach(function (o) {
+              if (normalizeDisplayOrderStatus(o.status) !== "Delivered") return;
+              var d = o.date || todayISO();
+              if (!pnlDay[d]) pnlDay[d] = { d: d, cnt: 0, rev: 0, cogs: 0, exp: 0 };
+              var amt = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              pnlDay[d].cnt++;
+              pnlDay[d].rev = roundMoney(pnlDay[d].rev + amt);
+              pnlDay[d].cogs = roundMoney(pnlDay[d].cogs + computeOrderCogsDetails(o).cogs);
+            });
+            r.expenses.forEach(function (ex) {
+              if (ex.approvalStatus === "Pending" || ex.approvalStatus === "Rejected") return;
+              var d = ex.date || todayISO();
+              if (!pnlDay[d]) pnlDay[d] = { d: d, cnt: 0, rev: 0, cogs: 0, exp: 0 };
+              pnlDay[d].exp = roundMoney(pnlDay[d].exp + roundMoney(ex.amount));
+            });
+            rows = filterRowsBySearch(Object.keys(pnlDay).sort().reverse().map(function (d) {
+              var b = pnlDay[d];
+              var gp = roundMoney(b.rev - b.cogs);
+              return [b.d, b.cnt, b.rev, b.cogs, gp, b.exp, roundMoney(gp - b.exp)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[2]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "margin") {
+            columns = ["Product", "Qty Sold", "Revenue (PKR)", "COGS (PKR)", "Gross Profit (PKR)", "Margin %"];
+            moneyCols = { 2: true, 3: true, 4: true };
+            rows = filterRowsBySearch((r.topProducts || []).map(function (tp) {
+              var gp = roundMoney(tp.revenue - tp.cogs);
+              var pct = tp.revenue > 0 ? Math.round((gp / tp.revenue) * 100) + "%" : "0%";
+              return [tp.nameEn, tp.qtySold, tp.revenue, tp.cogs, gp, pct];
+            }));
+            if (rows.length > 0) {
+              var totRevM = rows.reduce(function (s, x) { return roundMoney(s + (Number(x[2]) || 0)); }, 0);
+              var totGpM = rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0);
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), totRevM, rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), totGpM, totRevM > 0 ? (Math.round((totGpM / totRevM) * 100) + "%") : "0%"];
+            }
+          } else {
+            columns = ["Line Item", "Classification", "Amount (PKR)"];
+            moneyCols = { 2: true };
+            var stmtRows = [
+              ["Delivered Sales Revenue", "Revenue", r.completedSales],
+              ["Less: Customer Refunds & Adjustments", "Revenue", -r.salesRefunds],
+              ["Net Sales Revenue", "Subtotal", r.netSales],
+              ["Less: Cost of Goods Sold (COGS)", "COGS", -r.cogs],
+              ["Gross Profit", "Subtotal", r.grossProfit]
+            ];
+            EXPENSE_CATEGORIES.forEach(function (ec) {
+              stmtRows.push([ec.label, "Operating Expense", -roundMoney(r.expenseByCategory[ec.label] || 0)]);
+            });
+            stmtRows.push(["Total Operating Expenses", "Subtotal", -r.totalExpenses]);
+            rows = filterRowsBySearch(stmtRows);
+            footerRow = ["NET PROFIT / (LOSS)", r.netSales > 0 ? (Math.round((r.netProfit / r.netSales) * 100) + "% Net Margin") : "0% Margin", r.netProfit];
+          }
+        } else if (def.id === "orders") {
+          tabs = [
+            { id: "all", label: "All Orders" },
+            { id: "pending", label: "Pending" },
+            { id: "confirmed", label: "Confirmed" },
+            { id: "delivered", label: "Delivered" },
+            { id: "cancelled", label: "Cancelled" },
+            { id: "datewise", label: "Date-wise Orders" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "all";
+          summaryCards = [
+            { label: "Total Orders", value: String(r.orders.length), tone: "blue" },
+            { label: "Pending", value: String(r.pendingCount), tone: "orange" },
+            { label: "Delivered", value: String(r.completedCount), tone: "green" },
+            { label: "Cancelled / Failed", value: String(r.cancelledCount + r.failedCount), tone: "danger" }
+          ];
+          if (activeSub === "datewise") {
+            columns = ["Date", "Total Orders", "Pending", "Active (Conf/Prep/Out)", "Delivered", "Cancelled/Failed", "Delivered COD (PKR)"];
+            moneyCols = { 6: true };
+            var ordDay = {};
+            r.orders.forEach(function (o) {
+              var d = o.date || todayISO();
+              if (!ordDay[d]) ordDay[d] = { d: d, tot: 0, pend: 0, act: 0, del: 0, canc: 0, val: 0 };
+              var st = normalizeDisplayOrderStatus(o.status);
+              ordDay[d].tot++;
+              if (st === "Pending") ordDay[d].pend++;
+              else if (st === "Delivered") {
+                ordDay[d].del++;
+                ordDay[d].val = roundMoney(ordDay[d].val + roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total));
+              } else if (st === "Cancelled" || st === "Failed Delivery") ordDay[d].canc++;
+              else ordDay[d].act++;
+            });
+            rows = filterRowsBySearch(Object.keys(ordDay).sort().reverse().map(function (d) {
+              var b = ordDay[d];
+              return [b.d, b.tot, b.pend, b.act, b.del, b.canc, b.val];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return s + (Number(x[1]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[3]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[4]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[5]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["Order ID", "Date", "Customer", "Phone", "Status", "Rider", "COD Amount (PKR)"];
+            moneyCols = { 6: true };
+            var ordSub = r.orders.filter(function (o) {
+              var st = normalizeDisplayOrderStatus(o.status);
+              if (activeSub === "pending") return st === "Pending";
+              if (activeSub === "confirmed") return st === "Confirmed" || st === "Preparing" || st === "Out for Delivery";
+              if (activeSub === "delivered") return st === "Delivered";
+              if (activeSub === "cancelled") return st === "Cancelled" || st === "Failed Delivery";
+              return true;
+            });
+            if (ui.reportSort === "total_desc") ordSub.sort(function (a, b) { return (b.total || 0) - (a.total || 0); });
+            else if (ui.reportSort === "total_asc") ordSub.sort(function (a, b) { return (a.total || 0) - (b.total || 0); });
+            rows = filterRowsBySearch(ordSub.map(function (o) {
+              var amt = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              return [o.id, o.date, o.customerName, o.customerPhone || "—", normalizeDisplayOrderStatus(o.status), o.assignedRider || "Unassigned", amt];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + " orders)", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          }
+        } else if (def.id === "delivery") {
+          tabs = [
+            { id: "performance", label: "Delivery Performance" },
+            { id: "history", label: "Rider History" },
+            { id: "completed", label: "Completed Deliveries" },
+            { id: "pending", label: "Pending Deliveries" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "performance";
+          summaryCards = [
+            { label: "On-Duty Riders", value: r.activeRidersCount + " / " + store.riders.length, tone: "blue" },
+            { label: "Completed Deliveries", value: String(r.completedCount), tone: "green" },
+            { label: "Pending / Active Stops", value: String(r.activeCount), tone: "orange" },
+            { label: "Delivery Rate", value: r.deliveryRatePct !== null ? (r.deliveryRatePct + "%") : "—", tone: "neutral" }
+          ];
+          if (activeSub === "performance") {
+            columns = ["Rider", "Duty Status", "Assigned", "Delivered", "Failed", "Active Stops", "Completion %", "COD Collected (PKR)"];
+            moneyCols = { 7: true };
+            rows = filterRowsBySearch(r.riderStats.map(function (rs) {
+              var closedR = rs.deliveredCount + rs.failedCount;
+              var rate = closedR > 0 ? Math.round((rs.deliveredCount / closedR) * 100) + "%" : "—";
+              return [rs.rider.fullName + " (" + rs.rider.username + ")", rs.onDuty ? "On Duty" : "Off Duty", rs.assignedCount, rs.deliveredCount, rs.failedCount, rs.activeCount, rate, rs.codSum];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " riders", rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[3]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[4]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[5]) || 0); }, 0), r.deliveryRatePct !== null ? (r.deliveryRatePct + "%") : "—", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[7]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "pending") {
+            columns = ["Order ID", "Date", "Status", "Rider", "Customer", "Makli Address", "Expected COD (PKR)"];
+            moneyCols = { 6: true };
+            var pendDel = r.orders.filter(function (o) {
+              var st = normalizeDisplayOrderStatus(o.status);
+              return st !== "Delivered" && st !== "Cancelled";
+            });
+            rows = filterRowsBySearch(pendDel.map(function (o) {
+              var st = normalizeDisplayOrderStatus(o.status) + (isOrderDelayed(o) ? " (Delayed)" : "");
+              return [o.id, o.date, st, o.assignedRider || "Unassigned", o.customerName, o.address || "Makli", roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + " active)", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["Order ID", "Date", "Rider", "Customer", "Status", "Delivered At", "COD Collected (PKR)"];
+            moneyCols = { 6: true };
+            var delList = r.orders.filter(function (o) {
+              var st = normalizeDisplayOrderStatus(o.status);
+              if (activeSub === "completed") return st === "Delivered";
+              return Boolean(o.assignedRider || o.collectedByRiderId);
+            });
+            rows = filterRowsBySearch(delList.map(function (o) {
+              var st = normalizeDisplayOrderStatus(o.status);
+              var col = st === "Delivered" ? roundMoney(o.actualCollectedAmount != null ? o.actualCollectedAmount : o.total) : 0;
+              return [o.id, o.date, o.collectedByRiderId || o.assignedRider || "—", o.customerName, st, o.deliveredAt || "—", col];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + " deliveries)", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          }
+        } else if (def.id === "inventory") {
+          tabs = [
+            { id: "current", label: "Current Stock" },
+            { id: "movement", label: "Stock Movement" },
+            { id: "valuation", label: "Stock Valuation" },
+            { id: "low", label: "Low Stock" },
+            { id: "oos", label: "Out-of-Stock" },
+            { id: "warehouse", label: "Warehouse Stock" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "current";
+          var totalUnitsAll = store.products.reduce(function (s, p) { return s + (Number(p.stock) || 0); }, 0);
+          summaryCards = [
+            { label: "Total Catalog SKUs", value: store.products.length + " (" + totalUnitsAll + " units)", tone: "blue" },
+            { label: "Stock Cost Valuation", value: formatRs(r.inventoryValue), tone: "green" },
+            { label: "Low Stock (≤5)", value: String(r.lowStockCount), tone: r.lowStockCount > 0 ? "orange" : "green" },
+            { label: "Out-of-Stock", value: String(r.outOfStockCount), tone: r.outOfStockCount > 0 ? "danger" : "green" }
+          ];
+          if (activeSub === "movement") {
+            columns = ["Date", "Product", "Movement Type", "Reference", "Qty Change"];
+            var movs = (store.stockMovements || []).filter(function (m) { return !m.date || matchesDateFilter(m.date); });
+            rows = filterRowsBySearch(movs.map(function (m) {
+              return [m.date || "—", m.productName || "Product", m.type || "Movement", m.ref || "—", m.change || "0"];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " movements", "", "", ""];
+            }
+          } else if (activeSub === "valuation") {
+            columns = ["SKU / ID", "Product", "Stock Qty", "Unit Cost (PKR)", "Selling Price (PKR)", "Cost Valuation (PKR)", "Retail Value (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true, 6: true };
+            rows = filterRowsBySearch(store.products.map(function (p) {
+              var stQ = Number(p.stock) || 0;
+              var uc = roundMoney(p.unitCost || 0);
+              var sp = roundMoney(p.price || 0);
+              return [p.sku || p.id, p.nameEn, stQ, uc, sp, roundMoney(stQ * uc), roundMoney(stQ * sp)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " SKUs", rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), "—", "—", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "warehouse") {
+            columns = ["Warehouse / Hub", "Location Zone", "Tracked SKUs", "Total Units", "Low / OOS SKUs", "Cost Valuation (PKR)"];
+            moneyCols = { 5: true };
+            var whRows = [
+              ["Makli Central Fulfillment Hub", "Makli, Thatta", store.products.length, totalUnitsAll, r.lowStockCount + r.outOfStockCount, r.inventoryValue]
+            ];
+            (store.warehouses || []).forEach(function (w) {
+              whRows.push([w.name || w.id || "Warehouse", w.zone || w.location || "—", Number(w.skuCount) || 0, Number(w.units) || 0, Number(w.alertCount) || 0, roundMoney(w.valuation || 0)]);
+            });
+            rows = filterRowsBySearch(whRows);
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " hub(s)", rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[3]) || 0); }, 0), rows.reduce(function (s, x) { return s + (Number(x[4]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["SKU / ID", "Product", "Category", "Stock Qty", "Unit Cost (PKR)", "Price (PKR)", "Stock Status"];
+            moneyCols = { 4: true, 5: true };
+            var prodFiltered = store.products.filter(function (p) {
+              var st = Number(p.stock) || 0;
+              if (activeSub === "low") return st > 0 && st <= 5;
+              if (activeSub === "oos") return st <= 0;
+              return true;
+            });
+            rows = filterRowsBySearch(prodFiltered.map(function (p) {
+              var st = Number(p.stock) || 0;
+              return [p.sku || p.id, p.nameEn, p.category, st, roundMoney(p.unitCost || 0), roundMoney(p.price || 0), getAvailabilityBadge(st).label];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " SKUs", "", rows.reduce(function (s, x) { return s + (Number(x[3]) || 0); }, 0), "—", "—", ""];
+            }
+          }
+        } else if (def.id === "finance") {
+          tabs = [
+            { id: "ledger", label: "Financial Ledger" },
+            { id: "opening", label: "Opening Balances" },
+            { id: "cashflow", label: "Cash Flow" },
+            { id: "inc_exp", label: "Income & Expenses" },
+            { id: "outstanding", label: "Outstanding Balances" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "ledger";
+          var snap = r.accountSnap || getAccountBalances(null);
+          summaryCards = [
+            { label: "Cash & Bank Total", value: formatRs(snap.cashAndBankTotal), tone: "green" },
+            { label: "Customer Receivables", value: formatRs(r.totalCustomerReceivables), tone: "blue" },
+            { label: "Supplier Payables", value: formatRs(r.totalSupplierPayables), tone: r.totalSupplierPayables > 0 ? "danger" : "green" },
+            { label: "Total Assets", value: formatRs(snap.assetsTotal), tone: "neutral" }
+          ];
+          if (activeSub === "opening") {
+            columns = ["Account Code", "Account Name", "Classification", "Debits (PKR)", "Credits (PKR)", "Current Balance (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true };
+            rows = filterRowsBySearch(Object.keys(CHART_OF_ACCOUNTS).map(function (c) {
+              var meta = CHART_OF_ACCOUNTS[c];
+              return [c, meta.name, meta.group, roundMoney(snap.debits[c] || 0), roundMoney(snap.credits[c] || 0), roundMoney(snap.byAccount[c] || 0)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["EQUATION", "Assets: " + formatRs(snap.assetsTotal), "L+E: " + formatRs(snap.liabilitiesPlusEquity), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), roundMoney(snap.assetsTotal - snap.liabilitiesPlusEquity)];
+            }
+          } else if (activeSub === "cashflow") {
+            columns = ["Liquid Account", "Account Code", "Inflows / Debits (PKR)", "Outflows / Credits (PKR)", "Net Cash Balance (PKR)"];
+            moneyCols = { 2: true, 3: true, 4: true };
+            var liquidCodes = ["CASH_IN_HAND", "BANK_ACCOUNT", "EASYPAISA", "JAZZCASH", "RIDER_CASH"];
+            rows = filterRowsBySearch(liquidCodes.map(function (c) {
+              return [getAccountName(c), c, roundMoney(snap.debits[c] || 0), roundMoney(snap.credits[c] || 0), roundMoney(snap.byAccount[c] || 0)];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL LIQUID CASH", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[2]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "inc_exp") {
+            columns = ["Item", "Type", "Amount (PKR)"];
+            moneyCols = { 2: true };
+            var ieRows = [
+              ["Completed Delivered Sales", "Income", r.completedSales],
+              ["Customer COD & Balance Payments", "Cash Inflow", r.cashCollectionsTotal],
+              ["Less: Sales Refunds & Adjustments", "Contra-Income", -r.salesRefunds],
+              ["Cost of Goods Sold (COGS)", "Direct Cost", -r.cogs]
+            ];
+            EXPENSE_CATEGORIES.forEach(function (ec) {
+              ieRows.push([ec.label, "Operating Expense", -roundMoney(r.expenseByCategory[ec.label] || 0)]);
+            });
+            rows = filterRowsBySearch(ieRows);
+            footerRow = ["NET OPERATING RESULT", "Period Net Profit", r.netProfit];
+          } else if (activeSub === "outstanding") {
+            columns = ["Party Type", "Party ID", "Name", "Billed / Expected (PKR)", "Paid / Settled (PKR)", "Outstanding Balance (PKR)"];
+            moneyCols = { 3: true, 4: true, 5: true };
+            var outList = [];
+            (r.customerLedgers || []).forEach(function (cl) {
+              if (cl.balanceDue > 0) outList.push(["Customer Receivable", cl.customerId, cl.customer ? cl.customer.name : cl.customerId, cl.totalBilled, cl.totalPaid, cl.balanceDue]);
+            });
+            (r.supplierLedgers || []).forEach(function (sl) {
+              if (sl.remainingPayable > 0) outList.push(["Supplier Payable", sl.supplier.id, sl.supplier.name, sl.totalPurchased, sl.totalPaid, sl.remainingPayable]);
+            });
+            (r.riderLedgersAll || []).forEach(function (rl) {
+              if (rl.currentOutstanding > 0) outList.push(["Rider Cash Held", rl.username, rl.rider.fullName, rl.actualCollected, rl.totalSettledVerified, rl.currentOutstanding]);
+            });
+            rows = filterRowsBySearch(outList);
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.length + " open accounts", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0)];
+            }
+          } else {
+            columns = ["Journal ID", "Date", "Type", "Debit Account", "Credit Account", "Ref", "Amount (PKR)", "Description"];
+            moneyCols = { 6: true };
+            var jListF = (store.journalTransactions || []).filter(function (tx) { return matchesDateFilter(tx.date); });
+            rows = filterRowsBySearch(jListF.map(function (tx) {
+              return [tx.id, tx.date, tx.type, tx.debitAccount, tx.creditAccount, tx.refId || "—", roundMoney(tx.amount), tx.description || ""];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + " entries)", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0), ""];
+            }
+          }
+        } else {
+          // rider_settlement
+          tabs = [
+            { id: "balances", label: "Rider Balances" },
+            { id: "history", label: "Settlement History" },
+            { id: "pending", label: "Pending Settlements" },
+            { id: "settled", label: "Settled Amounts" },
+            { id: "discrepancies", label: "COD Discrepancies" }
+          ];
+          if (!tabs.some(function (t0) { return t0.id === activeSub; })) activeSub = "balances";
+          var stlAll = (store.riderSettlements || []).filter(function (stl) {
+            var dt = stl.transferDate || (stl.submittedAt || "").slice(0, 10);
+            return matchesDateFilter(dt);
+          });
+          var pendStl = stlAll.filter(function (s) { return s.status !== "Verified" && s.status !== "Rejected"; });
+          var verStl = stlAll.filter(function (s) { return s.status === "Verified"; });
+          summaryCards = [
+            { label: "Actual COD Collected", value: formatRs(r.receivedCodAmount), tone: "blue" },
+            { label: "Payable to Business", value: formatRs(r.totalRiderCashOutstanding), tone: r.totalRiderCashOutstanding > 0 ? "orange" : "green" },
+            { label: "Settled (Verified)", value: formatRs(roundMoney(r.verifiedCashPeriod + r.verifiedDigitalPeriod)), tone: "green" },
+            { label: "Pending Verifications", value: String(pendStl.length), tone: pendStl.length > 0 ? "orange" : "green" }
+          ];
+          if (activeSub === "balances") {
+            columns = ["Rider", "Opening Cash (PKR)", "Delivered Orders", "Actual COD Collected (PKR)", "Cash Verified (PKR)", "Digital Verified (PKR)", "Pending Digital (PKR)", "Payable to Business (PKR)"];
+            moneyCols = { 1: true, 3: true, 4: true, 5: true, 6: true, 7: true };
+            rows = filterRowsBySearch((r.riderLedgersPeriod || []).map(function (rl) {
+              var full = (r.riderLedgersAll || []).filter(function (x) { return x.username === rl.username; })[0] || rl;
+              return [rl.rider.fullName + " (" + rl.username + ")", rl.openingCash, rl.deliveredCount, rl.actualCollected, rl.cashVerified, rl.digitalVerified, full.allDigitalPending, full.currentOutstanding];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[1]) || 0)); }, 0), rows.reduce(function (s, x) { return s + (Number(x[2]) || 0); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[3]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[7]) || 0)); }, 0)];
+            }
+          } else if (activeSub === "discrepancies") {
+            columns = ["Order ID", "Date", "Customer", "Rider", "Expected COD (PKR)", "Collected (PKR)", "Difference (PKR)", "Status", "Note"];
+            moneyCols = { 4: true, 5: true, 6: true };
+            rows = filterRowsBySearch(store.orders.filter(function (o) { return o.discrepancyFlag && matchesDateFilter(o.date); }).map(function (o) {
+              var exp = roundMoney(o.expectedCodAmount != null ? o.expectedCodAmount : o.total);
+              var col = roundMoney(o.actualCollectedAmount || 0);
+              return [o.id, o.date, o.customerName, o.assignedRider || "—", exp, col, roundMoney(col - exp), o.discrepancyStatus || "Pending", o.discrepancyNote || ""];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + ")", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[4]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[5]) || 0)); }, 0), rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0), "", ""];
+            }
+          } else {
+            columns = ["Settlement ID", "Date", "Rider", "Method", "Tx ID", "Status", "Amount (PKR)", "Notes"];
+            moneyCols = { 6: true };
+            var stlList = activeSub === "pending" ? pendStl : (activeSub === "settled" ? verStl : stlAll);
+            rows = filterRowsBySearch(stlList.map(function (stl) {
+              var dt = stl.transferDate || (stl.submittedAt || "").slice(0, 10);
+              return [stl.id, dt, stl.riderName || stl.riderUsername, stl.method, stl.transactionId || "—", stl.status, roundMoney(stl.amount), stl.rejectionReason || stl.notes || ""];
+            }));
+            if (rows.length > 0) {
+              footerRow = ["TOTAL (" + rows.length + ")", "", "", "", "", "", rows.reduce(function (s, x) { return roundMoney(s + (Number(x[6]) || 0)); }, 0), ""];
+            }
+          }
+        }
+
+        return {
+          id: def.id,
+          categoryIcon: def.icon,
+          categoryTitle: def.title,
+          subtitle: def.subtitle,
+          tabs: tabs,
+          activeTab: activeSub,
+          summaryCards: summaryCards,
+          columns: columns,
+          rows: rows,
+          footerRow: footerRow,
+          emptyMsg: emptyMsg,
+          moneyCols: moneyCols
+        };
+      }
+
       function renderAdminReportsModule(r) {
-        var filteredOrders = r.orders.filter(function (o) {
-          if (!ui.reportSearch.trim()) return true;
-          var s = ui.reportSearch.toLowerCase();
-          return [o.id, o.customerId || "", o.customerName, o.customerPhone, o.status].join(" ").toLowerCase().indexOf(s) !== -1;
-        });
+        var catId = ui.adminReportCategory || "";
 
-        filteredOrders.sort(function (a, b) {
-          if (ui.reportSort === "total_desc") return (b.total || 0) - (a.total || 0);
-          if (ui.reportSort === "total_asc") return (a.total || 0) - (b.total || 0);
-          return String(b.createdAt).localeCompare(String(a.createdAt));
-        });
+        if (!catId) {
+          var livePreviewMap = {
+            sales: { badge: formatRs(r.completedSales), sub: r.completedCount + " delivered orders" },
+            purchases: { badge: formatRs(r.totalPurchasesPeriod), sub: r.purchases.length + " purchase invoices" },
+            expenses: { badge: formatRs(r.totalExpenses), sub: r.expenses.length + " expense entries" },
+            pnl: { badge: formatRs(r.netProfit), sub: "Gross: " + formatRs(r.grossProfit) },
+            orders: { badge: r.orders.length + " Orders", sub: "Pending: " + r.pendingCount + " • Delivered: " + r.completedCount },
+            delivery: { badge: (r.deliveryRatePct !== null ? (r.deliveryRatePct + "% Rate") : "Live"), sub: r.activeRidersCount + " / " + store.riders.length + " riders on duty" },
+            inventory: { badge: formatRs(r.inventoryValue), sub: store.products.length + " SKUs • " + (r.lowStockCount + r.outOfStockCount) + " alerts" },
+            finance: { badge: formatRs(r.accountSnap.cashAndBankTotal), sub: (store.journalTransactions || []).length + " journal entries" },
+            rider_settlement: { badge: formatRs(r.totalRiderCashOutstanding) + " Due", sub: (r.pendingCashSettlements.length + r.pendingDigitalSettlements.length) + " pending review" }
+          };
 
-        var repModel = generateFinancialReportModel(r, ui.adminFinReportType, ui.adminFinAccountFilter, ui.adminFinRiderFilter);
+          return (
+            renderAdminModuleHeader(
+              "Reports Hub",
+              "Choose a dedicated report category below for focused summaries, date filters, detailed tables &amp; export.",
+              '<div class="flex flex-wrap gap-2">' +
+                '<button type="button" data-adm-jump="overview" class="px-3 py-2 rounded-xl bg-[#EEF5FC] text-[#0E3A7A] text-xs font-black border border-blue-200">← Dashboard Overview</button>' +
+                '<button type="button" data-adm-jump="finance" data-jump-meta="fin:sec:closing" class="px-3.5 py-2 rounded-xl bg-[#1D63D8] text-white text-xs font-black">Daily Closing &amp; Ledger →</button>' +
+              "</div>"
+            ) +
+            renderAdminPresetFilterBar(true) +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">' +
+              REPORT_CATEGORY_DEFINITIONS.map(function (cat) {
+                var pv = livePreviewMap[cat.id] || { badge: "", sub: "" };
+                return (
+                  '<button type="button" data-rep-cat="' + esc(cat.id) + '" class="text-start bg-white hover:border-blue-300 rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between gap-3 transition">' +
+                    '<div class="space-y-2">' +
+                      '<div class="flex items-start justify-between gap-2">' +
+                        '<div class="flex items-center gap-2.5 min-w-0">' +
+                          '<span class="w-10 h-10 rounded-xl bg-[#EEF5FC] border border-blue-200 flex items-center justify-center text-lg shrink-0">' + cat.icon + '</span>' +
+                          '<div class="min-w-0"><h3 class="text-sm font-black text-[#0E3A7A] truncate">' + esc(cat.title) + '</h3><div class="text-[10px] font-bold text-slate-500 truncate">' + esc(pv.sub) + '</div></div>' +
+                        '</div>' +
+                        '<span class="px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#F26B21] border border-orange-200 text-[10px] font-black shrink-0">' + esc(pv.badge) + '</span>' +
+                      '</div>' +
+                      '<p class="text-xs text-slate-600 leading-snug">' + esc(cat.subtitle) + '</p>' +
+                      '<div class="flex flex-wrap gap-1 pt-0.5">' +
+                        cat.includes.map(function (inc) {
+                          return '<span class="px-2 py-0.5 rounded-lg bg-[#F7FAFF] border border-[#DCE9F8] text-[10px] font-bold text-slate-700">' + esc(inc) + '</span>';
+                        }).join("") +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-black text-[#1D63D8]">' +
+                      '<span>Open ' + esc(cat.title) + '</span><span>→</span>' +
+                    '</div>' +
+                  '</button>'
+                );
+              }).join("") +
+            "</div>"
+          );
+        }
+
+        var model = buildActiveCategoryReportModel(r, catId, ui.adminReportSubTab, ui.reportSearch);
+        var cardToneClass = function (tone) {
+          if (tone === "blue") return "bg-[#EEF5FC] border-blue-200 text-[#0E3A7A]";
+          if (tone === "orange") return "bg-[#FFF1E8] border-orange-200 text-[#F26B21]";
+          if (tone === "green") return "bg-emerald-50 border-emerald-200 text-emerald-800";
+          if (tone === "danger") return "bg-rose-50 border-rose-200 text-rose-800";
+          return "bg-white border-slate-200 text-slate-900";
+        };
+        var formatReportCell = function (val, isMoney) {
+          if (typeof val === "number") {
+            if (isMoney) return formatRs(val);
+            return String(val);
+          }
+          return esc(val);
+        };
+
+        var showOrderSort = model.id === "orders" && model.activeTab !== "datewise";
 
         return (
-          renderAdminModuleHeader(
-            "Reports &amp; Business Intelligence",
-            "Unified P&amp;L, 15 financial reports, COD reconciliation, product performance, CSV/Excel export, and PDF printing.",
-            '<button type="button" data-adm-jump="finance" data-jump-meta="fin:sec:reports" class="px-3.5 py-2 rounded-xl bg-[#1746A2] text-white text-xs font-black">Daily Closing &amp; Ledger →</button>'
-          ) +
-          renderAdminPresetFilterBar(true) +
-          '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-            '<input id="repSearchInp" type="search" value="' + esc(ui.reportSearch) + '" placeholder="Search report by Order ID, Customer ID, Name, Phone, Status..." class="rounded-xl px-3 py-2 text-xs" />' +
-            '<select id="repSortSel" class="rounded-xl px-3 py-2 text-xs font-bold bg-white"><option value="date_desc"' + (ui.reportSort === "date_desc" ? " selected" : "") + '>Sort: Latest First</option><option value="total_desc"' + (ui.reportSort === "total_desc" ? " selected" : "") + '>Sort: Highest Amount</option><option value="total_asc"' + (ui.reportSort === "total_asc" ? " selected" : "") + ">Sort: Lowest Amount</option></select>" +
-          "</div>" +
-          (r.cogsIncomplete ? '<div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 mb-4 text-xs font-bold text-amber-900">⚠️ COGS Warning: Some delivered order items are missing purchase unitCost.</div>' : "") +
-          '<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">' +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs space-y-1.5">' +
-              '<h4 class="font-black text-sm text-[#1746A2]">Profit &amp; Loss Statement</h4>' +
-              '<div class="flex justify-between"><span>Delivered Sales</span><strong>' + formatRs(r.completedSales) + "</strong></div>" +
-              '<div class="flex justify-between text-rose-700"><span>Refunds &amp; Adjustments</span><strong>− ' + formatRs(r.salesRefunds) + "</strong></div>" +
-              '<div class="flex justify-between"><span>Cost of Goods Sold (COGS)</span><strong>− ' + formatRs(r.cogs) + "</strong></div>" +
-              '<div class="flex justify-between text-teal-800 font-bold border-t pt-1"><span>Gross Profit</span><span>' + formatRs(r.grossProfit) + "</span></div>" +
-              '<div class="flex justify-between"><span>Rider Fuel &amp; Delivery</span><strong>− ' + formatRs(r.deliveryExpenses) + "</strong></div>" +
-              '<div class="flex justify-between"><span>Other Operating Expenses</span><strong>− ' + formatRs(r.otherExpenses) + "</strong></div>" +
-              '<div class="flex justify-between text-sm font-black text-[#1746A2] border-t pt-1"><span>Net Profit</span><span>' + formatRs(r.netProfit) + "</span></div>" +
-            "</div>" +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs space-y-1.5">' +
-              '<h4 class="font-black text-sm text-[#1746A2]">COD &amp; Settlement Reconciliation</h4>' +
-              '<div class="flex justify-between"><span>Total COD Orders</span><strong>' + r.orders.length + "</strong></div>" +
-              '<div class="flex justify-between text-emerald-700"><span>Actual COD Collected</span><strong>' + formatRs(r.receivedCodAmount) + "</strong></div>" +
-              '<div class="flex justify-between text-amber-700"><span>Rider Cash Still Held</span><strong>' + formatRs(r.totalRiderCashOutstanding) + "</strong></div>" +
-              '<div class="flex justify-between text-amber-700"><span>COD Pending Delivery</span><strong>' + formatRs(r.pendingCodAmount) + "</strong></div>" +
-              '<div class="flex justify-between"><span>Verified Settlements (Period)</span><strong>' + formatRs(roundMoney(r.verifiedCashPeriod + r.verifiedDigitalPeriod)) + "</strong></div>" +
-            "</div>" +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs space-y-1.5">' +
-              '<h4 class="font-black text-sm text-[#1746A2]">Balances &amp; Inventory Snapshot</h4>' +
-              '<div class="flex justify-between"><span>Cash &amp; Bank Total</span><strong>' + formatRs(r.accountSnap.cashAndBankTotal) + "</strong></div>" +
-              '<div class="flex justify-between"><span>Customer Receivables</span><strong>' + formatRs(r.totalCustomerReceivables) + "</strong></div>" +
-              '<div class="flex justify-between text-rose-700"><span>Supplier Payables</span><strong>' + formatRs(r.totalSupplierPayables) + "</strong></div>" +
-              '<div class="flex justify-between text-amber-700"><span>Low / OOS Stock Alerts</span><strong>' + (r.lowStockCount + r.outOfStockCount) + "</strong></div>" +
-              '<div class="flex justify-between text-sm font-black text-[#1746A2] border-t pt-1"><span>Current Stock Cost Value</span><span>' + formatRs(r.inventoryValue) + "</span></div>" +
-            "</div>" +
-          "</div>" +
-          '<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 space-y-3">' +
-            '<div class="flex flex-wrap items-center justify-between gap-2 no-print">' +
-              '<h4 class="text-sm font-black text-[#1746A2]">Selected Financial Report (' + esc(repModel.title) + ')</h4>' +
-              '<div class="flex flex-wrap items-center gap-2">' +
-                '<select id="finReportTypeSel" class="rounded-xl px-3 py-1.5 text-xs font-bold bg-white">' +
-                  FINANCIAL_REPORT_CATALOG.map(function (rc) { return '<option value="' + esc(rc.id) + '"' + (ui.adminFinReportType === rc.id ? " selected" : "") + ">" + esc(rc.label) + "</option>"; }).join("") +
-                "</select>" +
-                '<button id="exportFinReportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">⬇️ Export Report CSV</button>' +
-              "</div>" +
-            "</div>" +
-            '<div class="overflow-x-auto max-h-80 overflow-y-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr>' +
-              repModel.columns.map(function (col) { return '<th class="p-2.5 whitespace-nowrap">' + esc(col) + "</th>"; }).join("") +
-            '</tr></thead><tbody class="divide-y">' +
-              (repModel.rows.length === 0
-                ? '<tr><td colspan="' + Math.max(1, repModel.columns.length) + '" class="p-4 text-center text-slate-400">No rows in selected report &amp; period.</td></tr>'
-                : repModel.rows.map(function (rw) {
-                    return "<tr>" + rw.map(function (cell, cIdx) {
-                      var sCell = String(cell == null ? "" : cell);
-                      var dType = (cIdx === 0 && /^(ILM|PUR|EXP|STL|JRN)-/.test(sCell))
-                        ? (sCell.indexOf("ILM-") === 0 ? "order" : (sCell.indexOf("PUR-") === 0 ? "purchase" : (sCell.indexOf("EXP-") === 0 ? "expense" : (sCell.indexOf("STL-") === 0 ? "settlement" : "journal"))))
-                        : "";
-                      return '<td class="p-2.5">' + (dType ? '<button type="button" data-drilldown-type="' + dType + '" data-drilldown-id="' + esc(sCell) + '" class="font-black text-[#0B1F47] underline">' + esc(sCell) + "</button>" : esc(typeof cell === "number" && Math.abs(cell) >= 100 ? formatRs(cell) : cell)) + "</td>";
-                    }).join("") + "</tr>";
-                  }).join("")) +
-            "</tbody></table></div>" +
-          "</div>" +
-          '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">' +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2"><h4 class="text-sm font-black text-[#0B1F47]">📈 Sales &amp; Net Profit Trend</h4>' + renderSalesProfitSvgChart(r.trendSeries) + "</div>" +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2"><h4 class="text-sm font-black text-[#0B1F47]">🏆 Top Products Performance</h4>' +
-              (r.topProducts.length === 0
-                ? '<div class="text-xs text-slate-500 p-4 text-center">No delivered product sales in selected filter yet.</div>'
-                : '<div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr><th class="p-2">Product</th><th class="p-2">Qty</th><th class="p-2">Revenue</th><th class="p-2">Margin</th></tr></thead><tbody class="divide-y">' +
-                    r.topProducts.slice(0, 8).map(function (tp) {
-                      return '<tr><td class="p-2 font-bold">' + esc(tp.nameEn) + '</td><td class="p-2 font-black">' + tp.qtySold + '</td><td class="p-2 font-bold text-[#0B1F47]">' + formatRs(tp.revenue) + '</td><td class="p-2 font-bold text-emerald-700">' + formatRs(tp.revenue - tp.cogs) + "</td></tr>";
-                    }).join("") +
-                  "</tbody></table></div>") +
-            "</div>" +
-          "</div>" +
-          '<div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">' +
-            '<table class="w-full text-xs text-left"><thead class="bg-slate-50 font-extrabold text-slate-600"><tr><th class="p-3">Order ID</th><th class="p-3">Date</th><th class="p-3">Customer</th><th class="p-3">Status</th><th class="p-3">Rider</th><th class="p-3">COD Total</th><th class="p-3 no-print">Action</th></tr></thead><tbody class="divide-y">' +
-            (filteredOrders.map(function (o) {
-              return (
-                "<tr>" +
-                  "<td class='p-3 font-black text-[#0B1F47]'>" + esc(o.id) + "</td>" +
-                  "<td class='p-3'>" + esc(o.date) + "</td>" +
-                  "<td class='p-3'>" + esc(o.customerName) + "</td>" +
-                  "<td class='p-3 font-bold'>" + esc(normalizeDisplayOrderStatus(o.status)) + "</td>" +
-                  "<td class='p-3'>" + esc(o.assignedRider || "Unassigned") + "</td>" +
-                  "<td class='p-3 font-black'>" + formatRs(o.total) + "</td>" +
-                  '<td class="p-3 no-print whitespace-nowrap space-x-1"><button type="button" data-drilldown-type="order" data-drilldown-id="' + esc(o.id) + '" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 font-bold">Inspect</button><button type="button" data-adm-jump="orders" data-jump-meta="order:' + esc(o.id) + '" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#0B1F47] font-bold">Orders</button></td>' +
-                "</tr>"
-              );
-            }).join("") || '<tr><td colspan="7" class="p-4 text-center text-slate-400">No orders in selected filter.</td></tr>') +
-            "</tbody></table>" +
-          "</div>"
+          '<div class="space-y-4">' +
+            '<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">' +
+              '<div class="flex items-center gap-3 min-w-0">' +
+                '<span class="w-11 h-11 rounded-2xl bg-[#EEF5FC] border border-blue-200 flex items-center justify-center text-xl shrink-0">' + model.categoryIcon + '</span>' +
+                '<div class="min-w-0"><h2 class="text-base sm:text-lg font-black text-[#0E3A7A] truncate">' + esc(model.categoryTitle) + '</h2><p class="text-xs text-slate-500 mt-0.5">' + esc(model.subtitle) + '</p></div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2 no-print">' +
+                '<button type="button" data-rep-cat="" class="px-3.5 py-2 rounded-xl bg-[#1D63D8] text-white text-xs font-black">← Back to Reports Hub</button>' +
+                '<button type="button" data-adm-jump="overview" class="px-3 py-2 rounded-xl bg-[#EEF5FC] text-[#0E3A7A] text-xs font-black border border-blue-200">📊 Dashboard Overview</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 no-print">' +
+              model.tabs.map(function (tb) {
+                var act = tb.id === model.activeTab;
+                return '<button type="button" data-rep-sub="' + esc(tb.id) + '" class="px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap ' + (act ? "bg-[#F26B21] text-white shadow" : "bg-white border border-slate-200 text-slate-700") + '">' + esc(tb.label) + '</button>';
+              }).join("") +
+            '</div>' +
+
+            renderAdminPresetFilterBar(false) +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2 no-print shadow-2xs">' +
+              '<div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">' +
+                '<input id="repSearchInp" type="search" value="' + esc(ui.reportSearch) + '" placeholder="Filter rows by ID, name, product, rider, date..." class="flex-1 min-w-[200px] rounded-xl px-3 py-2 text-xs" />' +
+                (showOrderSort
+                  ? '<select id="repSortSel" class="rounded-xl px-3 py-2 text-xs font-bold bg-white"><option value="date_desc"' + (ui.reportSort === "date_desc" ? " selected" : "") + '>Sort: Latest First</option><option value="total_desc"' + (ui.reportSort === "total_desc" ? " selected" : "") + '>Sort: Highest Amount</option><option value="total_asc"' + (ui.reportSort === "total_asc" ? " selected" : "") + ">Sort: Lowest Amount</option></select>"
+                  : "") +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                '<button id="exportActiveReportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">⬇️ Export CSV / Excel</button>' +
+                '<button id="printReportBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#0E3A7A] text-white text-xs font-black">🖨️ Print / PDF</button>' +
+              '</div>' +
+            '</div>' +
+
+            (r.cogsIncomplete && (model.id === "sales" || model.id === "pnl")
+              ? '<div class="rounded-2xl bg-[#FFF1E8] border border-orange-200 p-3 text-xs font-bold text-amber-900">⚠️ COGS Note: Some delivered order items are missing purchase unitCost.</div>'
+              : "") +
+
+            '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
+              model.summaryCards.map(function (sc) {
+                return '<div class="p-3.5 rounded-2xl border shadow-2xs ' + cardToneClass(sc.tone) + '"><div class="text-[11px] font-bold opacity-80">' + esc(sc.label) + '</div><div class="text-base sm:text-lg font-black mt-1">' + esc(sc.value) + '</div></div>';
+              }).join("") +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-2xs">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<h3 class="text-sm font-black text-[#0E3A7A]">' + esc((model.tabs.filter(function (x) { return x.id === model.activeTab; })[0] || {}).label || model.categoryTitle) + ' (' + model.rows.length + ' rows)</h3>' +
+                '<span class="text-[11px] font-bold text-slate-500">Period: ' + esc(ui.reportPreset) + '</span>' +
+              '</div>' +
+              '<div class="overflow-x-auto border border-slate-200 rounded-xl">' +
+                '<table class="w-full text-xs text-left">' +
+                  '<thead class="bg-[#F4F8FE] font-extrabold text-[#0E3A7A]"><tr>' +
+                    model.columns.map(function (col) { return '<th class="p-2.5 whitespace-nowrap">' + esc(col) + '</th>'; }).join("") +
+                  '</tr></thead>' +
+                  '<tbody class="divide-y">' +
+                    (model.rows.length === 0
+                      ? '<tr><td colspan="' + Math.max(1, model.columns.length) + '" class="p-6 text-center text-slate-500 font-bold">' + esc(model.emptyMsg) + '</td></tr>'
+                      : model.rows.map(function (rw) {
+                          return '<tr class="hover:bg-slate-50">' + rw.map(function (cell, cIdx) {
+                            var sCell = String(cell == null ? "" : cell);
+                            var dType = (cIdx === 0 && /^(ILM|PUR|EXP|STL|JRN)-/.test(sCell))
+                              ? (sCell.indexOf("ILM-") === 0 ? "order" : (sCell.indexOf("PUR-") === 0 ? "purchase" : (sCell.indexOf("EXP-") === 0 ? "expense" : (sCell.indexOf("STL-") === 0 ? "settlement" : "journal"))))
+                              : "";
+                            var isMoney = !!(model.moneyCols && model.moneyCols[cIdx]);
+                            return '<td class="p-2.5 whitespace-nowrap ' + (isMoney ? "font-bold" : "") + '">' +
+                              (dType
+                                ? '<button type="button" data-drilldown-type="' + dType + '" data-drilldown-id="' + esc(sCell) + '" class="font-black text-[#1D63D8] underline">' + esc(sCell) + '</button>'
+                                : formatReportCell(cell, isMoney)) +
+                              '</td>';
+                          }).join("") + '</tr>';
+                        }).join("")) +
+                  '</tbody>' +
+                  (model.footerRow
+                    ? '<tfoot><tr>' + model.footerRow.map(function (fCell, fIdx) {
+                        var isM = !!(model.moneyCols && model.moneyCols[fIdx]);
+                        return '<td class="p-2.5 whitespace-nowrap">' + formatReportCell(fCell, isM) + '</td>';
+                      }).join("") + '</tr></tfoot>'
+                    : "") +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
         );
       }
 
@@ -10201,8 +11165,11 @@
           '<aside id="adminDesktopSidebar" class="hidden lg:flex flex-col shrink-0 ilmora-admin-navy rounded-3xl p-3 shadow-lg ' + (ui.adminSidebarCollapsed ? "w-20" : "w-64") + '">' +
             '<div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">' +
               (ui.adminSidebarCollapsed
-                ? '<span class="text-xs font-black text-amber-400 mx-auto">ILM</span>'
-                : '<div class="min-w-0"><div class="text-xs font-black tracking-wide text-white truncate">COMMAND CENTER</div><div class="text-[10px] text-sky-100 font-semibold truncate">ILMORA Technologies</div></div>') +
+                ? '<div class="w-9 h-9 rounded-xl aasani-logo-badge p-1 mx-auto shrink-0"><img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" /></div>'
+                : '<div class="flex items-center gap-2.5 min-w-0">' +
+                    '<div class="w-9 h-9 rounded-xl aasani-logo-badge p-1 shrink-0"><img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" /></div>' +
+                    '<div class="min-w-0"><div class="text-xs font-black tracking-wide text-white truncate">AASANI ADMIN</div><div class="text-[10px] text-sky-100 font-semibold truncate">ILMORA Technologies</div></div>' +
+                  "</div>") +
               '<button id="toggleSidebarCollapseBtn" type="button" aria-label="Toggle Sidebar" class="w-8 h-8 rounded-lg bg-white/15 text-white text-xs font-black shrink-0 flex items-center justify-center">' + (ui.adminSidebarCollapsed ? "»" : "«") + "</button>" +
             "</div>" +
             '<div class="space-y-1.5 flex-1">' + buildSidebarNavHtml(false) + "</div>" +
@@ -10213,8 +11180,11 @@
               '<div id="closeAdminDrawerBackdrop" class="fixed inset-0 ilmora-drawer-backdrop"></div>' +
               '<div class="relative z-50 w-72 max-w-full h-full ilmora-admin-navy p-4 flex flex-col shadow-2xl overflow-y-auto">' +
                 '<div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">' +
-                  '<div><div class="text-sm font-black text-white">ILMORA Admin</div><div class="text-[11px] text-sky-100">Makli Command Center</div></div>' +
-                  '<button id="closeAdminDrawerBtn" type="button" aria-label="Close Menu" class="w-9 h-9 rounded-xl bg-white/15 text-white text-sm font-black flex items-center justify-center">✕</button>' +
+                  '<div class="flex items-center gap-2.5 min-w-0">' +
+                    '<div class="w-9 h-9 rounded-xl aasani-logo-badge p-1 shrink-0"><img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" /></div>' +
+                    '<div class="min-w-0"><div class="text-sm font-black text-white truncate">AASANI Admin</div><div class="text-[11px] text-sky-100 truncate">Makli Operations &amp; Reports</div></div>' +
+                  "</div>" +
+                  '<button id="closeAdminDrawerBtn" type="button" aria-label="Close Menu" class="w-9 h-9 rounded-xl bg-white/15 text-white text-sm font-black flex items-center justify-center shrink-0">✕</button>' +
                 "</div>" +
                 '<div class="space-y-1.5 flex-1">' + buildSidebarNavHtml(true) + "</div>" +
               "</div>" +
@@ -10789,6 +11759,40 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         showToast("Financial report exported (CSV)");
+      }
+
+      function exportActiveReportCsv() {
+        if (!requireAdminAuth()) return;
+        var r = computeReports();
+        var model = buildActiveCategoryReportModel(r, ui.adminReportCategory || "sales", ui.adminReportSubTab, ui.reportSearch);
+        var tabLabel = (model.tabs.filter(function (x) { return x.id === model.activeTab; })[0] || {}).label || model.categoryTitle;
+        var rows = [
+          ["AASANI — ILMORA TECHNOLOGIES (MAKLI) REPORT EXPORT"],
+          ["Category", model.categoryTitle, "View", tabLabel, "Period", ui.reportPreset, "Generated", new Date().toLocaleString()],
+          [],
+          model.columns
+        ].concat(model.rows || []);
+        if (model.footerRow) rows.push(model.footerRow);
+        var csv = rows.map(function (row) {
+          return row.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\r\n");
+        var fileName = "AASANI_" + model.id + "_" + model.activeTab + "_" + todayISO() + ".csv";
+        recordAdminAuditLog("Exported Category Report CSV", "Reports", "ReportCSV", fileName, model.categoryTitle + " (" + tabLabel + ")", (model.rows || []).length + " rows");
+        saveStore();
+        if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.saveFile === "function") {
+          window.IlmoraAndroidBridge.saveFile(fileName, "text/csv", csv);
+          return;
+        }
+        var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(tabLabel + " exported (CSV / Excel)");
       }
 
       function exportBackupJson() {
@@ -12813,8 +13817,12 @@
           } else if (jumpMeta === "Pending" || jumpMeta === "delayed" || jumpMeta === "unassigned" || jumpMeta === "Failed Delivery") {
             ui.adminOrdersFilter = jumpMeta;
             ui.adminOrdersSearch = "";
+          } else if (jumpMeta.indexOf("rep:") === 0) {
+            ui.adminReportCategory = jumpMeta.slice(4) || "";
+            ui.adminReportSubTab = "";
           } else if (jumpMeta.indexOf("fin:sec:") === 0) {
-            ui.adminFinanceSection = jumpMeta.slice(8) || "accounts";
+            var nextFinSec = jumpMeta.slice(8) || "accounts";
+            ui.adminFinanceSection = nextFinSec === "reports" ? "closing" : nextFinSec;
           } else if (jumpMeta.indexOf("fin:cust:") === 0) {
             ui.adminFinanceSection = "customers";
             ui.adminFinSelectedCustomerId = jumpMeta.slice(9);
@@ -12839,6 +13847,10 @@
         var admTab = el.closest("[data-admin-tab]");
         if (admTab && ui.staffSession && ui.staffSession.role === "admin") {
           ui.adminTab = admTab.getAttribute("data-admin-tab");
+          if (ui.adminTab === "reports") {
+            ui.adminReportCategory = "";
+            ui.adminReportSubTab = "";
+          }
           ui.editingProductId = null;
           ui.adminEditingCustomer = false;
           ui.adminMobileMenuOpen = false;
@@ -13508,10 +14520,32 @@
           return;
         }
 
+        var repCatBtn = el.closest("[data-rep-cat]");
+        if (repCatBtn && ui.staffSession && ui.staffSession.role === "admin") {
+          ui.adminReportCategory = repCatBtn.getAttribute("data-rep-cat") || "";
+          ui.adminReportSubTab = "";
+          ui.reportSearch = "";
+          renderAll();
+          window.scrollTo({ top: 0 });
+          return;
+        }
+
+        var repSubBtn = el.closest("[data-rep-sub]");
+        if (repSubBtn && ui.staffSession && ui.staffSession.role === "admin") {
+          ui.adminReportSubTab = repSubBtn.getAttribute("data-rep-sub") || "";
+          renderAll();
+          return;
+        }
+
         var repPre = el.closest("[data-rep-preset]");
         if (repPre && ui.staffSession && ui.staffSession.role === "admin") {
           ui.reportPreset = repPre.getAttribute("data-rep-preset");
           renderAll();
+          return;
+        }
+
+        if (el.id === "exportActiveReportCsvBtn" && ui.staffSession && ui.staffSession.role === "admin") {
+          exportActiveReportCsv();
           return;
         }
 
@@ -13543,11 +14577,6 @@
           ui.adminFinanceSection = finSecBtn.getAttribute("data-adm-fin-sec") || "accounts";
           ui.adminRejectSettlementId = null;
           renderAll();
-          return;
-        }
-
-        if (el.id === "exportFinReportCsvBtn" && ui.staffSession && ui.staffSession.role === "admin") {
-          exportFinancialReportCsv();
           return;
         }
 
@@ -13966,21 +14995,6 @@
         }
         if (el.id === "finRiderSel" && ui.staffSession && ui.staffSession.role === "admin") {
           ui.adminFinSelectedRiderUsername = el.value || null;
-          renderAll();
-          return;
-        }
-        if (el.id === "finReportTypeSel" && ui.staffSession && ui.staffSession.role === "admin") {
-          ui.adminFinReportType = el.value || "daily_sales";
-          renderAll();
-          return;
-        }
-        if (el.id === "finReportAcctSel" && ui.staffSession && ui.staffSession.role === "admin") {
-          ui.adminFinAccountFilter = el.value || "ALL";
-          renderAll();
-          return;
-        }
-        if (el.id === "finReportRiderSel" && ui.staffSession && ui.staffSession.role === "admin") {
-          ui.adminFinRiderFilter = el.value || "ALL";
           renderAll();
           return;
         }
