@@ -1,24 +1,24 @@
 # ILMORA Technologies — Secure Backend (Admin Auth, Sync & GitHub Control)
 
-This Node.js service (`backend/server.js`, API `1.7.0`, supporting Web App `1.7.0` and Android APK `versionName 1.7.0` / `versionCode 8`) keeps `GITHUB_TOKEN`, `ILMORA_ADMIN_SECRET`, and `scrypt` Admin credentials strictly off the Android APK and client JavaScript.
+This Node.js service (`backend/server.js`, API `1.9.0`, supporting Web App `1.9.0` and Android APK `versionName 1.9.0` / `versionCode 10`) keeps `GITHUB_TOKEN`, `ILMORA_ADMIN_SECRET`, and `scrypt` Admin credentials strictly off the Android APK and client JavaScript.
 
 ## Architecture
 
 ```text
-ILMORA Android App / Web Admin
+AASANI Android App / Web Admin
         │  HTTPS (Bearer token for Admin sessions; X-Ilmora-Admin-Secret for GitHub writes)
         ▼
 ILMORA Secure Backend (server.js)
         │  HTTPS + server-side Bearer GITHUB_TOKEN
         ▼
-GitHub REST & Uploads API (howiearn53-cyber/ILMORA-Technology)
+GitHub REST & Uploads API (howiearn53-cyber/ilmora-technologies)
 ```
 
 ## Required Environment Variables
 
 Configure these in `.env` (copied from `backend/.env.example`, never committed) or your hosting provider's Secret Manager:
 
-1. `GITHUB_TOKEN`: Fine-grained GitHub Personal Access Token scoped **only** to `howiearn53-cyber/ILMORA-Technology` with:
+1. `GITHUB_TOKEN`: Fine-grained GitHub Personal Access Token scoped **only** to `howiearn53-cyber/ilmora-technologies` with:
    - **Contents**: Read & Write (controlled file commits and publishing releases/APK assets)
    - **Metadata**: Read-only
    - **Actions**: Read-only (optional, for workflow runs)
@@ -32,7 +32,7 @@ Configure these in `.env` (copied from `backend/.env.example`, never committed) 
 ## Endpoints
 
 ### Health, Updates & Customer Sync
-- `GET /health` — Server status, backend version (`1.7.0`), and readiness flags (never exposes secrets).
+- `GET /health` — Server status, backend version (`1.9.0`), and readiness flags (never exposes secrets).
 - `GET /api/updates/latest` — Public read-only latest compatible APK release manifest.
 - `POST /api/updates/telemetry` — Privacy-respecting version check-in (`versionCode`, `versionName` only; zero customer PII).
 - `POST /api/customer/shopping-lists/sync` — Account-verified cross-device Family Shopping List merge/sync.
@@ -47,7 +47,7 @@ Configure these in `.env` (copied from `backend/.env.example`, never committed) 
 - `POST /api/admin/auth/recover` — Authorized password recovery requiring `X-Ilmora-Admin-Secret` (never reveals the previous password and rejects unauthenticated public resets).
 
 ### GitHub Control & Release Publishing (`X-Ilmora-Admin-Secret` Required)
-- `GET /api/github/status` — Verifies backend GitHub token & repository reachability (`howiearn53-cyber/ILMORA-Technology`).
+- `GET /api/github/status` — Verifies backend GitHub token & repository reachability (`howiearn53-cyber/ilmora-technologies`).
 - `POST /api/github/files/commit` — Controlled file edit/create/upload with critical-path protection and commit logging.
 - `POST /api/github/releases/upload-and-publish` — Verifies APK ZIP header & SHA-256, creates GitHub release, uploads APK + `version.json`, publishes release, and verifies asset URL reachability.
 

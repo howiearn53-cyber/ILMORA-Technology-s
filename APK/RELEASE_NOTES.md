@@ -1,5 +1,10 @@
 # AASANI by ILMORA Technologies — Production Release Notes
 
+## v1.9.0 (Build 10) — Repository Synchronization, Semver Update Fix & Full Build Alignment
+- **Fixed `vAASANI` Version Parsing Bug (`UpdateManager.kt`, `backend/server.js`, `index.html`)**: Enforced strict semantic version extraction (`sanitizeSemverVersionName` / `UpdateController.sanitizeSemver`) so brand titles or release names like `AASANI` can never appear as `New Version: vAASANI` on customer update screens or banners.
+- **Official GitHub Target Switched to `howiearn53-cyber/ilmora-technologies`**: Updated `IlmoraConfigStore`, backend defaults, Web/PWA controls, `scripts/prepare-release.sh`, and documentation—including automatic migration from legacy `ILMORA-Technology` preferences.
+- **Full Android, Web/PWA & Release Synchronization (`1.9.0`, Build `10`)**: Removed unused build artifacts, unified `versionName = "1.9.0"` and `versionCode = 10` across `app/build.gradle.kts`, `sw.js` (`aasani-v1.9.0-b10`), `web-dist/`, `backend/server.js`, `APK/version.json`, `ILMORA/Release/release.json`, and `release/update-manifest.json`, and verified APK signature & SHA-256 checksums.
+
 ## v1.8.0 (Build 9) — AASANI Rebrand, Soft Blue & Peach Orange Storefront & PWA Package
 - **Customer-Facing Brand Redesign (AASANI — *Life Made Easier.*)**: Upgraded the customer-facing Android app, splash screen, adaptive launcher icons, and Web/PWA storefront to **AASANI** (Urdu: **آسانی**) with official attribution **Developed by ILMORA Technology** while preserving all customer IDs (`ILM-10001+`), orders (`ILM-1001+`), Makli FREE COD delivery logic, and native Kotlin integrations.
 - **3D Splash Emblem & Soft Blue / Peach Orange Design System**: Extracted the official AASANI emblem (`aasani_symbol.png` / `icons/aasani-symbol.png`) for the animated 3D perspective splash screen and refreshed Material 3 + CSS tokens (`#EEF5FC` Soft Blue, `#1D63D8` Primary Blue, `#F26B21` / `#FF8A47` Peach Orange, `#FFFFFF` Pure White) alongside refined Dark Mode overrides.

@@ -2956,6 +2956,12 @@
 
       /* Single Centralized Update Controller (Strict Customer Privacy & Zero-Duplication) */
       var UpdateController = {
+        sanitizeSemver: function (raw, fallback) {
+          var clean = String(raw || "").trim();
+          if (!clean) return fallback || "";
+          var m = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])/i);
+          return (m && m[1] ? m[1].trim() : "") || (fallback || "");
+        },
         sanitizeNotes: function (rawNotes) {
           var txt = String(rawNotes || "");
           if (!txt) return "";
@@ -3044,8 +3050,11 @@
             importance: upd.importance || "optional",
             progressPercent: progressPct,
             errorMessage: errMsg,
-            currentVersion: cfg.versionName || upd.currentVersionName || "1.8.0",
-            latestVersion: upd.latestVersionName || cfg.versionName || "1.8.0",
+            currentVersion: UpdateController.sanitizeSemver(cfg.versionName || upd.currentVersionName, "1.9.0"),
+            latestVersion: UpdateController.sanitizeSemver(
+              upd.latestVersionName,
+              UpdateController.sanitizeSemver(cfg.versionName, "1.9.0")
+            ),
             sizeLabel: upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "",
             cleanNotes: UpdateController.sanitizeNotes(upd.releaseNotes || "")
           };
@@ -3082,8 +3091,8 @@
                 checking: false,
                 downloadPhase: "ready_to_download",
                 updateAvailable: false,
-                currentVersionName: cfg.versionName || "1.8.0",
-                latestVersionName: cfg.versionName || "1.8.0"
+                currentVersionName: UpdateController.sanitizeSemver(cfg.versionName, "1.9.0"),
+                latestVersionName: UpdateController.sanitizeSemver(cfg.versionName, "1.9.0")
               };
               ui.updateCheckMsg = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
               renderAll();
@@ -3093,6 +3102,12 @@
         onNativeResult: function (jsonStr) {
           try {
             var res = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
+            if (res && typeof res === "object") {
+              var cfgNat = getNativeConfigSafe();
+              var curSem = UpdateController.sanitizeSemver(res.currentVersionName || cfgNat.versionName, "1.9.0");
+              res.currentVersionName = curSem;
+              res.latestVersionName = UpdateController.sanitizeSemver(res.latestVersionName, curSem);
+            }
             var phase = (res && res.downloadPhase) || "";
             var sanitizedErr = UpdateController.sanitizeErrorMessage(
               res && (res.errorMessage || (res.ok === false ? res.message : ""))
@@ -3855,11 +3870,11 @@
           } catch (eCfg) {}
         }
         var cfg = ui.nativeConfigCache || {
-          versionName: "1.8.0",
-          versionCode: 9,
+          versionName: "1.9.0",
+          versionCode: 10,
           applicationId: "com.aistudio.ilmora.kxmpzq",
           githubOwner: "howiearn53-cyber",
-          githubRepo: "ILMORA-Technology",
+          githubRepo: "ilmora-technologies",
           githubAssetPattern: ".apk",
           backendBaseUrl: "",
           backendConfigured: false,
@@ -5273,7 +5288,7 @@
               '<div class="min-w-0 flex-1">' +
                 '<div class="flex items-center gap-2 flex-wrap">' +
                   '<span class="text-sm font-black text-[#0E3A7A]">AASANI</span>' +
-                  '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#F26B21] border border-orange-200">v1.8.0</span>' +
+                  '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FFF1E8] text-[#F26B21] border border-orange-200">v1.9.0</span>' +
                 "</div>" +
                 '<div class="text-xs font-bold text-slate-600 mt-0.5">Life Made Easier. • Makli Free Home Delivery</div>' +
                 '<div class="text-[11px] font-bold text-slate-500 mt-0.5">' + esc(t("developedByCredit")) + "</div>" +
@@ -7332,14 +7347,14 @@
         if (techHay.indexOf(q) !== -1) {
           results.push({
             group: "Technology",
-            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ILMORA-Technology") + ")",
+            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ilmora-technologies") + ")",
             sub: "Branches, Commits, Tags, Actions, File Explorer & Controlled Edits",
             tab: "technology",
             meta: "tech:github"
           });
           results.push({
             group: "Technology",
-            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.8.0") + ")",
+            title: "App Update Management & APK Releases (v" + (cfg.versionName || "1.9.0") + ")",
             sub: "Select APK, Verify Compatibility/SHA-256 & Publish GitHub Release",
             tab: "technology",
             meta: "tech:releases"
@@ -10101,7 +10116,10 @@
                     publishedAt: rel.published_at || "",
                     prerelease: !!rel.prerelease,
                     draft: !!rel.draft,
-                    versionName: (vnMatch && vnMatch[1]) || String(rel.tag_name || "").replace(/^v/i, ""),
+                    versionName: UpdateController.sanitizeSemver(
+                      (vnMatch && vnMatch[1]) || rel.tag_name || rel.name,
+                      ""
+                    ),
                     versionCode: vcMatch ? Number(vcMatch[1]) : 0,
                     releaseNotes: bodyTxt,
                     importance: "optional",
@@ -10190,7 +10208,7 @@
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ILMORA-Technology").trim();
+        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
         if (ui.ghLoading && !forceRefresh) return;
         ui.ghLoading = true;
         ui.ghError = "";
@@ -10338,7 +10356,7 @@
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ILMORA-Technology").trim();
+        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
         var cleanPath = String(path || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
         var targetBranch = branch || ui.ghSelectedBranch || "";
         ui.ghExplorerPath = cleanPath;
@@ -10404,7 +10422,7 @@
         var nativeCfg = getNativeConfigSafe();
         var subTab = ui.adminTechSubTab || "github";
         var owner = nativeCfg.githubOwner || "howiearn53-cyber";
-        var repo = nativeCfg.githubRepo || "ILMORA-Technology";
+        var repo = nativeCfg.githubRepo || "ilmora-technologies";
         var repoFull = owner + "/" + repo;
         var repoUrl = "https://github.com/" + repoFull;
         var snap = ui.ghSnapshot;
@@ -10473,7 +10491,7 @@
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Default Branch &amp; Sync</div><div class="text-sm font-black text-[#1746A2] mt-1">' + esc((snap && snap.repo && snap.repo.defaultBranch) || "main") + '</div><div class="text-[11px] text-slate-500 mt-0.5">Last Sync: ' + esc(snap && snap.syncedAt ? snap.syncedAt.slice(0, 19).replace("T", " ") : "Not synced yet") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Commit</div><div class="text-xs font-black text-slate-900 mt-1 font-mono">' + esc(latestCommit ? latestCommit.shortSha : "—") + '</div><div class="text-[11px] text-slate-600 truncate">' + esc(latestCommit ? latestCommit.message.split("\n")[0] : "Tap Sync GitHub") + "</div></div>" +
                 '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Latest Published Release</div><div class="text-xs font-black text-slate-900 mt-1">' + esc(latestRel ? (latestRel.tagName || latestRel.name) : "No Release Yet") + '</div><div class="text-[11px] text-slate-600">' + esc(latestRel && latestRel.publishedAt ? latestRel.publishedAt.slice(0, 10) : "GitHub Releases") + "</div></div>" +
-                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#0B1F47] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.8.0") + " (" + esc(nativeCfg.versionCode || 9) + ")</div></div>" +
+                '<div class="rounded-xl bg-[#F3F6FA] border border-slate-200 p-3"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Published APK vs Installed</div><div class="text-xs font-black text-[#0B1F47] mt-1">' + esc(latestRel && latestRel.versionName ? ("v" + latestRel.versionName + " (Build " + latestRel.versionCode + ")") : "No APK Asset") + '</div><div class="text-[11px] text-slate-600">Installed: v' + esc(nativeCfg.versionName || "1.9.0") + " (" + esc(nativeCfg.versionCode || 10) + ")</div></div>" +
               "</div>" +
             "</div>";
 
@@ -10663,13 +10681,13 @@
           var latestRelNotesPreview = latestRelObj && latestRelObj.releaseNotes ? String(latestRelObj.releaseNotes).split("---")[0].trim() : "";
           var updateStatusTxt = !latestRelObj
             ? "Sync GitHub to compare"
-            : ((Number(latestRelObj.versionCode) || 0) > (Number(nativeCfg.versionCode) || 9) ? "New Release Published" : "Current Build Matches Latest");
+            : ((Number(latestRelObj.versionCode) || 0) > (Number(nativeCfg.versionCode) || 10) ? "New Release Published" : "Current Build Matches Latest");
 
           var dashboardKpis =
             '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">' +
               '<div class="bg-white rounded-2xl border border-slate-200 p-4">' +
                 '<div class="text-[10px] font-extrabold text-slate-500 uppercase">Installed Build Identity</div>' +
-                '<div class="text-base font-black text-[#0B1F47] mt-1">v' + esc(nativeCfg.versionName || "1.8.0") + " (Code " + esc(nativeCfg.versionCode || 9) + ")</div>" +
+                '<div class="text-base font-black text-[#0B1F47] mt-1">v' + esc(nativeCfg.versionName || "1.9.0") + " (Code " + esc(nativeCfg.versionCode || 10) + ")</div>" +
                 '<div class="text-[10px] font-mono text-slate-600 mt-1 break-all">Pkg: ' + esc(nativeCfg.applicationId || "com.aistudio.ilmora.kxmpzq") + "</div>" +
                 (nativeCfg.signingSha256 ? '<div class="text-[10px] font-mono text-emerald-700 mt-1 truncate">Sign: ' + esc(nativeCfg.signingSha256) + "</div>" : "") +
               "</div>" +
@@ -10724,10 +10742,10 @@
             '<div class="bg-white rounded-2xl border border-slate-200 p-4 mb-4 space-y-3">' +
               '<h4 class="text-sm font-black text-[#1746A2]">2. Publish GitHub Release via Secure Backend</h4>' +
               '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
-                '<div><label class="block text-[11px] font-bold mb-1">Version Name *</label><input id="relVersionNameInp" type="text" value="' + esc(ui.relDraftVersionName || (apk && apk.ok ? apk.versionName : "")) + '" placeholder="e.g. 1.8.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div><label class="block text-[11px] font-bold mb-1">Version Code (&gt; ' + esc(nativeCfg.versionCode || 9) + ') *</label><input id="relVersionCodeInp" type="number" value="' + esc(ui.relDraftVersionCode || (apk && apk.ok ? apk.versionCode : "")) + '" placeholder="e.g. ' + esc(Number(nativeCfg.versionCode || 9) + 1) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div><label class="block text-[11px] font-bold mb-1">Git Release Tag *</label><input id="relTagInp" type="text" value="' + esc(ui.relDraftTag || (apk && apk.ok && apk.versionName ? ("v" + apk.versionName) : "")) + '" placeholder="e.g. v1.8.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Title *</label><input id="relTitleInp" type="text" value="' + esc(ui.relDraftTitle || (apk && apk.ok && apk.versionName ? ("AASANI v" + apk.versionName) : "")) + '" placeholder="AASANI v1.8.0 Production Release" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Version Name *</label><input id="relVersionNameInp" type="text" value="' + esc(ui.relDraftVersionName || (apk && apk.ok ? apk.versionName : "")) + '" placeholder="e.g. 1.9.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Version Code (&gt; ' + esc(nativeCfg.versionCode || 10) + ') *</label><input id="relVersionCodeInp" type="number" value="' + esc(ui.relDraftVersionCode || (apk && apk.ok ? apk.versionCode : "")) + '" placeholder="e.g. ' + esc(Number(nativeCfg.versionCode || 10) + 1) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Git Release Tag *</label><input id="relTagInp" type="text" value="' + esc(ui.relDraftTag || (apk && apk.ok && apk.versionName ? ("v" + apk.versionName) : "")) + '" placeholder="e.g. v1.9.0" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Title *</label><input id="relTitleInp" type="text" value="' + esc(ui.relDraftTitle || (apk && apk.ok && apk.versionName ? ("AASANI v" + apk.versionName) : "")) + '" placeholder="AASANI v1.9.0 Production Release" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div><label class="block text-[11px] font-bold mb-1">Importance</label><select id="relImportanceSel" class="w-full rounded-xl px-3 py-2 text-xs"><option value="optional"' + (ui.relDraftImportance === "optional" ? " selected" : "") + '>Optional</option><option value="important"' + (ui.relDraftImportance === "important" ? " selected" : "") + '>Important</option><option value="mandatory"' + (ui.relDraftImportance === "mandatory" ? " selected" : "") + '>Mandatory (Force Update)</option></select></div>' +
                 '<div><label class="block text-[11px] font-bold mb-1">Min Supported Build Code</label><input id="relMinVerInp" type="number" value="' + esc(ui.relDraftMinVersion || "1") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div class="sm:col-span-2"><label class="block text-[11px] font-bold mb-1">Release Notes / Changelog *</label><textarea id="relNotesInp" rows="3" placeholder="Summarize bug fixes, security improvements, and new features..." class="w-full rounded-xl px-3 py-2 text-xs">' + esc(ui.relDraftNotes || "") + "</textarea></div>" +
@@ -10781,7 +10799,7 @@
               '<form id="adminNativeConfigForm" class="space-y-2.5">' +
                 '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Owner</label><input id="cfgGithubOwnerInp" type="text" value="' + esc(nativeCfg.githubOwner || "howiearn53-cyber") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ILMORA-Technology") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ilmora-technologies") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Release APK Asset Match</label><input id="cfgGithubAssetInp" type="text" value="' + esc(nativeCfg.githubAssetPattern || ".apk") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 "</div>" +
                 '<div>' +
@@ -10793,7 +10811,7 @@
                       : 'Gradle BuildConfig Default: Not configured — leave blank to use GitHub Releases directly, or enter an optional HTTPS backend API server (do not enter github.com web URLs).') +
                   "</p>" +
                 "</div>" +
-                '<div><label class="block text-[11px] font-bold mb-1">Custom HTTPS Version Manifest URL (.json, Optional Fallback)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Custom HTTPS Version Manifest URL (.json, Optional Fallback)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">Remind Me Later Cooldown (Hours)</label><input id="cfgRemindHoursInp" type="number" min="1" max="720" value="' + esc(nativeCfg.remindLaterHours || 24) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Google Maps API Key (Optional)</label><input id="cfgMapsKeyInp" type="text" value="' + esc(nativeCfg.mapsApiKey || "") + '" placeholder="Enter Google Maps key if using external Maps SDK" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
@@ -10882,7 +10900,7 @@
               "</form>" +
             "</div>" +
             '<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">' +
-              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#0B1F47]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#0B1F47] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.8.0") + "</span></div>" +
+              '<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-[#0B1F47]">💾 Data Backup, Restore &amp; Layout</h4><span class="text-[11px] font-extrabold bg-[#F3F6FA] text-[#0B1F47] px-2.5 py-1 rounded-full border border-slate-200">v' + esc(nativeCfg.versionName || "1.9.0") + "</span></div>" +
               '<p class="text-xs text-slate-500">Export all orders, customers, products, financial records, and audit logs before upgrades.</p>' +
               '<div class="flex flex-wrap items-center gap-2">' +
                 '<button id="exportBackupJsonBtn" type="button" class="px-4 py-2 rounded-xl bg-[#0B1F47] text-white text-xs font-black">💾 Download Full Backup (.json)</button>' +
@@ -11799,7 +11817,7 @@
         var payload = {
           app: "AASANI — Life Made Easier.",
           company: "ILMORA TECHNOLOGIES",
-          version: "1.8.0",
+          version: "1.9.0",
           storageKey: STORAGE_KEY,
           exportedAt: new Date().toISOString(),
           data: store
@@ -14099,15 +14117,16 @@
             return;
           }
           var pinnedJson = JSON.stringify({
-            applicationName: "ILMORA",
+            applicationName: "AASANI",
+            developer: "ILMORA Technologies",
             packageName: cfgRb.applicationId || "com.aistudio.ilmora.kxmpzq",
             packageId: cfgRb.applicationId || "com.aistudio.ilmora.kxmpzq",
-            versionName: targetRel.versionName,
+            versionName: UpdateController.sanitizeSemver(targetRel.versionName || targetRel.tagName, "1.9.0"),
             versionCode: Number(targetRel.versionCode) || 1,
             mandatory: false,
             rollback: true,
             releaseTag: targetRel.tagName,
-            releaseTitle: targetRel.name || ("ILMORA " + targetRel.tagName),
+            releaseTitle: targetRel.name || ("AASANI " + targetRel.tagName),
             apkUrl: targetRel.apkDownloadUrl,
             sha256: targetRel.apkSha256,
             apkSizeBytes: Number(targetRel.apkSizeBytes) || 0,
@@ -14186,7 +14205,7 @@
         if (cmBtn && ui.staffSession && ui.staffSession.role === "admin") {
           var cfgCm = getNativeConfigSafe();
           var ownerCm = (cfgCm.githubOwner || "howiearn53-cyber").trim();
-          var repoCm = (cfgCm.githubRepo || "ILMORA-Technology").trim();
+          var repoCm = (cfgCm.githubRepo || "ilmora-technologies").trim();
           var shaCm = cmBtn.getAttribute("data-gh-commit-sha");
           if (shaCm) {
             ui.ghCommitDetailLoading = true;
@@ -15576,7 +15595,7 @@
           var overrideVal = backendCheck.value === defaultBackend ? "" : backendCheck.value;
           var cfgPayload = {
             githubOwner: (document.getElementById("cfgGithubOwnerInp").value || "").trim() || "howiearn53-cyber",
-            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ILMORA-Technology",
+            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ilmora-technologies",
             githubAssetPattern: (document.getElementById("cfgGithubAssetInp").value || "").trim() || ".apk",
             backendBaseUrlOverride: overrideVal,
             backendBaseUrl: overrideVal || defaultBackend,
@@ -15600,7 +15619,7 @@
               showToast("Failed to save service configuration — check URL format");
             }
           } else {
-            ui.nativeConfigCache = Object.assign({ versionName: "1.8.0", versionCode: 9, defaultBackendBaseUrl: defaultBackend }, cfgPayload);
+            ui.nativeConfigCache = Object.assign({ versionName: "1.9.0", versionCode: 10, defaultBackendBaseUrl: defaultBackend }, cfgPayload);
             showToast("Service config updated in session");
           }
           recordAdminAuditLog("Updated Service Config", "Technology", "NativeConfig", (cfgPayload.githubOwner || "-") + "/" + (cfgPayload.githubRepo || "-"), "", cfgPayload.backendBaseUrlOverride ? "Backend Override Set" : (cfgPayload.backendBaseUrl ? "BuildConfig Backend Active" : cfgPayload.githubAssetPattern));

@@ -39,7 +39,7 @@ object IlmoraConfigStore {
   // inside the Android APK. Authenticated writes go exclusively via HTTPS backend.
   // =========================================================================
   const val DEFAULT_GITHUB_OWNER = "howiearn53-cyber"
-  const val DEFAULT_GITHUB_REPO = "ILMORA-Technology"
+  const val DEFAULT_GITHUB_REPO = "ilmora-technologies"
   const val DEFAULT_GITHUB_ASSET_PATTERN = ".apk"
   const val DEFAULT_MANIFEST_URL = ""
   const val DEFAULT_STABLE_MANIFEST_PATH = "APK/version.json"
@@ -161,7 +161,7 @@ object IlmoraConfigStore {
         .ifBlank { DEFAULT_GITHUB_REPO }
     val repo =
       if (owner.equals(DEFAULT_GITHUB_OWNER, ignoreCase = true) &&
-          rawRepo.equals("ilmora-technologies", ignoreCase = true)
+          rawRepo.equals("ILMORA-Technology", ignoreCase = true)
       ) {
         prefs.edit().putString(KEY_GH_REPO, DEFAULT_GITHUB_REPO).apply()
         DEFAULT_GITHUB_REPO
@@ -170,9 +170,9 @@ object IlmoraConfigStore {
       }
     val rawManifestUrl = prefs.getString(KEY_UPDATE_URL, DEFAULT_MANIFEST_URL) ?: DEFAULT_MANIFEST_URL
     val manifestUrl =
-      if (rawManifestUrl.contains("howiearn53-cyber/ilmora-technologies", ignoreCase = true)) {
+      if (rawManifestUrl.contains("howiearn53-cyber/ILMORA-Technology", ignoreCase = true)) {
         val migratedUrl =
-          rawManifestUrl.replace("howiearn53-cyber/ilmora-technologies", "howiearn53-cyber/ILMORA-Technology", ignoreCase = true)
+          rawManifestUrl.replace("howiearn53-cyber/ILMORA-Technology", "howiearn53-cyber/ilmora-technologies", ignoreCase = true)
         prefs.edit().putString(KEY_UPDATE_URL, migratedUrl).apply()
         migratedUrl
       } else {

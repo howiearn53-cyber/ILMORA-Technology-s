@@ -99,7 +99,7 @@ cp "$APK_INPUT" "$RELEASE_DIR/$APK_FILENAME"
 cp "$APK_INPUT" "$UNIFIED_RELEASE_DIR/AASANI-latest.apk"
 
 TODAY="$(date -u +%Y-%m-%d)"
-REPO_SLUG="howiearn53-cyber/ILMORA-Technology"
+REPO_SLUG="howiearn53-cyber/ilmora-technologies"
 APK_URL="https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/${APK_FILENAME}"
 
 node -e '

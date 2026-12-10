@@ -6,10 +6,10 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8787);
-const ILMORA_VERSION_NAME = "1.8.0";
-const ILMORA_VERSION_CODE = 9;
+const ILMORA_VERSION_NAME = "1.9.0";
+const ILMORA_VERSION_CODE = 10;
 const GITHUB_OWNER = validateGitHubSegment(process.env.GITHUB_OWNER || "howiearn53-cyber");
-const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ILMORA-Technology");
+const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ilmora-technologies");
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || "").trim();
 const ILMORA_ADMIN_SECRET = (process.env.ILMORA_ADMIN_SECRET || "").trim();
@@ -78,6 +78,13 @@ function isProtectedRepoPath(repoPath) {
 
 function sha256Hex(bufferOrString) {
   return crypto.createHash("sha256").update(bufferOrString).digest("hex");
+}
+
+function sanitizeSemverVersionName(raw, fallback = "") {
+  const clean = String(raw || "").trim();
+  if (!clean) return fallback;
+  const match = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])/i);
+  return (match && match[1] ? match[1].trim() : "") || fallback;
 }
 
 function verifyAdminHeader(req) {
@@ -530,7 +537,9 @@ async function handleRequest(req, res) {
               low === "aasani.apk" ||
               low === "aasani-latest.apk" ||
               low.startsWith("aasani_v") ||
+              low.startsWith("aasani-v") ||
               low.startsWith("ilmora_v") ||
+              low.startsWith("ilmora-v") ||
               low === "ilmora.apk"
             ) s += 20;
             return s;
@@ -555,15 +564,18 @@ async function handleRequest(req, res) {
         }
         const matchedLocal = store.releases.find((r) => r.releaseTag === rel.tag_name) || latestLocal;
         const rawDigest = String((apkAsset && apkAsset.digest) || "").replace(/^sha256:/i, "");
+        const resolvedSemver =
+          sanitizeSemverVersionName(manifestJson && manifestJson.versionName, "") ||
+          sanitizeSemverVersionName(matchedLocal && matchedLocal.versionName, "") ||
+          sanitizeSemverVersionName(rel.tag_name, "") ||
+          sanitizeSemverVersionName(rel.name, "") ||
+          ILMORA_VERSION_NAME;
         return sendJson(req, res, 200, {
           ok: true,
           source: "backend_github_verified",
           releaseTag: rel.tag_name,
           releaseTitle: rel.name || (manifestJson && manifestJson.releaseTitle) || rel.tag_name,
-          versionName:
-            (manifestJson && manifestJson.versionName) ||
-            (matchedLocal && matchedLocal.versionName) ||
-            String(rel.tag_name || "").replace(/^v/i, ""),
+          versionName: resolvedSemver,
           versionCode: Number(
             (manifestJson && manifestJson.versionCode) ||
               (matchedLocal && matchedLocal.versionCode) ||
@@ -1303,6 +1315,7 @@ module.exports = {
   isProtectedRepoPath,
   verifyApkBufferBasics,
   sha256Hex,
+  sanitizeSemverVersionName,
   hashPasswordScrypt,
   verifyPasswordScrypt,
 };

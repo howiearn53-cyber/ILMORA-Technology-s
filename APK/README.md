@@ -1,22 +1,22 @@
 # ILMORA Technologies — Production APK Release & Update Infrastructure
 
-Official repository: `https://github.com/howiearn53-cyber/ILMORA-Technology`
+Official repository: `https://github.com/howiearn53-cyber/ilmora-technologies`
 Android Application ID (`packageName`): `com.aistudio.ilmora.kxmpzq`
-Current Android APK Release: `versionName = "1.7.0"`, `versionCode = 8` (Companion Web App: `1.7.0`)
+Current Android APK Release: `versionName = "1.9.0"`, `versionCode = 10` (Companion Web App: `1.9.0`)
 
 ## Folder Structure
 
-- `APK/version.json` — Authoritative signed release metadata read by the ILMORA Android app (`raw.githubusercontent.com/.../APK/version.json` + GitHub Releases). Supports Admin-controlled release pinning (`"rollback": true`) without downgrading APKs.
-- `APK/RELEASE_NOTES.md` — Changelog across ILMORA production builds (`v1.0.0` through current release).
+- `APK/version.json` — Authoritative signed release metadata read by the AASANI Android app (`raw.githubusercontent.com/.../APK/version.json` + GitHub Releases). Supports Admin-controlled release pinning (`"rollback": true`) without downgrading APKs.
+- `APK/RELEASE_NOTES.md` — Changelog across AASANI / ILMORA production builds (`v1.0.0` through current release).
 - `APK/RELEASE_CHECKLIST.md` — Repeatable step-by-step release and upgrade verification checklist.
-- `scripts/prepare-release.sh` — Helper script that inspects the compiled APK via `aapt2`/`apksigner`/`sha256sum` and syncs `ILMORA/Release/ILMORA_vX.Y.Z.apk`, `APK/version.json`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt`.
+- `scripts/prepare-release.sh` — Helper script that inspects the compiled APK via `aapt2`/`apksigner`/`sha256sum` and syncs `ILMORA/Release/AASANI_vX.Y.Z.apk`, `release/AASANI-latest.apk`, `APK/version.json`, `ILMORA/Release/release.json`, `release/update-manifest.json`, and `SHA256SUMS.txt`.
 - `APK/WORKFLOW_REFERENCE.yml` — Exact synchronized copy of `.github/workflows/ilmora-release.yml`.
 - `APK/releases/` — Placeholder directory for local staging only; `.apk` binaries are excluded via `.gitignore` and published exclusively as GitHub Release assets.
 
 ## How Production Releases Work
 
 1. **Automated Build & Verification (`.github/workflows/ilmora-release.yml`)**
-   - Triggers manually via **Actions -> ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.7.0`, `v1.7.1`, etc.).
+   - Triggers manually via **Actions -> AASANI by ILMORA Production APK Release -> Run workflow** or automatically on pushing a `v*` Git tag (`v1.9.0`, `v1.9.1`, etc.).
    - Validates `applicationId == com.aistudio.ilmora.kxmpzq`, valid semver `versionName`, and strictly increasing `versionCode` (blocks duplicate/lower builds).
    - Executes unit & Robolectric verification (`gradle :app:testDebugUnitTest`).
    - Decodes the signing keystore into temporary runner storage, signs the APK with APK Signature Scheme v1/v2/v3, runs `apksigner verify` and `aapt2 dump badging`, and computes exact `sha256`, `apkSizeBytes`, and `signingSha256`.

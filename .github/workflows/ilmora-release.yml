@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.8.0)"
+        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.9.0)"
         required: false
         type: string
       mandatory:

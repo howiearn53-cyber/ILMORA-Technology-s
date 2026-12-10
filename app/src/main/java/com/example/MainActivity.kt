@@ -252,7 +252,9 @@ fun IlmoraRootScreen(
         "https://github.com/${cfg.githubOwner}/${cfg.githubRepo}/releases"
       }
     val resolvedVersionCode = if (m != null) m.versionCode else updateUiState.versionCode
-    val resolvedVersionName = if (m != null) m.versionName else updateUiState.versionName
+    val rawVersionName = if (m != null) m.versionName else updateUiState.versionName
+    val resolvedVersionName =
+      UpdateManager.sanitizeSemverVersionName(rawVersionName, BuildConfig.VERSION_NAME)
     val resolvedUpdateAvail = m?.updateAvailable ?: (resolvedVersionCode > BuildConfig.VERSION_CODE)
     val effectiveOk =
       okOverride &&

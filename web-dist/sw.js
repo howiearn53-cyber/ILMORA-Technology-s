@@ -1,4 +1,4 @@
-const CACHE_NAME = "aasani-v1.8.0-b9";
+const CACHE_NAME = "aasani-v1.9.0-b10";
 const CORE_ASSETS = [
   "./",
   "./index.html",

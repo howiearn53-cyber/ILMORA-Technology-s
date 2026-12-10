@@ -2,14 +2,14 @@ AASANI — Life Made Easier. (Web & PWA Deployment Package)
 Developed by ILMORA Technology
 
 Version Synchronization:
-- Web / PWA Bundle Version: 1.8.0 (Build 9 — web-dist/)
-- Companion Android APK: versionName 1.8.0 | versionCode 9 (com.aistudio.ilmora.kxmpzq)
-- Official GitHub Repository: https://github.com/howiearn53-cyber/ILMORA-Technology
+- Web / PWA Bundle Version: 1.9.0 (Build 10 — web-dist/)
+- Companion Android APK: versionName 1.9.0 | versionCode 10 (com.aistudio.ilmora.kxmpzq)
+- Official GitHub Repository: https://github.com/howiearn53-cyber/ilmora-technologies
 
 Included Files:
 - index.html : Complete AASANI customer storefront, Makli FREE COD cart & checkout, Urdu RTL, Dark Mode, Family Shopping List, Smart Shop Assistant, Rider Portal, and Admin Command Center
 - manifest.webmanifest : Installable PWA manifest (AASANI, Soft Blue #1D63D8 / #EEF5FC, extracted logo icons)
-- sw.js : Network-first HTML / cache-first asset service worker (aasani-v1.8.0-b9)
+- sw.js : Network-first HTML / cache-first asset service worker (aasani-v1.9.0-b10)
 - icons/ : aasani-symbol.png (256x256), icon-192.png, icon-512.png, apple-touch-icon.png
 
 Deployment & Security Instructions:

@@ -10,6 +10,7 @@ const {
   isProtectedRepoPath,
   verifyApkBufferBasics,
   sha256Hex,
+  sanitizeSemverVersionName,
 } = require("../server");
 
 function invokeHandler(method, url, bodyObj = null, headers = {}) {
@@ -40,10 +41,17 @@ function invokeHandler(method, url, bodyObj = null, headers = {}) {
 
 test("validates repository segments and blocks traversal", () => {
   assert.equal(validateGitHubSegment("howiearn53-cyber"), "howiearn53-cyber");
-  assert.equal(validateGitHubSegment("ILMORA-Technology"), "ILMORA-Technology");
+  assert.equal(validateGitHubSegment("ilmora-technologies"), "ilmora-technologies");
   assert.throws(() => validateGitHubSegment("../other"));
   assert.equal(normalizeRepoPath("docs/changelog.md"), "docs/changelog.md");
   assert.throws(() => normalizeRepoPath("../../etc/passwd"));
+});
+
+test("sanitizes semver versionName and rejects brand strings like vAASANI", () => {
+  assert.equal(sanitizeSemverVersionName("v1.9.0", "1.9.0"), "1.9.0");
+  assert.equal(sanitizeSemverVersionName("AASANI v1.9.0 (Build 10)", "1.9.0"), "1.9.0");
+  assert.equal(sanitizeSemverVersionName("AASANI", "1.9.0"), "1.9.0");
+  assert.equal(sanitizeSemverVersionName("vAASANI", "1.9.0"), "1.9.0");
 });
 
 test("blocks critical keystore and signing paths from remote write", () => {
@@ -66,13 +74,13 @@ test("verifies APK ZIP header and SHA-256 digest strictly", () => {
   assert.throws(() => verifyApkBufferBasics(Buffer.from("not-apk"), digest, 4));
 });
 
-test("serves /health v1.8.0 and rejects unauthorized /api/github calls without secret", async () => {
+test("serves /health v1.9.0 and rejects unauthorized /api/github calls without secret", async () => {
   const health = await invokeHandler("GET", "/health");
   assert.equal(health.status, 200);
   assert.equal(health.json.ok, true);
-  assert.equal(health.json.version, "1.8.0");
-  assert.equal(health.json.versionCode, 9);
-  assert.equal(health.json.repository, "howiearn53-cyber/ILMORA-Technology");
+  assert.equal(health.json.version, "1.9.0");
+  assert.equal(health.json.versionCode, 10);
+  assert.equal(health.json.repository, "howiearn53-cyber/ilmora-technologies");
 
   const unauth = await invokeHandler("GET", "/api/github/status");
   assert.equal(unauth.json.ok, false);
@@ -81,8 +89,8 @@ test("serves /health v1.8.0 and rejects unauthorized /api/github calls without s
 
 test("records telemetry pings cleanly", async () => {
   const res = await invokeHandler("POST", "/api/updates/telemetry", {
-    versionCode: 9,
-    versionName: "1.8.0",
+    versionCode: 10,
+    versionName: "1.9.0",
   });
   assert.equal(res.status, 200);
   assert.equal(res.json.ok, true);

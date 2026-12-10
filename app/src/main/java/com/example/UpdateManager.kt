@@ -129,7 +129,7 @@ object UpdateManager {
       checkMutex.withLock {
         runCatching {
           if (!ConnectivityObserver(context).isCurrentlyOnline()) {
-            error("No internet connection. Connect to Wi-Fi or mobile data to check for ILMORA updates.")
+            error("No internet connection. Connect to Wi-Fi or mobile data to check for AASANI updates.")
           }
 
           val backendUrl = IlmoraConfigStore.normalizeBackendApiBaseUrl(config.backendBaseUrl)
@@ -649,10 +649,11 @@ object UpdateManager {
     expectedPackageId: String = BuildConfig.APPLICATION_ID,
   ): RemoteVersionManifest {
     val json = IlmoraHttpClient.parseJsonObjectSafe(body, contextLabel = "Update manifest")
-    val versionName =
+    val rawVersionName =
       json.optString("versionName", "").ifBlank {
-        json.optString("latestVersionName", currentVersionName)
+        json.optString("latestVersionName", "")
       }
+    val versionName = sanitizeSemverVersionName(rawVersionName, currentVersionName)
     val versionCode =
       when {
         json.has("versionCode") -> json.optInt("versionCode", currentVersionCode)
@@ -767,7 +768,9 @@ object UpdateManager {
 
     if (isDraft || isPrerelease) {
       return RemoteVersionManifest(
-        versionName = tag.removePrefix("v").removePrefix("V").ifBlank { currentVersionName },
+        versionName =
+          sanitizeSemverVersionName(tag, "")
+            .ifBlank { sanitizeSemverVersionName(relTitle, currentVersionName) },
         versionCode = currentVersionCode,
         minSupportedVersionCode = 1,
         apkDownloadUrl = resolvedApkUrl,
@@ -837,8 +840,14 @@ object UpdateManager {
     }
 
     val metaFromBody = extractMetadataFromReleaseBody(relBody)
-    val parsedTagVersion = tag.removePrefix("v").removePrefix("V").ifBlank { relTitle }
-    val versionName = metaFromBody.versionName ?: parsedTagVersion.ifBlank { currentVersionName }
+    val parsedTagVersion =
+      sanitizeSemverVersionName(tag, "")
+        .ifBlank { sanitizeSemverVersionName(relTitle, "") }
+    val versionName =
+      metaFromBody.versionName
+        ?.let { sanitizeSemverVersionName(it, "") }
+        ?.ifBlank { null }
+        ?: parsedTagVersion.ifBlank { currentVersionName }
     val cleanCompanionSha = normalizeSha256Hex(companionChecksumHex)
     val resolvedSha =
       metaFromBody.apkSha256
@@ -925,7 +934,10 @@ object UpdateManager {
         val key = clean.substring(0, idx).trim().lowercase(Locale.US)
         val valStr = clean.substring(idx + 1).trim()
         when (key) {
-          "versionname", "version_name" -> if (valStr.isNotBlank()) vName = valStr
+          "versionname", "version_name" -> {
+            val cleanSemver = sanitizeSemverVersionName(valStr, "")
+            if (cleanSemver.isNotBlank()) vName = cleanSemver
+          }
           "versioncode", "version_code" -> vCode = valStr.toIntOrNull() ?: vCode
           "minimumsupportedversion", "minsupportedversioncode", "min_supported_version" ->
             minVer = valStr.toIntOrNull() ?: minVer
@@ -948,6 +960,16 @@ object UpdateManager {
       }
     }
     return ParsedReleaseBodyMeta(vName, vCode, minVer, mandatory, imp, apkSha, pkgId, signSha)
+  }
+
+  private val SEMVER_EXTRACT_REGEX =
+    Regex("""(?i)(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])""")
+
+  fun sanitizeSemverVersionName(raw: String, fallback: String = ""): String {
+    val clean = raw.trim()
+    if (clean.isEmpty()) return fallback
+    val match = SEMVER_EXTRACT_REGEX.find(clean)
+    return match?.groupValues?.getOrNull(1)?.trim().orEmpty().ifBlank { fallback }
   }
 
   fun compareSemver(a: String, b: String): Int {

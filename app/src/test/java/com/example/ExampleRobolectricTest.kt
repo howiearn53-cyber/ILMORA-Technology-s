@@ -34,15 +34,15 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createAndroidComposeRule<MainActivity>()
 
   @Test
-  fun `app name and version match AASANI v1_8_0 requirements`() {
+  fun `app name and version match AASANI v1_9_0 requirements`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("AASANI", context.getString(R.string.app_name))
-    assertEquals("1.8.0", BuildConfig.VERSION_NAME)
-    assertEquals(9, BuildConfig.VERSION_CODE)
+    assertEquals("1.9.0", BuildConfig.VERSION_NAME)
+    assertEquals(10, BuildConfig.VERSION_CODE)
   }
 
   @Test
-  fun `bundled upgraded HTML asset exists and enforces v1_8_0 AASANI UI, zero-auth customer UX, and BI features`() {
+  fun `bundled upgraded HTML asset exists and enforces v1_9_0 AASANI UI, zero-auth customer UX, and BI features`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
     val required =
@@ -155,7 +155,7 @@ class ExampleRobolectricTest {
         "adminAuditLogs",
         // Part 4 & Part 5: GitHub Control Center, Release Management & In-App Update System
         "howiearn53-cyber",
-        "ILMORA-Technology",
+        "ilmora-technologies",
         "GitHub Control Center",
         "App Update Management",
         "renderInAppUpdateBanner",
@@ -220,7 +220,7 @@ class ExampleRobolectricTest {
         "toggleAutoUpdateBtn",
         "Faheem7213",
         "ADMIN_PASSWORD",
-        "ilmora-technologies",
+        "ILMORA-Technology",
         "staffBackendUrlInp",
         "staffBackendBox",
         "ilmora_admin",
@@ -515,25 +515,25 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `config store defaults to official ilmora github repo, migrates legacy name, and enforces remind later cooldown`() {
+  fun `config store defaults to official ilmora-technologies repo, migrates legacy ILMORA-Technology, and enforces remind later cooldown`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val initial = IlmoraConfigStore.loadConfig(context)
     assertEquals("howiearn53-cyber", initial.githubOwner)
-    assertEquals("ILMORA-Technology", initial.githubRepo)
+    assertEquals("ilmora-technologies", initial.githubRepo)
 
-    // Verify automatic migration if older app saved legacy "ilmora-technologies"
+    // Verify automatic migration if older app saved legacy "ILMORA-Technology"
     IlmoraConfigStore.saveConfig(
       context,
       IlmoraNativeConfig(
         githubOwner = "howiearn53-cyber",
-        githubRepo = "ilmora-technologies",
-        updateManifestUrl = "https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json",
+        githubRepo = "ILMORA-Technology",
+        updateManifestUrl = "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
       ),
     )
     val migrated = IlmoraConfigStore.loadConfig(context)
-    assertEquals("ILMORA-Technology", migrated.githubRepo)
+    assertEquals("ilmora-technologies", migrated.githubRepo)
     assertEquals(
-      "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
+      "https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json",
       migrated.updateManifestUrl,
     )
 
@@ -1135,12 +1135,12 @@ class ExampleRobolectricTest {
           {
             "name": "app-release-unsigned.apk",
             "size": 19000000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/app-release-unsigned.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/app-release-unsigned.apk"
           },
           {
             "name": "aasani.apk",
             "size": 21500000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/aasani.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/aasani.apk"
           }
         ]
         """.trimIndent()
@@ -1155,18 +1155,18 @@ class ExampleRobolectricTest {
           {
             "name": "AASANI-debug.apk",
             "size": 24000000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/AASANI-debug.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/AASANI-debug.apk"
           },
           {
-            "name": "AASANI_v1.8.0.apk",
+            "name": "AASANI_v1.9.0.apk",
             "size": 22200000,
-            "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/download/v1.8.0/AASANI_v1.8.0.apk"
+            "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/AASANI_v1.9.0.apk"
           }
         ]
         """.trimIndent()
       )
     val pickedVersioned = UpdateManager.selectPreferredApkAsset(assetsWithVersioned, ".apk")
-    assertEquals("AASANI_v1.8.0.apk", pickedVersioned?.name)
+    assertEquals("AASANI_v1.9.0.apk", pickedVersioned?.name)
   }
 
   @Test
@@ -1284,7 +1284,7 @@ class ExampleRobolectricTest {
   fun `update manager produces actionable privacy-clean error messages for download and verification failures`() {
     val msg404 =
       UpdateManager.toUserFriendlyErrorMessage(
-        IllegalStateException("GitHub Release 'v1.8.0' (AASANI_v1.8.0.apk) does not exist yet on howiearn53-cyber/ILMORA-Technology (HTTP 404)."),
+        IllegalStateException("GitHub Release 'v1.9.0' (AASANI_v1.9.0.apk) does not exist yet on howiearn53-cyber/ilmora-technologies (HTTP 404)."),
         isVerification = false,
       )
     assertTrue(msg404.contains("HTTP 404"))
@@ -1415,6 +1415,59 @@ class ExampleRobolectricTest {
       "Duplicate #finReportTypeSel must be removed from Finance",
       html.contains("finReportTypeSel"),
     )
+  }
+
+  @Test
+  fun `update manager rejects non-semver brand strings so vAASANI never appears as a version`() {
+    assertEquals("1.9.0", UpdateManager.sanitizeSemverVersionName("v1.9.0", "1.0.0"))
+    assertEquals("1.9.0", UpdateManager.sanitizeSemverVersionName("AASANI v1.9.0 (Build 10)", "1.0.0"))
+    assertEquals("1.0.0", UpdateManager.sanitizeSemverVersionName("AASANI", "1.0.0"))
+    assertEquals("1.0.0", UpdateManager.sanitizeSemverVersionName("vAASANI", "1.0.0"))
+
+    val nonSemverRelease =
+      UpdateManager.parseGitHubReleaseJson(
+        releaseRaw =
+          """
+          {
+            "tag_name": "AASANI",
+            "name": "AASANI Latest Release",
+            "body": "versionName: vAASANI\nversionCode: 11\napkSha256: ${"c".repeat(64)}",
+            "assets": [
+              {
+                "name": "AASANI_v1.9.0.apk",
+                "size": 22500000,
+                "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/AASANI/AASANI_v1.9.0.apk"
+              }
+            ]
+          }
+          """.trimIndent(),
+        currentVersionCode = 10,
+        currentVersionName = "1.9.0",
+      )
+    assertFalse("Brand name must never leak into versionName", nonSemverRelease.versionName.contains("AASANI", ignoreCase = true))
+    assertEquals("1.9.0", nonSemverRelease.versionName)
+
+    val taggedTitleRelease =
+      UpdateManager.parseGitHubReleaseJson(
+        releaseRaw =
+          """
+          {
+            "tag_name": "release-latest",
+            "name": "AASANI v2.0.0",
+            "body": "versionCode: 11\napkSha256: ${"d".repeat(64)}",
+            "assets": [
+              {
+                "name": "AASANI_v2.0.0.apk",
+                "size": 22600000,
+                "browser_download_url": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/release-latest/AASANI_v2.0.0.apk"
+              }
+            ]
+          }
+          """.trimIndent(),
+        currentVersionCode = 10,
+        currentVersionName = "1.9.0",
+      )
+    assertEquals("2.0.0", taggedTitleRelease.versionName)
   }
 
   @Test
