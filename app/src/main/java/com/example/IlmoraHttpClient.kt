@@ -73,7 +73,7 @@ object IlmoraHttpClient {
     }
 
     if (code == 401 || code == 403) {
-      return "GitHub rejected the request (HTTP $code). Ensure the repository is public or configure a secure backend proxy."
+      return "Remote endpoint rejected the request (HTTP $code). For private repositories, configure the public Cloudflare R2 manifest or Secure Backend."
     }
 
     return jsonMsg.ifBlank { "GitHub API returned HTTP $code." }

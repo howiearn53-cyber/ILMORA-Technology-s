@@ -34,6 +34,15 @@ android {
       .replace("\\", "\\\\")
       .replace("\"", "\\\"")
     buildConfigField("String", "ILMORA_BACKEND_BASE_URL", "\"$configuredBackendUrl\"")
+
+    val configuredManifestUrl = (
+      dotEnvProps.getProperty("ILMORA_UPDATE_MANIFEST_URL")
+        ?: System.getenv("ILMORA_UPDATE_MANIFEST_URL")
+        ?: ""
+    ).trim().trim('"')
+      .replace("\\", "\\\\")
+      .replace("\"", "\\\"")
+    buildConfigField("String", "ILMORA_UPDATE_MANIFEST_URL", "\"$configuredManifestUrl\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -91,6 +100,7 @@ secrets {
   defaultPropertiesFileName = ".env.example"
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
   ignoreList.add("ILMORA_BACKEND_BASE_URL")
+  ignoreList.add("ILMORA_UPDATE_MANIFEST_URL")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

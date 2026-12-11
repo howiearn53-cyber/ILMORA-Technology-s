@@ -520,18 +520,19 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `config store defaults to official ILMORA-Technology-s repo, migrates legacy repos, caches manifest, and enforces remind later cooldown`() {
+  fun `config store defaults to official ILMORA-Technology-s repo, purges private raw GitHub URLs, caches manifest, and enforces remind later cooldown`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     context.getSharedPreferences("ilmora_native_config_v1", Context.MODE_PRIVATE).edit().clear().commit()
     val initial = IlmoraConfigStore.loadConfig(context)
     assertEquals("howiearn53-cyber", initial.githubOwner)
     assertEquals("ILMORA-Technology-s", initial.githubRepo)
+    assertEquals(IlmoraConfigStore.DEFAULT_MANIFEST_URL, initial.updateManifestUrl)
     assertEquals(
-      "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json",
-      initial.updateManifestUrl,
+      "53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83",
+      IlmoraConfigStore.APPROVED_RELEASE_SIGNING_SHA256,
     )
 
-    // Verify automatic migration if older app saved legacy "ILMORA-Technology"
+    // Verify automatic repo migration and purge of stale private GitHub raw URLs
     IlmoraConfigStore.saveConfig(
       context,
       IlmoraNativeConfig(
@@ -542,12 +543,8 @@ class ExampleRobolectricTest {
     )
     val migratedOld = IlmoraConfigStore.loadConfig(context)
     assertEquals("ILMORA-Technology-s", migratedOld.githubRepo)
-    assertEquals(
-      "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/latest/download/version.json",
-      migratedOld.updateManifestUrl,
-    )
+    assertEquals(IlmoraConfigStore.DEFAULT_MANIFEST_URL, migratedOld.updateManifestUrl)
 
-    // Verify automatic migration if older app saved previous "ilmora-technologies"
     IlmoraConfigStore.saveConfig(
       context,
       IlmoraNativeConfig(
@@ -558,10 +555,17 @@ class ExampleRobolectricTest {
     )
     val migratedPrev = IlmoraConfigStore.loadConfig(context)
     assertEquals("ILMORA-Technology-s", migratedPrev.githubRepo)
-    assertEquals(
-      "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/APK/version.json",
-      migratedPrev.updateManifestUrl,
+    assertEquals(IlmoraConfigStore.DEFAULT_MANIFEST_URL, migratedPrev.updateManifestUrl)
+
+    // Public Cloudflare R2 manifest URL override persists cleanly and activates update source
+    IlmoraConfigStore.updateFromJson(
+      context,
+      JSONObject().put("updateManifestUrlOverride", "https://updates.ilmora.pk/aasani/manifest.json").toString(),
     )
+    val r2Cfg = IlmoraConfigStore.loadConfig(context)
+    assertEquals("https://updates.ilmora.pk/aasani/manifest.json", r2Cfg.updateManifestUrl)
+    assertEquals("https://updates.ilmora.pk/aasani/manifest.json", r2Cfg.updateManifestUrlOverride)
+    assertTrue(IlmoraConfigStore.isUpdateSourceConfigured(r2Cfg))
 
     // Verify manifest offline cache persistence
     val sampleCache = """{"version":"1.9.0","version_code":10}"""
@@ -1144,12 +1148,23 @@ class ExampleRobolectricTest {
       assertTrue(htmlMsg.contains("HTML", ignoreCase = true))
       assertFalse(htmlMsg.contains("cannot be converted to JSONObject", ignoreCase = true))
 
-      // Direct release .json asset URLs remain valid while repo root web pages are rejected
+      // Public Cloudflare R2 manifest URLs and external release JSON URLs remain valid while private repo pages are rejected
       assertEquals(
-        "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
+        "https://updates.ilmora.pk/aasani/manifest.json",
+        IlmoraConfigStore.validateManifestUrl("https://updates.ilmora.pk/aasani/manifest.json"),
+      )
+      assertEquals(
+        "https://github.com/other-org/public-releases/releases/latest/download/version.json",
         IlmoraConfigStore.validateManifestUrl(
-          "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json"
+          "https://github.com/other-org/public-releases/releases/latest/download/version.json"
         ),
+      )
+      assertTrue(
+        runCatching {
+          IlmoraConfigStore.validateManifestUrl(
+            "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json"
+          )
+        }.isFailure
       )
       assertTrue(
         runCatching {
@@ -1583,6 +1598,71 @@ class ExampleRobolectricTest {
     assertEquals(11, releaseWithBrandOnlyTagAndTitle.versionCode)
     assertEquals(sha, releaseWithBrandOnlyTagAndTitle.apkSha256)
   }
+
+  @Test
+  fun `requiresMinVersionLock only locks app when below minimumSupportedVersion and failed checks never block normal usage`() =
+    runBlocking {
+      val context = ApplicationProvider.getApplicationContext<Context>()
+      val sha = "a".repeat(64)
+
+      // 1. force_update=true while version >= minimum_supported_version => mandatory=true, requiresMinVersionLock=false
+      val forceWithoutMinLock =
+        UpdateManager.parseManifestJson(
+          body =
+            """
+            {
+              "app_name": "AASANI",
+              "version": "2.0.0",
+              "version_code": 11,
+              "minimum_supported_version": "1.9.0",
+              "minimum_supported_version_code": 10,
+              "force_update": true,
+              "download_url": "https://updates.ilmora.pk/releases/2.0.0/AASANI.apk",
+              "sha256": "$sha"
+            }
+            """.trimIndent(),
+          currentVersionCode = 10,
+          currentVersionName = "1.9.0",
+        )
+      assertTrue(forceWithoutMinLock.mandatory)
+      assertFalse(forceWithoutMinLock.requiresMinVersionLock)
+
+      // 2. Below minimum_supported_version => both mandatory=true and requiresMinVersionLock=true
+      val belowMinLocked =
+        UpdateManager.parseManifestJson(
+          body =
+            """
+            {
+              "app_name": "AASANI",
+              "version": "2.1.0",
+              "version_code": 12,
+              "minimum_supported_version": "2.0.0",
+              "minimum_supported_version_code": 11,
+              "force_update": false,
+              "download_url": "https://updates.ilmora.pk/releases/2.1.0/AASANI.apk",
+              "sha256": "$sha"
+            }
+            """.trimIndent(),
+          currentVersionCode = 10,
+          currentVersionName = "1.9.0",
+        )
+      assertTrue(belowMinLocked.mandatory)
+      assertTrue(belowMinLocked.requiresMinVersionLock)
+
+      // 3. When private repo has no R2 manifest or backend configured, checkForUpdates fails gracefully without blocking app
+      context.getSharedPreferences("ilmora_native_config_v1", Context.MODE_PRIVATE).edit().clear().commit()
+      val checkResult = UpdateManager.checkForUpdates(context)
+      if (IlmoraConfigStore.DEFAULT_MANIFEST_URL.isEmpty() && IlmoraConfigStore.DEFAULT_BACKEND_URL.isEmpty()) {
+        assertTrue(checkResult.isFailure)
+        val errMsg = checkResult.exceptionOrNull()?.message.orEmpty()
+        assertFalse(errMsg.contains("<!DOCTYPE", ignoreCase = true))
+        assertTrue(errMsg.contains("R2", ignoreCase = true) || errMsg.contains("internet", ignoreCase = true))
+      }
+
+      val html = context.assets.open("index.html").bufferedReader().use { it.readText() }
+      assertTrue(html.contains("requiresMinVersionLock: !!upd.requiresMinVersionLock"))
+      assertTrue(html.contains("hideCloseBtn: !!(st.requiresMinVersionLock || st.isBusyDownload)"))
+    }
 
   @Test
   fun `main activity renders webview host`() {

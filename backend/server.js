@@ -21,6 +21,7 @@ const ADMIN_SESSION_SIGNING_KEY = (process.env.ILMORA_ADMIN_SESSION_SECRET || ""
 const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 const EXPECTED_PACKAGE_ID = (process.env.EXPECTED_PACKAGE_ID || "com.aistudio.ilmora.kxmpzq").trim();
 const EXPECTED_SIGNING_SHA256 = (process.env.EXPECTED_SIGNING_SHA256 || "").trim().toUpperCase();
+const UPDATE_MANIFEST_URL = (process.env.UPDATE_MANIFEST_URL || "").trim();
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
   .split(",")
   .map((s) => s.trim())
@@ -509,6 +510,7 @@ async function handleRequest(req, res) {
         repository: `${GITHUB_OWNER}/${GITHUB_REPO}`,
         expectedPackageId: EXPECTED_PACKAGE_ID,
         githubTokenConfigured: Boolean(GITHUB_TOKEN),
+        updateManifestConfigured: Boolean(UPDATE_MANIFEST_URL),
         adminSecretConfigured: Boolean(ILMORA_ADMIN_SECRET),
         writeOperationsReady: Boolean(GITHUB_TOKEN && ILMORA_ADMIN_SECRET),
       });
@@ -518,7 +520,74 @@ async function handleRequest(req, res) {
       const store = readReleasesStore();
       const latestLocal = store.releases[0] || null;
 
-      // Refresh against public/authenticated GitHub Releases API to verify latest published release
+      if (UPDATE_MANIFEST_URL && UPDATE_MANIFEST_URL.startsWith("https://")) {
+        try {
+          const r2Res = await fetch(UPDATE_MANIFEST_URL, {
+            headers: {
+              Accept: "application/json",
+              "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}`,
+            },
+          });
+          if (r2Res.ok) {
+            const mf = await r2Res.json();
+            if (mf && typeof mf === "object" && (mf.version || mf.versionName) && (mf.download_url || mf.apkDownloadUrl || mf.apkUrl)) {
+              const r2Semver = sanitizeSemverVersionName(mf.version || mf.versionName, ILMORA_VERSION_NAME);
+              const r2Code = Number(mf.version_code || mf.versionCode || 0);
+              const r2MinCode = Number(
+                mf.minimum_supported_version_code ||
+                  (typeof mf.minimumSupportedVersion === "number" ? mf.minimumSupportedVersion : 0) ||
+                  (typeof mf.minimum_supported_version === "number" ? mf.minimum_supported_version : 0) ||
+                  1
+              );
+              const r2MinVersion =
+                typeof mf.minimum_supported_version === "string"
+                  ? sanitizeSemverVersionName(mf.minimum_supported_version, "1.0.0")
+                  : "1.0.0";
+              const r2Force = Boolean(mf.force_update || mf.mandatoryUpdate || mf.mandatory);
+              const r2Url = String(mf.download_url || mf.apkDownloadUrl || mf.apkUrl || "").trim();
+              const r2Sha = String(mf.sha256 || mf.apkSha256 || "").trim().toLowerCase();
+              const r2Notes = String(mf.release_notes || mf.releaseNotes || "").trim();
+              const r2PublishedAt = String(mf.published_at || mf.publishedAt || "").trim();
+              return sendJson(req, res, 200, {
+                ok: true,
+                source: "cloudflare_r2_manifest",
+                app_name: "AASANI",
+                version: r2Semver,
+                version_code: r2Code,
+                minimum_supported_version: r2MinVersion,
+                minimum_supported_version_code: r2MinCode,
+                force_update: r2Force,
+                release_notes: r2Notes,
+                download_url: r2Url,
+                published_at: r2PublishedAt,
+                releaseTag: mf.releaseTag || `v${r2Semver}`,
+                releaseTitle: mf.releaseTitle || `AASANI v${r2Semver} (Build ${r2Code})`,
+                versionName: r2Semver,
+                versionCode: r2Code,
+                minimumSupportedVersion: r2MinCode,
+                mandatoryUpdate: r2Force,
+                importance: mf.importance || (r2Force ? "mandatory" : "optional"),
+                releaseNotes: r2Notes,
+                releaseDate: String(r2PublishedAt || mf.releaseDate || "").slice(0, 10),
+                apkDownloadUrl: r2Url,
+                apkUrl: r2Url,
+                apkSizeBytes: Number(mf.apkSizeBytes || 0),
+                apkSha256: r2Sha,
+                sha256: r2Sha,
+                applicationName: "AASANI",
+                packageName: EXPECTED_PACKAGE_ID,
+                packageId: EXPECTED_PACKAGE_ID,
+                mandatory: r2Force,
+                signingSha256: String(mf.signingSha256 || EXPECTED_SIGNING_SHA256 || ""),
+              });
+            }
+          }
+        } catch {
+          // Fall through to authenticated private GitHub Releases / local cache
+        }
+      }
+
+      // Refresh against authenticated GitHub Releases API (supports private repo when GITHUB_TOKEN is set)
       const ghResp = await githubFetch(
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`
       );
@@ -562,13 +631,16 @@ async function handleRequest(req, res) {
             manifestJson = null;
           }
         }
-        if (!manifestJson) {
+        if (!manifestJson && GITHUB_TOKEN) {
           try {
-            const rawMfRes = await fetch(
-              `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_DEFAULT_BRANCH}/version-manifest.json`,
-              { headers: { "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}` } }
+            const contentsRes = await githubFetch(
+              `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/version-manifest.json?ref=${encodeURIComponent(GITHUB_DEFAULT_BRANCH)}`
             );
-            if (rawMfRes.ok) manifestJson = await rawMfRes.json();
+            if (contentsRes.ok && contentsRes.json && contentsRes.json.content) {
+              manifestJson = JSON.parse(
+                Buffer.from(String(contentsRes.json.content).replace(/\s+/g, ""), "base64").toString("utf8")
+              );
+            }
           } catch {
             manifestJson = null;
           }

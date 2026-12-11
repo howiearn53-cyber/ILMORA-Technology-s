@@ -76,7 +76,8 @@ Copy `backend/.env.example` to `backend/.env` (never commit `.env`) or configure
 | `ILMORA_ADMIN_PASSWORD_HASH` | Optional (if pre-seeding) | Pre-hashed `scrypt$<saltHex>$<hashHex>` Admin password for fixed username `admin`. If omitted on first boot, `/api/admin/auth/setup` allows a single one-time password setup from the Admin Sign-In screen before locking permanently. |
 | `ILMORA_ADMIN_SESSION_SECRET` | Recommended | Dedicated secret used to sign Admin `Bearer` session tokens (`8h` TTL) |
 | `EXPECTED_PACKAGE_ID` | Yes | `com.aistudio.ilmora.kxmpzq` |
-| `EXPECTED_SIGNING_SHA256` | Recommended | Expected signing certificate SHA-256 fingerprint |
+| `EXPECTED_SIGNING_SHA256` | Recommended | `53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83` |
+| `UPDATE_MANIFEST_URL` | Recommended | Permanent public Cloudflare R2 manifest URL (`https://<your-r2-domain>/aasani/manifest.json`) |
 | `ALLOWED_ORIGINS` | Optional | Comma-separated HTTPS origins allowed for browser CORS (empty blocks cross-origin browser calls) |
 
 ### 2. Running Locally or on a Host
@@ -92,24 +93,25 @@ Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in 
 
 ---
 
-## GitHub Releases & Android APK Update Configuration
+## GitHub Releases, Cloudflare R2 & Android APK Update Configuration
 
 ### Release Pipeline (`.github/workflows/ilmora-release.yml`) & Local Helper (`scripts/prepare-release.sh`)
-- Triggered manually via GitHub Actions or on pushing a `v*` tag (e.g., `v1.9.0`), or locally via `./scripts/prepare-release.sh` (see `APK/RELEASE_CHECKLIST.md`).
-- Verifies `applicationId == com.aistudio.ilmora.kxmpzq`, semver `versionName`, strictly increasing `versionCode`, and runs JVM/Robolectric tests (`:app:testDebugUnitTest`).
-- Signs the APK using temporary runner keystore decoding, verifies signatures with `apksigner`, computes and syncs `sha256`, `apkSizeBytes`, and `signingSha256` across `APK/version.json`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt`, and pauses at the protected **`ilmora-production`** GitHub Environment for Admin reviewer approval before publishing to GitHub Releases.
+- Repository `howiearn53-cyber/ILMORA-Technology-s` stays **Private**; customer updates are served via public **Cloudflare R2** (`releases/<versionName>/AASANI.apk` immutable + `aasani/manifest.json` updated atomically last).
+- Validates `applicationId == com.aistudio.ilmora.kxmpzq`, semver `versionName`, strictly increasing `versionCode`, approved keystore certificate SHA-256 (`53:CB:52:3F:...`, never ephemeral keystores), and runs `:app:testDebugUnitTest`.
+- Signs `:app:assembleRelease` directly with the approved keystore, verifies signatures with `apksigner` & `aapt2`, pauses at **`ilmora-production`** for Admin approval, uploads the immutable APK to R2, verifies its public HTTPS SHA-256, creates a private GitHub Release archive, and finally updates `aasani/manifest.json`.
 
 ### Required GitHub Actions Secrets (Repo Settings -> Secrets and variables -> Actions)
-- `ILMORA_KEYSTORE_BASE64`: Single-line Base64 encoding of your signing keystore.
+- `ILMORA_KEYSTORE_BASE64`: Single-line Base64 encoding of your approved signing keystore.
 - `ILMORA_KEYSTORE_PASSWORD`: Keystore password.
-- `ILMORA_KEY_ALIAS`: Key alias inside the keystore.
+- `ILMORA_KEY_ALIAS`: Key alias inside the keystore (`androiddebugkey` or matching production alias).
 - `ILMORA_KEY_PASSWORD`: Private key password.
+- `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `CLOUDFLARE_R2_BUCKET`, `CLOUDFLARE_R2_PUBLIC_BASE_URL`: Cloudflare R2 credentials and public HTTPS base URL.
 
-> Never commit `.keystore`, `.jks`, `.env`, passwords, or tokens to Git.
+> Never commit `.keystore`, `.jks`, `.env`, passwords, R2 keys, or tokens to Git.
 
 ### In-App Update Verification (`UpdateManager.kt`)
-- Automatic + manual update architecture: `autoUpdateEnabled` defaults to `true`, running `WorkManager` (`UpdateCheckWorker.kt`) every **6 hours** plus rate-limited foreground checks on app launch, resume, and network recovery across `https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json`, `APK/version.json`, `https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology-s/releases/latest`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt` (with offline cached manifest fallback). Customers can also check anytime via **Customer Menu (`⋮`) -> App Update**.
-- Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match (blocking any untrusted/missing checksum release before launching Android's package installer), and matching **signing certificate fingerprint**.
+- Automatic + manual update architecture: `autoUpdateEnabled` defaults to `true`, running `WorkManager` (`UpdateCheckWorker.kt`) every **6 hours** plus rate-limited foreground checks against `BuildConfig.ILMORA_UPDATE_MANIFEST_URL` (Cloudflare R2 `aasani/manifest.json`) or optional Secure Backend `/api/updates/latest`, with offline cached manifest fallback. Failed/offline update checks never block normal app usage.
+- Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match, matching **signing certificate fingerprint**, optional vs mandatory (`minimum_supported_version` lock) prompts, and `FileProvider` install handoff.
 
 ---
 

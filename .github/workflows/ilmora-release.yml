@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.9.0)"
+        description: "Optional Git tag (defaults to v<versionName>, e.g. v1.9.1)"
         required: false
         type: string
       mandatory:
-        description: "Force older app installations to update before continuing"
+        description: "Force older app installations to update"
         required: false
         default: false
         type: boolean
@@ -22,9 +22,14 @@ on:
           - important
           - mandatory
       min_supported_version:
-        description: "Minimum supported Android versionCode (integer)"
+        description: "Minimum supported Android versionCode (integer, locks older builds)"
         required: false
         default: "1"
+        type: string
+      min_supported_semver:
+        description: "Minimum supported semantic versionName (e.g. 1.0.0)"
+        required: false
+        default: "1.0.0"
         type: string
       release_notes:
         description: "Custom release notes (falls back to APK/RELEASE_NOTES.md when empty)"
@@ -37,6 +42,9 @@ on:
 concurrency:
   group: ilmora-production-release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  APPROVED_SIGNING_SHA256: "53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83"
 
 jobs:
   build_and_verify:
@@ -54,7 +62,7 @@ jobs:
       signing_sha256: ${{ steps.verify_apk.outputs.signing_sha256 }}
 
     steps:
-      - name: Checkout repository
+      - name: Checkout private repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -78,39 +86,63 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Validate required signing secrets & keystore
+      - name: Validate required signing & Cloudflare R2 secrets and approved certificate
+        id: validate_secrets
         env:
           KEYSTORE_B64: ${{ secrets.ILMORA_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ILMORA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ILMORA_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ILMORA_KEY_PASSWORD }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          R2_SECRET: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.CLOUDFLARE_R2_PUBLIC_BASE_URL }}
         run: |
           set -euo pipefail
-          for var_name in KEYSTORE_B64 KEYSTORE_PASS KEY_ALIAS KEY_PASS; do
+          for var_name in KEYSTORE_B64 KEYSTORE_PASS KEY_ALIAS KEY_PASS CF_ACCOUNT_ID R2_KEY_ID R2_SECRET R2_BUCKET R2_PUBLIC_BASE; do
             if [ -z "${!var_name:-}" ]; then
-              echo "::error::Missing required GitHub secret mapped to $var_name. Configure ILMORA_KEYSTORE_BASE64, ILMORA_KEYSTORE_PASSWORD, ILMORA_KEY_ALIAS, and ILMORA_KEY_PASSWORD."
+              echo "::error::Missing required GitHub secret mapped to $var_name. Configure ILMORA_KEYSTORE_BASE64, ILMORA_KEYSTORE_PASSWORD, ILMORA_KEY_ALIAS, ILMORA_KEY_PASSWORD, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_R2_ACCESS_KEY_ID, CLOUDFLARE_R2_SECRET_ACCESS_KEY, CLOUDFLARE_R2_BUCKET, and CLOUDFLARE_R2_PUBLIC_BASE_URL."
               exit 1
             fi
           done
+
+          R2_BASE="${R2_PUBLIC_BASE%/}"
+          if ! [[ "$R2_BASE" =~ ^https://[^[:space:]]+$ ]]; then
+            echo "::error::CLOUDFLARE_R2_PUBLIC_BASE_URL must be a valid https:// base URL without spaces."
+            exit 1
+          fi
+          echo "R2_PUBLIC_BASE_NORMALIZED=$R2_BASE" >> "$GITHUB_ENV"
 
           KEYSTORE_FILE="$RUNNER_TEMP/ilmora-release.keystore"
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
           chmod 600 "$KEYSTORE_FILE"
 
-          if ! keytool -list \
+          KEYTOOL_OUT=$(keytool -list -v \
             -keystore "$KEYSTORE_FILE" \
             -storepass "$KEYSTORE_PASS" \
-            -alias "$KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::Configured ILMORA_KEY_ALIAS or ILMORA_KEYSTORE_PASSWORD could not unlock the decoded keystore."
+            -alias "$KEY_ALIAS" 2>&1) || {
+              echo "::error::Configured ILMORA_KEY_ALIAS or ILMORA_KEYSTORE_PASSWORD could not unlock ILMORA_KEYSTORE_BASE64."
+              exit 1
+            }
+
+          KEYSTORE_CERT_SHA=$(printf '%s\n' "$KEYTOOL_OUT" | sed -nE 's/.*SHA256:[[:space:]]*([0-9a-fA-F:]+).*/\1/p' | head -n1 | tr '[:lower:]' '[:upper:]')
+          if [ "$KEYSTORE_CERT_SHA" != "$APPROVED_SIGNING_SHA256" ]; then
+            echo "::error::Keystore certificate SHA-256 mismatch! Found '$KEYSTORE_CERT_SHA', expected approved certificate '$APPROVED_SIGNING_SHA256'. Rejecting release to preserve upgrade continuity."
             exit 1
           fi
-          echo "Signing keystore and alias validated without exposing secret values."
+          echo "Signing keystore, alias, and approved SHA-256 certificate validated without exposing secrets."
 
-      - name: Extract and validate build metadata
+      - name: Extract and validate build metadata & monotonic versionCode
         id: meta
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ github.event.inputs.release_tag }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
         run: |
           set -euo pipefail
           APP_ID=$(sed -nE 's/^[[:space:]]*applicationId[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' app/build.gradle.kts | head -n1)
@@ -143,7 +175,6 @@ jobs:
             exit 1
           fi
 
-          # Enforce strictly increasing versionCode against existing published GitHub Releases
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::GitHub Release '$RELEASE_TAG' already exists. Bump versionCode and versionName before releasing."
             exit 1
@@ -163,6 +194,30 @@ jobs:
             fi
           fi
 
+          # Check live Cloudflare R2 manifest version_code monotonicity & APK object immutability
+          LIVE_MANIFEST_FILE="$RUNNER_TEMP/live-r2-manifest.json"
+          if curl -fsSL "${R2_PUBLIC_BASE_NORMALIZED}/aasani/manifest.json" -o "$LIVE_MANIFEST_FILE" 2>/dev/null; then
+            LIVE_R2_CODE=$(node -e '
+              const fs = require("fs");
+              try {
+                const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (j.rollback) { console.log(0); process.exit(0); }
+                console.log(Number(j.version_code || j.versionCode || 0));
+              } catch { console.log(0); }
+            ' "$LIVE_MANIFEST_FILE")
+            if [ "$LIVE_R2_CODE" -ge "$VERSION_CODE" ]; then
+              echo "::error::Build versionCode ($VERSION_CODE) must be strictly higher than live R2 manifest versionCode ($LIVE_R2_CODE)."
+              exit 1
+            fi
+          fi
+
+          R2_ENDPOINT="https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          R2_APK_KEY="releases/${VERSION_NAME}/AASANI.apk"
+          if aws s3api head-object --bucket "$R2_BUCKET" --key "$R2_APK_KEY" --endpoint-url "$R2_ENDPOINT" >/dev/null 2>&1; then
+            echo "::error::Immutable R2 release path '$R2_APK_KEY' already exists in bucket '$R2_BUCKET'. Increment versionName before releasing."
+            exit 1
+          fi
+
           APK_FILENAME="AASANI_v${VERSION_NAME}.apk"
           echo "app_id=$APP_ID" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -176,12 +231,14 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest --no-daemon
 
-      - name: Build and sign release APK
+      - name: Build and sign release APK using approved keystore directly
         id: build_apk
         env:
           KEYSTORE_PASS: ${{ secrets.ILMORA_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ILMORA_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ILMORA_KEY_PASSWORD }}
+          ILMORA_UPDATE_MANIFEST_URL: "${{ vars.ILMORA_UPDATE_MANIFEST_URL || '' }}"
+          ILMORA_BACKEND_BASE_URL: "${{ vars.ILMORA_BACKEND_BASE_URL || '' }}"
         run: |
           set -euo pipefail
           KEYSTORE_FILE="$RUNNER_TEMP/ilmora-release.keystore"
@@ -192,55 +249,46 @@ jobs:
           fi
           echo "BUILD_TOOLS_DIR=$BUILD_TOOLS_DIR" >> "$GITHUB_ENV"
 
+          if [ -z "${ILMORA_UPDATE_MANIFEST_URL:-}" ]; then
+            export ILMORA_UPDATE_MANIFEST_URL="${R2_PUBLIC_BASE_NORMALIZED}/aasani/manifest.json"
+          fi
+
           mkdir -p "$RUNNER_TEMP/release-out"
           FINAL_APK="$RUNNER_TEMP/release-out/${{ steps.meta.outputs.apk_filename }}"
 
-          if [ "$KEY_ALIAS" = "upload" ]; then
-            export KEYSTORE_PATH="$KEYSTORE_FILE"
-            export STORE_PASSWORD="$KEYSTORE_PASS"
-            export KEY_PASSWORD="$KEY_PASS"
-            ./gradlew :app:assembleRelease --no-daemon
-            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
-            cp "$BUILT_APK" "$FINAL_APK"
-          else
-            # Keep app/build.gradle.kts signingConfigs untouched while supporting key aliases such as androiddebugkey
-            TMP_PASS="ilmora_tmp_build_only_123"
-            TMP_JKS="$RUNNER_TEMP/ephemeral-upload.jks"
-            rm -f "$TMP_JKS"
-            keytool -genkeypair -v \
-              -keystore "$TMP_JKS" \
-              -storepass "$TMP_PASS" \
-              -alias "upload" \
-              -keypass "$TMP_PASS" \
-              -keyalg RSA -keysize 2048 -validity 2 \
-              -dname "CN=ILMORA Ephemeral Build, O=ILMORA Technologies" >/dev/null 2>&1
+          # Configure release signing alias in runner memory via Gradle init script without altering app/build.gradle.kts or generating ephemeral keystores
+          INIT_GRADLE="$RUNNER_TEMP/ilmora-signing.init.gradle"
+          cat > "$INIT_GRADLE" << 'EOF'
+          allprojects {
+            afterEvaluate { proj ->
+              if (proj.hasProperty("android") && proj.android.hasProperty("signingConfigs")) {
+                def rel = proj.android.signingConfigs.findByName("release")
+                def aliasOverride = System.getenv("ILMORA_KEY_ALIAS_OVERRIDE")
+                if (rel != null && aliasOverride != null && !aliasOverride.trim().isEmpty()) {
+                  rel.keyAlias = aliasOverride.trim()
+                }
+              }
+            }
+          }
+          EOF
 
-            export KEYSTORE_PATH="$TMP_JKS"
-            export STORE_PASSWORD="$TMP_PASS"
-            export KEY_PASSWORD="$TMP_PASS"
-            ./gradlew :app:assembleRelease --no-daemon
-            BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
+          export KEYSTORE_PATH="$KEYSTORE_FILE"
+          export STORE_PASSWORD="$KEYSTORE_PASS"
+          export KEY_PASSWORD="$KEY_PASS"
+          export ILMORA_KEY_ALIAS_OVERRIDE="$KEY_ALIAS"
 
-            WORK_APK="$RUNNER_TEMP/unsigned-work.apk"
-            ALIGNED_APK="$RUNNER_TEMP/aligned-work.apk"
-            cp "$BUILT_APK" "$WORK_APK"
-            zip -d "$WORK_APK" "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" >/dev/null 2>&1 || true
-            "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$WORK_APK" "$ALIGNED_APK"
-            "$BUILD_TOOLS_DIR/apksigner" sign \
-              --ks "$KEYSTORE_FILE" \
-              --ks-pass env:KEYSTORE_PASS \
-              --ks-key-alias "$KEY_ALIAS" \
-              --key-pass env:KEY_PASS \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --out "$FINAL_APK" \
-              "$ALIGNED_APK"
-            rm -f "$TMP_JKS" "$WORK_APK" "$ALIGNED_APK"
+          ./gradlew --init-script "$INIT_GRADLE" :app:assembleRelease --no-daemon
+          rm -f "$INIT_GRADLE"
+
+          BUILT_APK=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)
+          if [ -z "$BUILT_APK" ] || [ ! -f "$BUILT_APK" ]; then
+            echo "::error::Release APK output not found after assembleRelease."
+            exit 1
           fi
+          cp "$BUILT_APK" "$FINAL_APK"
           echo "final_apk_path=$FINAL_APK" >> "$GITHUB_OUTPUT"
 
-      - name: Verify APK signature, package ID, version, and compute checksums
+      - name: Verify APK signature against approved certificate, package ID, version, and compute checksums
         id: verify_apk
         run: |
           set -euo pipefail
@@ -253,6 +301,11 @@ jobs:
           CERT_REPORT=$("$BUILD_TOOLS_DIR/apksigner" verify --print-certs --verbose "$FINAL_APK")
           echo "$CERT_REPORT"
           SIGNING_SHA=$(printf '%s\n' "$CERT_REPORT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n1 | tr '[:lower:]' '[:upper:]' | sed 's/\(..\)/\1:/g; s/:$//')
+
+          if [ "$SIGNING_SHA" != "$APPROVED_SIGNING_SHA256" ]; then
+            echo "::error::Final APK signing SHA-256 ($SIGNING_SHA) does not match approved certificate ($APPROVED_SIGNING_SHA256)."
+            exit 1
+          fi
 
           BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging "$FINAL_APK" | head -n 5)
           echo "$BADGING"
@@ -267,11 +320,12 @@ jobs:
           echo "apk_size_bytes=$APK_SIZE_BYTES" >> "$GITHUB_OUTPUT"
           echo "signing_sha256=$SIGNING_SHA" >> "$GITHUB_OUTPUT"
 
-      - name: Generate version.json and release notes bundle
+      - name: Generate Cloudflare R2 manifest and release notes bundle
         env:
           INPUT_MANDATORY: ${{ github.event.inputs.mandatory }}
           INPUT_IMPORTANCE: ${{ github.event.inputs.importance }}
           INPUT_MIN_SUPPORTED: ${{ github.event.inputs.min_supported_version }}
+          INPUT_MIN_SUPPORTED_SEMVER: ${{ github.event.inputs.min_supported_semver }}
           INPUT_NOTES: ${{ github.event.inputs.release_notes }}
         run: |
           set -euo pipefail
@@ -294,12 +348,14 @@ jobs:
               || String(process.env.INPUT_IMPORTANCE || "").toLowerCase() === "mandatory";
             const importance = mandatory ? "mandatory" : (process.env.INPUT_IMPORTANCE || "optional").toLowerCase();
             const minSupported = Math.max(1, parseInt(process.env.INPUT_MIN_SUPPORTED || "1", 10) || 1);
+            const minSupportedSemver = String(process.env.INPUT_MIN_SUPPORTED_SEMVER || "1.0.0").trim() || "1.0.0";
             const tag = "${{ steps.meta.outputs.release_tag }}";
             const versionName = "${{ steps.meta.outputs.version_name }}";
             const versionCode = Number("${{ steps.meta.outputs.version_code }}");
             const apkFile = "${{ steps.meta.outputs.apk_filename }}";
             const repo = "${{ github.repository }}";
-            const apkUrl = `https://github.com/${repo}/releases/download/${tag}/${apkFile}`;
+            const r2Base = String(process.env.R2_PUBLIC_BASE_NORMALIZED || "").replace(/\/+$/, "");
+            const apkUrl = `${r2Base}/releases/${versionName}/AASANI.apk`;
             const sha256 = "${{ steps.verify_apk.outputs.apk_sha256 }}";
             const sizeBytes = Number("${{ steps.verify_apk.outputs.apk_size_bytes }}");
             const signingSha256 = "${{ steps.verify_apk.outputs.signing_sha256 }}";
@@ -308,14 +364,18 @@ jobs:
 
             const rootManifest = {
               app_name: "AASANI",
+              package_name: "com.aistudio.ilmora.kxmpzq",
               version: versionName,
               version_code: versionCode,
-              minimum_supported_version: "1.0.0",
+              minimum_supported_version: minSupportedSemver,
               minimum_supported_version_code: minSupported,
               force_update: mandatory,
+              importance,
               release_notes: notes.slice(0, 3500),
               download_url: apkUrl,
               sha256,
+              apkSizeBytes: sizeBytes,
+              signingSha256,
               published_at: publishedAt
             };
             fs.writeFileSync(process.argv[4], JSON.stringify(rootManifest, null, 2) + "\n");
@@ -340,9 +400,11 @@ jobs:
               mandatoryUpdate: mandatory,
               importance,
               minimumSupportedVersion: minSupported,
+              minimumSupportedVersionName: minSupportedSemver,
               rollback: false,
               releaseNotes: notes.slice(0, 3500),
-              releaseDate: today
+              releaseDate: today,
+              publishedAt
             };
             fs.writeFileSync(process.argv[2], JSON.stringify(payload, null, 2) + "\n");
 
@@ -363,7 +425,8 @@ jobs:
               releaseDate: today,
               mandatory,
               importance,
-              minimumSupportedVersion: minSupported
+              minimumSupportedVersion: minSupported,
+              minimumSupportedVersionName: minSupportedSemver
             };
             fs.writeFileSync(process.argv[3], JSON.stringify(releaseJson, null, 2) + "\n");
           ' "$NOTES_FILE" "$OUT_DIR/version.json" "$OUT_DIR/release.json" "$OUT_DIR/version-manifest.json"
@@ -375,7 +438,7 @@ jobs:
 
       - name: Clean sensitive temporary keystore material
         if: always()
-        run: rm -f "$RUNNER_TEMP/ilmora-release.keystore" "$RUNNER_TEMP/ephemeral-upload.jks"
+        run: rm -f "$RUNNER_TEMP/ilmora-release.keystore" "$RUNNER_TEMP/ilmora-signing.init.gradle"
 
       - name: Upload verified release bundle for Admin approval
         uses: actions/upload-artifact@v4
@@ -391,7 +454,7 @@ jobs:
           retention-days: 14
 
   publish_approved_release:
-    name: Admin-Approved GitHub Release Publish
+    name: Admin-Approved R2 & Private Release Publish
     needs: build_and_verify
     runs-on: ubuntu-latest
     environment: ilmora-production
@@ -405,28 +468,76 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
+      - name: Set up Android SDK for apksigner re-verification
+        uses: android-actions/setup-android@v3
+
       - name: Download verified release bundle
         uses: actions/download-artifact@v4
         with:
           name: ilmora-release-bundle
           path: release-bundle
 
-      - name: Re-verify APK SHA-256 checksum before release publish
+      - name: Re-verify APK SHA-256 and approved signing certificate before upload
         run: |
           set -euo pipefail
-          ACTUAL_SHA=$(sha256sum "release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}" | awk '{print tolower($1)}')
+          APK_FILE="release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}"
+          ACTUAL_SHA=$(sha256sum "$APK_FILE" | awk '{print tolower($1)}')
           if [ "$ACTUAL_SHA" != "${{ needs.build_and_verify.outputs.apk_sha256 }}" ]; then
             echo "::error::Artifact SHA-256 mismatch ($ACTUAL_SHA != ${{ needs.build_and_verify.outputs.apk_sha256 }})."
             exit 1
           fi
 
-      - name: Publish GitHub Release with APK and version.json
+          BUILD_TOOLS_DIR=$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          CERT_REPORT=$("$BUILD_TOOLS_DIR/apksigner" verify --print-certs --verbose "$APK_FILE")
+          SIGNING_SHA=$(printf '%s\n' "$CERT_REPORT" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n1 | tr '[:lower:]' '[:upper:]' | sed 's/\(..\)/\1:/g; s/:$//')
+          if [ "$SIGNING_SHA" != "$APPROVED_SIGNING_SHA256" ]; then
+            echo "::error::Pre-publish certificate mismatch ($SIGNING_SHA != $APPROVED_SIGNING_SHA256)."
+            exit 1
+          fi
+
+      - name: Upload immutable APK to Cloudflare R2 and verify public HTTPS download
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.CLOUDFLARE_R2_PUBLIC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          VNAME="${{ needs.build_and_verify.outputs.version_name }}"
+          EXPECTED_SHA="${{ needs.build_and_verify.outputs.apk_sha256 }}"
+          APK_FILE="release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}"
+          R2_BASE="${R2_PUBLIC_BASE%/}"
+          R2_ENDPOINT="https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          R2_APK_KEY="releases/${VNAME}/AASANI.apk"
+
+          if aws s3api head-object --bucket "$R2_BUCKET" --key "$R2_APK_KEY" --endpoint-url "$R2_ENDPOINT" >/dev/null 2>&1; then
+            echo "::error::Immutable R2 object '$R2_APK_KEY' already exists in '$R2_BUCKET'. Refusing overwrite."
+            exit 1
+          fi
+
+          aws s3 cp "$APK_FILE" "s3://${R2_BUCKET}/${R2_APK_KEY}" \
+            --endpoint-url "$R2_ENDPOINT" \
+            --content-type "application/vnd.android.package-archive" \
+            --cache-control "public, max-age=31536000, immutable"
+
+          VERIFY_DL="$RUNNER_TEMP/verified-r2-download.apk"
+          curl -fsSL "${R2_BASE}/${R2_APK_KEY}" -o "$VERIFY_DL"
+          DL_SHA=$(sha256sum "$VERIFY_DL" | awk '{print tolower($1)}')
+          rm -f "$VERIFY_DL"
+          if [ "$DL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::Public R2 APK verification failed! Downloaded SHA-256 ($DL_SHA) != expected ($EXPECTED_SHA)."
+            exit 1
+          fi
+          echo "Verified public R2 APK delivery at ${R2_BASE}/${R2_APK_KEY}"
+
+      - name: Publish Private GitHub Release Archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           TAG="${{ needs.build_and_verify.outputs.release_tag }}"
-          VNAME="${{ needs.build_and_verify.outputs.version_name }}"
           VCODE="${{ needs.build_and_verify.outputs.version_code }}"
           APK_FILE="release-bundle/${{ needs.build_and_verify.outputs.apk_filename }}"
 
@@ -440,7 +551,7 @@ jobs:
             --notes-file "release-bundle/release-notes.md" \
             --latest
 
-      - name: Update root version-manifest.json, APK/version.json, and ILMORA/Release manifests on repository default branch
+      - name: Sync manifests on repository default branch
         run: |
           set -euo pipefail
           mkdir -p APK ILMORA/Release release
@@ -457,3 +568,36 @@ jobs:
             git pull --rebase origin "${{ github.event.repository.default_branch }}"
             git push origin "${{ github.event.repository.default_branch }}"
           fi
+
+      - name: Atomically publish permanent Cloudflare R2 manifest (LAST)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BUCKET }}
+          R2_PUBLIC_BASE: ${{ secrets.CLOUDFLARE_R2_PUBLIC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          R2_BASE="${R2_PUBLIC_BASE%/}"
+          R2_ENDPOINT="https://${CF_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          aws s3 cp "release-bundle/version-manifest.json" "s3://${R2_BUCKET}/aasani/manifest.json" \
+            --endpoint-url "$R2_ENDPOINT" \
+            --content-type "application/json; charset=utf-8" \
+            --cache-control "no-cache, max-age=60"
+
+          MANIFEST_TMP="$RUNNER_TEMP/published-manifest.json"
+          curl -fsSL "${R2_BASE}/aasani/manifest.json" -o "$MANIFEST_TMP"
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (Number(m.version_code) !== Number("${{ needs.build_and_verify.outputs.version_code }}")) {
+              throw new Error("Published manifest version_code mismatch");
+            }
+            if (String(m.sha256 || "").toLowerCase() !== "${{ needs.build_and_verify.outputs.apk_sha256 }}") {
+              throw new Error("Published manifest sha256 mismatch");
+            }
+            console.log("Verified permanent manifest:", m.download_url);
+          ' "$MANIFEST_TMP"
+          rm -f "$MANIFEST_TMP"

@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ILMORA Production Release Packaging & Checksum Synchronization Helper
 # Usage:
-#   ./scripts/prepare-release.sh [path/to/signed-app.apk] [--mandatory] [--importance optional|important|mandatory] [--min-supported 1]
+#   ./scripts/prepare-release.sh [path/to/signed-app.apk] [--mandatory] [--importance optional|important|mandatory] [--min-supported 1] [--r2-base-url https://updates.yourdomain.com]
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -12,6 +12,7 @@ APK_INPUT=""
 MANDATORY="false"
 IMPORTANCE="optional"
 MIN_SUPPORTED="1"
+R2_BASE_URL="${CLOUDFLARE_R2_PUBLIC_BASE_URL:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -26,6 +27,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --min-supported)
       MIN_SUPPORTED="${2:-1}"
+      shift 2
+      ;;
+    --r2-base-url)
+      R2_BASE_URL="${2:-}"
       shift 2
       ;;
     *)
@@ -101,7 +106,12 @@ cp "$APK_INPUT" "$UNIFIED_RELEASE_DIR/AASANI-latest.apk"
 TODAY="$(date -u +%Y-%m-%d)"
 PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 REPO_SLUG="howiearn53-cyber/ILMORA-Technology-s"
-APK_URL="https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/${APK_FILENAME}"
+R2_BASE_TRIMMED="${R2_BASE_URL%/}"
+if [[ -n "$R2_BASE_TRIMMED" ]]; then
+  APK_URL="${R2_BASE_TRIMMED}/releases/${VERSION_NAME}/AASANI.apk"
+else
+  APK_URL="https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/${APK_FILENAME}"
+fi
 
 node -e '
   const fs = require("fs");

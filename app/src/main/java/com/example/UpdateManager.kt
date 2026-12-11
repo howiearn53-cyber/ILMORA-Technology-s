@@ -73,6 +73,7 @@ data class RemoteVersionManifest(
   val validationError: String = "",
   val rollback: Boolean = false,
   val minSupportedVersionName: String = "",
+  val requiresMinVersionLock: Boolean = false,
   val isFromCache: Boolean = false,
 ) {
   val hasTrustedChecksum: Boolean
@@ -83,6 +84,7 @@ data class UpdateUiState(
   val checking: Boolean = false,
   val showDialog: Boolean = false,
   val mandatory: Boolean = false,
+  val requiresMinVersionLock: Boolean = false,
   val importance: UpdateImportance = UpdateImportance.OPTIONAL,
   val versionName: String = "",
   val versionCode: Int = 0,
@@ -157,9 +159,9 @@ object UpdateManager {
             val backendUrl = IlmoraConfigStore.normalizeBackendApiBaseUrl(config.backendBaseUrl)
             val owner = config.githubOwner.trim()
             val repo = config.githubRepo.trim()
+            val isOfficialPrivate = IlmoraConfigStore.isOfficialPrivateRepo(owner, repo)
             val rawManifestUrl = config.updateManifestUrl.trim()
-            val manifestUrl =
-              runCatching { IlmoraConfigStore.validateManifestUrl(rawManifestUrl) }.getOrDefault("")
+            val manifestUrl = IlmoraConfigStore.normalizeManifestUrl(rawManifestUrl)
 
             if (config.shareVersionTelemetry && backendUrl.isNotEmpty()) {
               runCatching { reportAnonymousVersionTelemetry(backendUrl, installedCode, installedName) }
@@ -167,6 +169,38 @@ object UpdateManager {
 
             val result =
               when {
+                manifestUrl.isNotEmpty() -> {
+                  runCatching {
+                      fetchManifestBlocking(
+                        manifestUrl = manifestUrl,
+                        currentVersionCode = installedCode,
+                        currentVersionName = installedName,
+                        expectedPackageId = packageId,
+                      )
+                    }
+                    .getOrElse { manifestErr ->
+                      if (backendUrl.isNotEmpty()) {
+                        fetchManifestBlocking(
+                          manifestUrl = "$backendUrl/api/updates/latest",
+                          currentVersionCode = installedCode,
+                          currentVersionName = installedName,
+                          expectedPackageId = packageId,
+                        )
+                      } else if (!isOfficialPrivate && owner.isNotBlank() && repo.isNotBlank()) {
+                        fetchOfficialGitHubOrStableBlocking(
+                          owner = owner,
+                          repo = repo,
+                          assetPattern = config.githubAssetPattern,
+                          fallbackManifestUrl = manifestUrl,
+                          currentVersionCode = installedCode,
+                          currentVersionName = installedName,
+                          expectedPackageId = packageId,
+                        )
+                      } else {
+                        throw manifestErr
+                      }
+                    }
+                }
                 backendUrl.isNotEmpty() -> {
                   runCatching {
                       fetchManifestBlocking(
@@ -177,7 +211,7 @@ object UpdateManager {
                       )
                     }
                     .getOrElse { backendErr ->
-                      if (owner.isNotBlank() && repo.isNotBlank()) {
+                      if (!isOfficialPrivate && owner.isNotBlank() && repo.isNotBlank()) {
                         fetchOfficialGitHubOrStableBlocking(
                           owner = owner,
                           repo = repo,
@@ -187,19 +221,12 @@ object UpdateManager {
                           currentVersionName = installedName,
                           expectedPackageId = packageId,
                         )
-                      } else if (manifestUrl.isNotEmpty()) {
-                        fetchManifestBlocking(
-                          manifestUrl = manifestUrl,
-                          currentVersionCode = installedCode,
-                          currentVersionName = installedName,
-                          expectedPackageId = packageId,
-                        )
                       } else {
                         throw backendErr
                       }
                     }
                 }
-                owner.isNotBlank() && repo.isNotBlank() ->
+                !isOfficialPrivate && owner.isNotBlank() && repo.isNotBlank() ->
                   fetchOfficialGitHubOrStableBlocking(
                     owner = owner,
                     repo = repo,
@@ -209,16 +236,9 @@ object UpdateManager {
                     currentVersionName = installedName,
                     expectedPackageId = packageId,
                   )
-                manifestUrl.isNotEmpty() ->
-                  fetchManifestBlocking(
-                    manifestUrl = manifestUrl,
-                    currentVersionCode = installedCode,
-                    currentVersionName = installedName,
-                    expectedPackageId = packageId,
-                  )
                 else ->
                   error(
-                    "Update source is not configured. Configure the GitHub repository owner & name (or an HTTPS backend/manifest URL) in Admin -> Technology Center."
+                    "Update manifest endpoint is not configured yet. Configure ILMORA_UPDATE_MANIFEST_URL (Cloudflare R2 public manifest) or Secure Backend."
                   )
               }
 
@@ -235,8 +255,8 @@ object UpdateManager {
               val probe =
                 probeApkAssetReachability(
                   apkUrl = result.apkDownloadUrl,
-                  owner = owner,
-                  repo = repo,
+                  owner = if (isOfficialPrivate) "" else owner,
+                  repo = if (isOfficialPrivate) "" else repo,
                   releaseTag = result.releaseTag.ifBlank { "v${result.versionName}" },
                 )
               if (!probe.reachable) {
@@ -745,7 +765,7 @@ object UpdateManager {
             val b = r.body?.string().orEmpty()
             when (r.code) {
               404 ->
-                "GitHub repository '$owner/$repo' was not found or is currently private (HTTP 404). Make sure https://github.com/$owner/$repo exists and is Public."
+                "GitHub repository '$owner/$repo' was not found or is private (HTTP 404). Customer devices should use the public Cloudflare R2 manifest endpoint."
               401, 403, 429 -> IlmoraHttpClient.formatGitHubHttpError(r, b)
               in 200..299 -> ""
               else -> "GitHub repository check failed (HTTP ${r.code})."
@@ -818,6 +838,7 @@ object UpdateManager {
       when {
         json.has("minimum_supported_version") -> json.opt("minimum_supported_version")
         json.has("minimumSupportedVersion") -> json.opt("minimumSupportedVersion")
+        json.has("minSupportedVersion") -> json.opt("minSupportedVersion")
         else -> null
       }
     when (rawMinSupportedObj) {
@@ -905,12 +926,12 @@ object UpdateManager {
     val belowMinSemver =
       minSupportedVersionName.isNotBlank() && compareSemver(currentVersionName, minSupportedVersionName) < 0
     val flagAvailable = json.optBoolean("updateAvailable", versionCode > currentVersionCode)
+    val requiresMinVersionLock = (currentVersionCode < minCode) || belowMinSemver
 
     val isMandatory =
       rawMandatory ||
         rawImportance == "mandatory" ||
-        (currentVersionCode < minCode) ||
-        belowMinSemver
+        requiresMinVersionLock
     val importance =
       when {
         isMandatory -> UpdateImportance.MANDATORY
@@ -918,7 +939,7 @@ object UpdateManager {
         else -> UpdateImportance.OPTIONAL
       }
     val isNewerByCode = versionCode > currentVersionCode
-    val isNewer = (flagAvailable && isNewerByCode) || (currentVersionCode < minCode) || belowMinSemver
+    val isNewer = (flagAvailable && isNewerByCode) || requiresMinVersionLock
     val validApkUrl = isDirectApkAssetUrl(apkUrl)
     val pkgMismatch = packageId.isNotBlank() && packageId != expectedPackageId
 
@@ -952,6 +973,7 @@ object UpdateManager {
       validationError = validationError,
       rollback = rollbackFlag,
       minSupportedVersionName = minSupportedVersionName,
+      requiresMinVersionLock = requiresMinVersionLock,
     )
   }
 
@@ -1425,10 +1447,13 @@ object UpdateManager {
     tagHint: String = "",
   ): String {
     val coords = parseGitHubAssetCoordinates(apkUrl)
-    val owner = coords?.owner ?: ownerHint.trim()
-    val repo = coords?.repo ?: repoHint.trim()
-    val tag = coords?.tag ?: tagHint.trim()
     val fileName = coords?.fileName ?: apkUrl.substringAfterLast('/').substringBefore('?')
+    if (coords == null) {
+      return "Update APK asset ($fileName) was not found on the update server (HTTP 404). Make sure the release APK file is uploaded."
+    }
+    val owner = coords.owner
+    val repo = coords.repo
+    val tag = coords.tag.ifBlank { tagHint.trim() }
 
     if (owner.isBlank() || repo.isBlank() || !isValidGitHubSegment(owner) || !isValidGitHubSegment(repo)) {
       return "Update APK asset ($fileName) was not found on the release server (HTTP 404). Make sure the release APK file is published."

@@ -3062,6 +3062,7 @@
             hasUpdate: hasUpdate,
             failed: failed,
             mandatory: !!upd.mandatory,
+            requiresMinVersionLock: !!upd.requiresMinVersionLock,
             importance: upd.importance || "optional",
             isFromCache: !!upd.isFromCache,
             progressPercent: progressPct,
@@ -3153,11 +3154,12 @@
             } else if (phase === "download_failed") {
               ui.updateCheckMsg = sanitizedErr || t("updateDownloadFailedDesc");
             } else if (!res || !res.ok || sanitizedErr) {
+              if (!res || !res.updateAvailable) ui.updatePromptModalOpen = false;
               ui.updateCheckMsg = sanitizedErr || t("updateFailedDesc");
             } else if (res.updateAvailable) {
               ui.updateBannerDismissedInSession = false;
               ui.updateCheckMsg = t("updateAvailableTitle");
-              if (res.openUpdatePrompt || res.mandatory) {
+              if (res.openUpdatePrompt || res.mandatory || res.requiresMinVersionLock) {
                 ui.updatePromptModalOpen = true;
               }
             } else {
@@ -3204,7 +3206,7 @@
         },
         dismissBanner: function () {
           var st = UpdateController.resolveState();
-          if (st.mandatory || st.isBusyDownload) return;
+          if (st.requiresMinVersionLock || st.isBusyDownload) return;
           ui.updateBannerDismissedInSession = true;
           ui.updatePromptModalOpen = false;
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.remindUpdateLater === "function" && ui.lastUpdateResult) {
@@ -3436,8 +3438,8 @@
         return ModalSheet({
           backdropId: "updatePromptModalBackdrop",
           closeBtnId: "closeUpdatePromptModalBtn",
-          hideCloseBtn: !!(st.mandatory || st.isBusyDownload),
-          title: st.mandatory ? (t("updateMandatoryTag") + " — AASANI v" + st.latestVersion) : (t("updateAvailableTitle") + " — AASANI v" + st.latestVersion),
+          hideCloseBtn: !!(st.requiresMinVersionLock || st.isBusyDownload),
+          title: (st.requiresMinVersionLock || st.mandatory) ? (t("updateMandatoryTag") + " — AASANI v" + st.latestVersion) : (t("updateAvailableTitle") + " — AASANI v" + st.latestVersion),
           maxWidth: "max-w-lg",
           bodyHtml: UpdateStatusSheet({ compact: false, inModal: true })
         });
@@ -3947,7 +3949,10 @@
           remindLaterHours: 24,
           shareVersionTelemetry: false,
           autoUpdateEnabled: true,
-          updateManifestUrl: "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json",
+          updateManifestUrl: "",
+          defaultUpdateManifestUrl: "",
+          updateManifestUrlOverride: "",
+          repoVisibility: "private",
           otpWebhookUrl: "",
           mapsApiKeyConfigured: false,
           signingSha256: ""
@@ -10146,7 +10151,7 @@
             return r.json().catch(function () { return {}; }).then(function (obj) {
               if (!r.ok) {
                 var msg = r.status === 404
-                  ? "GitHub repository '" + owner + "/" + repo + "' was not found or is currently private (HTTP 404). Make sure https://github.com/" + owner + "/" + repo + " exists and is Public."
+                  ? "GitHub repository '" + owner + "/" + repo + "' is private (HTTP 404 for anonymous requests). Connect your HTTPS Secure Backend (with server GITHUB_TOKEN) to manage repo commits/releases; customer updates use your public Cloudflare R2 manifest."
                   : ((obj && obj.message) || ("Unable to reach GitHub repository " + owner + "/" + repo + " (HTTP " + r.status + ")."));
                 return { ok: false, status: r.status, message: msg };
               }
@@ -10327,7 +10332,10 @@
         var trimmed = String(rawUrl || "").trim();
         if (!trimmed) return { ok: true, value: "" };
         if (trimmed.toLowerCase().indexOf("https://") !== 0) {
-          return { ok: false, message: "Custom Version Manifest URL must use https://." };
+          return { ok: false, message: "Version Manifest URL must use https://." };
+        }
+        if (/^https:\/\/(?:raw\.githubusercontent\.com|github\.com)\/howiearn53-cyber\/ilmora-technolog/i.test(trimmed)) {
+          return { ok: false, message: "Repository howiearn53-cyber/ILMORA-Technology-s is private. Enter your public Cloudflare R2 manifest URL (e.g. https://<your-r2-domain>/aasani/manifest.json)." };
         }
         try {
           var u = new URL(trimmed);
@@ -10339,7 +10347,7 @@
           if (host === "github.com" || host === "www.github.com" || host === "gist.github.com") {
             var isReleaseJson = (pathLow.indexOf("/releases/download/") !== -1 || pathLow.indexOf("/releases/latest/download/") !== -1) && /\.json$/.test(pathLow);
             if (!isReleaseJson) {
-              return { ok: false, message: "GitHub web page URLs return HTML instead of JSON. Leave Custom Manifest URL blank for automatic GitHub Releases, or use a direct .json release asset URL." };
+              return { ok: false, message: "GitHub web page URLs return HTML instead of JSON. Point to your public Cloudflare R2 manifest URL (https://<your-r2-domain>/aasani/manifest.json)." };
             }
           }
           return { ok: true, value: trimmed };
@@ -10516,7 +10524,7 @@
         } else if (!backendConfigured) {
           unlockBar =
             '<div class="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">' +
-              '<div class="text-xs text-blue-900"><strong>Read-Only Public GitHub Mode:</strong> Configure your deployed HTTPS Secure Backend API URL in <strong>Backend &amp; Service Config</strong> to enable authenticated file commits &amp; GitHub APK Release publishing (no private GitHub token is ever stored inside this APK).</div>' +
+              '<div class="text-xs text-blue-900"><strong>Private Repo + Public R2 Distribution:</strong> Customer updates download from your public Cloudflare R2 manifest (no token in APK). Configure your deployed HTTPS Secure Backend API URL in <strong>Backend &amp; Service Config</strong> to inspect private GitHub commits/releases or publish via server <code>GITHUB_TOKEN</code>.</div>' +
               '<button type="button" data-adm-tech-sub="config" class="px-3 py-1.5 rounded-xl bg-[#1746A2] text-white text-xs font-black shrink-0">Configure Backend</button>' +
             "</div>";
         }
@@ -10541,7 +10549,7 @@
                 '<div>' +
                   '<div class="flex flex-wrap items-center gap-2">' +
                     '<h4 class="text-sm font-black text-[#1746A2]">A. Repository Overview</h4>' +
-                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">' + esc((snap && snap.repo && snap.repo.visibility ? snap.repo.visibility : "public").toUpperCase()) + "</span>" +
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">' + esc((snap && snap.repo && snap.repo.visibility ? snap.repo.visibility : (nativeCfg.repoVisibility || "private")).toUpperCase()) + "</span>" +
                     '<span class="px-2 py-0.5 rounded-full text-[10px] font-black ' + (snap && snap.ok ? "bg-blue-50 text-[#1746A2]" : "bg-slate-100 text-slate-600") + '">' + (ui.ghLoading ? "Syncing..." : (snap && snap.ok ? "GitHub Connected" : "Awaiting Sync")) + "</span>" +
                     '<span class="px-2 py-0.5 rounded-full text-[10px] font-black ' + (backendUnlocked ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800") + '">' + (backendUnlocked ? "Backend Write Unlocked" : (backendConfigured ? "Backend Read/Locked" : "No Backend URL")) + "</span>" +
                   "</div>" +
@@ -10777,8 +10785,8 @@
               "</div>" +
             "</div>" +
             '<div class="rounded-2xl bg-blue-50 border border-blue-200 p-3.5 mb-4 text-xs text-blue-950 space-y-1">' +
-              '<div class="font-black text-[#1746A2]">🛡️ GitHub Environment Protection &amp; Stable Metadata (APK/version.json)</div>' +
-              '<div>Automated release builds sign with ILMORA GitHub Secrets and pause in protected environment <strong>ilmora-production</strong> until an authorized Admin approves on GitHub. Stable metadata URL: <span class="font-mono text-[11px] break-all">' + esc(nativeCfg.stableMetadataUrl || ("https://raw.githubusercontent.com/" + repoFull + "/main/APK/version.json")) + "</span></div>" +
+              '<div class="font-black text-[#1746A2]">🛡️ GitHub Environment Protection &amp; Public Cloudflare R2 Manifest</div>' +
+              '<div>Automated release builds sign with the approved ILMORA signing key, pause in protected environment <strong>ilmora-production</strong> for Admin approval, upload immutable APKs to Cloudflare R2, and publish <code>aasani/manifest.json</code>. Active Manifest URL: <span class="font-mono text-[11px] break-all">' + esc(nativeCfg.updateManifestUrl || nativeCfg.defaultUpdateManifestUrl || "Not configured — set ILMORA_UPDATE_MANIFEST_URL in .env / Secrets or Config tab") + "</span></div>" +
               (latestRelNotesPreview ? '<div class="pt-1 text-[11px] text-slate-700"><strong>Latest Release Notes:</strong> ' + esc(latestRelNotesPreview.slice(0, 260)) + "</div>" : "") +
             "</div>";
 
@@ -10874,10 +10882,18 @@
                   '<p class="text-[11px] text-slate-500 mt-1">' +
                     (nativeCfg.defaultBackendBaseUrl
                       ? ('Gradle BuildConfig Default Active: <span class="font-mono font-bold text-[#1D63D8]">' + esc(nativeCfg.defaultBackendBaseUrl) + '</span> — leave blank to keep using default.')
-                      : 'Gradle BuildConfig Default: Not configured — leave blank to use GitHub Releases directly, or enter an optional HTTPS backend API server (do not enter github.com web URLs).') +
+                      : 'Gradle BuildConfig Default: Not configured — enter an optional HTTPS backend API server (do not enter github.com web URLs).') +
                   "</p>" +
                 "</div>" +
-                '<div><label class="block text-[11px] font-bold mb-1">Primary HTTPS Version Manifest URL (.json)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div>' +
+                  '<label class="block text-[11px] font-bold mb-1">Public Cloudflare R2 Manifest URL Override (.json)</label>' +
+                  '<input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrlOverride != null ? nativeCfg.updateManifestUrlOverride : "") + '" placeholder="https://updates.yourdomain.com/aasani/manifest.json" class="w-full rounded-xl px-3 py-2 text-xs" />' +
+                  '<p class="text-[11px] text-slate-500 mt-1">' +
+                    (nativeCfg.defaultUpdateManifestUrl
+                      ? ('Gradle BuildConfig Default Active: <span class="font-mono font-bold text-[#1D63D8]">' + esc(nativeCfg.defaultUpdateManifestUrl) + '</span> — leave blank to keep using default.')
+                      : 'Configure <code>ILMORA_UPDATE_MANIFEST_URL</code> in Secrets / .env or enter your public Cloudflare R2 <code>aasani/manifest.json</code> URL above.') +
+                  "</p>" +
+                "</div>" +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">Remind Me Later Cooldown (Hours)</label><input id="cfgRemindHoursInp" type="number" min="1" max="720" value="' + esc(nativeCfg.remindLaterHours || 24) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Google Maps API Key (Optional)</label><input id="cfgMapsKeyInp" type="text" value="' + esc(nativeCfg.mapsApiKey || "") + '" placeholder="Enter Google Maps key if using external Maps SDK" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
@@ -15664,13 +15680,16 @@
           var curNative = getNativeConfigSafe();
           var defaultBackend = String(curNative.defaultBackendBaseUrl || "").trim();
           var overrideVal = backendCheck.value === defaultBackend ? "" : backendCheck.value;
+          var defaultManifest = String(curNative.defaultUpdateManifestUrl || "").trim();
+          var manifestOverrideVal = manifestCheck.value === defaultManifest ? "" : manifestCheck.value;
           var cfgPayload = {
             githubOwner: (document.getElementById("cfgGithubOwnerInp").value || "").trim() || "howiearn53-cyber",
             githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ILMORA-Technology-s",
             githubAssetPattern: (document.getElementById("cfgGithubAssetInp").value || "").trim() || ".apk",
             backendBaseUrlOverride: overrideVal,
             backendBaseUrl: overrideVal || defaultBackend,
-            updateManifestUrl: manifestCheck.value,
+            updateManifestUrlOverride: manifestOverrideVal,
+            updateManifestUrl: manifestOverrideVal || defaultManifest,
             otpWebhookUrl: "",
             remindLaterHours: Math.max(1, Math.min(720, Number(document.getElementById("cfgRemindHoursInp") && document.getElementById("cfgRemindHoursInp").value) || 24)),
             mapsApiKey: (document.getElementById("cfgMapsKeyInp").value || "").trim(),
@@ -16858,7 +16877,7 @@
         }
         if (ui.updatePromptModalOpen && !ui.staffSession) {
           var stBack = UpdateController.resolveState();
-          if (!stBack.mandatory && !stBack.isBusyDownload) {
+          if (!stBack.requiresMinVersionLock && !stBack.isBusyDownload) {
             UpdateController.dismissBanner();
           }
           return "handled";
@@ -16980,7 +16999,7 @@
         if (e.key === "Escape") {
           if (ui.updatePromptModalOpen && !ui.staffSession) {
             var stEsc = UpdateController.resolveState();
-            if (!stEsc.mandatory && !stEsc.isBusyDownload) {
+            if (!stEsc.requiresMinVersionLock && !stEsc.isBusyDownload) {
               UpdateController.dismissBanner();
             }
             return;

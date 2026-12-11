@@ -279,6 +279,7 @@ fun IlmoraRootScreen(
       .put("message", extraMessage ?: updateUiState.errorMessage ?: updateUiState.statusMessage ?: "")
       .put("updateAvailable", resolvedUpdateAvail)
       .put("mandatory", m?.mandatory ?: updateUiState.mandatory)
+      .put("requiresMinVersionLock", m?.requiresMinVersionLock ?: updateUiState.requiresMinVersionLock)
       .put("importance", (m?.importance ?: updateUiState.importance).name.lowercase())
       .put("latestVersionName", resolvedVersionName)
       .put("latestVersionCode", resolvedVersionCode)
@@ -296,7 +297,7 @@ fun IlmoraRootScreen(
       .put("hasApkAsset", m?.hasApkAsset ?: updateUiState.apkUrl.isNotBlank())
       .put("rollback", m?.rollback ?: false)
       .put("validationError", m?.validationError ?: "")
-      .put("source", m?.source ?: "github_releases")
+      .put("source", m?.source ?: "r2_manifest")
       .put("currentVersionName", installedName)
       .put("currentVersionCode", installedCode)
       .put("packageName", BuildConfig.APPLICATION_ID)
@@ -332,6 +333,7 @@ fun IlmoraRootScreen(
       updateUiState.copy(
         showDialog = if (openDialog) true else updateUiState.showDialog,
         mandatory = manifest.mandatory,
+        requiresMinVersionLock = manifest.requiresMinVersionLock,
         importance = manifest.importance,
         versionName = manifest.versionName,
         versionCode = manifest.versionCode,

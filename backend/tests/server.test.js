@@ -347,4 +347,75 @@ test("migrates legacy admin_auth.json username to 'admin' without resetting pass
   }
 });
 
+test("serves /api/updates/latest from Cloudflare R2 UPDATE_MANIFEST_URL when configured", async () => {
+  const prevManifestUrl = process.env.UPDATE_MANIFEST_URL;
+  const prevFetch = global.fetch;
+  const serverPath = require.resolve("../server");
+  const fakeSha = "a".repeat(64);
+  try {
+    process.env.UPDATE_MANIFEST_URL = "https://updates.ilmora.pk/aasani/manifest.json";
+    global.fetch = async (url) => {
+      assert.equal(url, "https://updates.ilmora.pk/aasani/manifest.json");
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            app_name: "AASANI",
+            version: "2.0.0",
+            version_code: 11,
+            minimum_supported_version: "1.9.0",
+            minimum_supported_version_code: 10,
+            force_update: false,
+            release_notes: "Cloudflare R2 CDN rollout",
+            download_url: "https://updates.ilmora.pk/releases/2.0.0/AASANI.apk",
+            sha256: fakeSha,
+            apkSizeBytes: 22800000,
+            published_at: "2026-12-11T00:00:00Z",
+          };
+        },
+      };
+    };
+
+    delete require.cache[serverPath];
+    const freshServer = require("../server");
+    const invokeFresh = (method, url) =>
+      new Promise((resolve) => {
+        const req = new EventEmitter();
+        req.method = method;
+        req.url = url;
+        req.headers = { host: "localhost" };
+        let status = 200;
+        let raw = "";
+        const res = {
+          setHeader() {},
+          writeHead(code) { status = code; },
+          end(chunk) {
+            if (chunk) raw += String(chunk);
+            resolve({ status, json: raw ? JSON.parse(raw) : null });
+          },
+        };
+        freshServer.handleRequest(req, res);
+        process.nextTick(() => req.emit("end"));
+      });
+
+    const health = await invokeFresh("GET", "/health");
+    assert.equal(health.status, 200);
+    assert.equal(health.json.updateManifestConfigured, true);
+
+    const latest = await invokeFresh("GET", "/api/updates/latest");
+    assert.equal(latest.status, 200);
+    assert.equal(latest.json.ok, true);
+    assert.equal(latest.json.source, "cloudflare_r2_manifest");
+    assert.equal(latest.json.version, "2.0.0");
+    assert.equal(latest.json.version_code, 11);
+    assert.equal(latest.json.download_url, "https://updates.ilmora.pk/releases/2.0.0/AASANI.apk");
+    assert.equal(latest.json.sha256, fakeSha);
+  } finally {
+    global.fetch = prevFetch;
+    if (prevManifestUrl === undefined) delete process.env.UPDATE_MANIFEST_URL;
+    else process.env.UPDATE_MANIFEST_URL = prevManifestUrl;
+    delete require.cache[serverPath];
+  }
+});
 

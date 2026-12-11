@@ -60,7 +60,7 @@ object GitHubControlClient {
             val friendlyMsg =
               when {
                 repoCall.status == 404 ->
-                  "GitHub repository '$cleanOwner/$cleanRepo' was not found or is currently private (HTTP 404). Make sure https://github.com/$cleanOwner/$cleanRepo exists and is Public."
+                  "GitHub repository '$cleanOwner/$cleanRepo' is private or inaccessible anonymously (HTTP 404). Configure your Secure Backend with GITHUB_TOKEN for Admin repository operations; customer app updates use the public Cloudflare R2 manifest."
                 repoCall.errorMessage.isNotBlank() -> repoCall.errorMessage
                 else -> "Unable to reach GitHub repository $cleanOwner/$cleanRepo (HTTP ${repoCall.status})."
               }
