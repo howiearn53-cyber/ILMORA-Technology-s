@@ -11,14 +11,14 @@ AASANI Android App / Web Admin
 ILMORA Secure Backend (server.js)
         │  HTTPS + server-side Bearer GITHUB_TOKEN
         ▼
-GitHub REST & Uploads API (howiearn53-cyber/ilmora-technologies)
+GitHub REST & Uploads API (howiearn53-cyber/ILMORA-Technology-s)
 ```
 
 ## Required Environment Variables
 
 Configure these in `.env` (copied from `backend/.env.example`, never committed) or your hosting provider's Secret Manager:
 
-1. `GITHUB_TOKEN`: Fine-grained GitHub Personal Access Token scoped **only** to `howiearn53-cyber/ilmora-technologies` with:
+1. `GITHUB_TOKEN`: Fine-grained GitHub Personal Access Token scoped **only** to `howiearn53-cyber/ILMORA-Technology-s` with:
    - **Contents**: Read & Write (controlled file commits and publishing releases/APK assets)
    - **Metadata**: Read-only
    - **Actions**: Read-only (optional, for workflow runs)
@@ -47,7 +47,7 @@ Configure these in `.env` (copied from `backend/.env.example`, never committed) 
 - `POST /api/admin/auth/recover` — Authorized password recovery requiring `X-Ilmora-Admin-Secret` (never reveals the previous password and rejects unauthenticated public resets).
 
 ### GitHub Control & Release Publishing (`X-Ilmora-Admin-Secret` Required)
-- `GET /api/github/status` — Verifies backend GitHub token & repository reachability (`howiearn53-cyber/ilmora-technologies`).
+- `GET /api/github/status` — Verifies backend GitHub token & repository reachability (`howiearn53-cyber/ILMORA-Technology-s`).
 - `POST /api/github/files/commit` — Controlled file edit/create/upload with critical-path protection and commit logging.
 - `POST /api/github/releases/upload-and-publish` — Verifies APK ZIP header & SHA-256, creates GitHub release, uploads APK + `version.json`, publishes release, and verifies asset URL reachability.
 

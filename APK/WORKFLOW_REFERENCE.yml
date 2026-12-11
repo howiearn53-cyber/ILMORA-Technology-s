@@ -304,6 +304,21 @@ jobs:
             const sizeBytes = Number("${{ steps.verify_apk.outputs.apk_size_bytes }}");
             const signingSha256 = "${{ steps.verify_apk.outputs.signing_sha256 }}";
             const today = new Date().toISOString().slice(0, 10);
+            const publishedAt = new Date().toISOString();
+
+            const rootManifest = {
+              app_name: "AASANI",
+              version: versionName,
+              version_code: versionCode,
+              minimum_supported_version: "1.0.0",
+              minimum_supported_version_code: minSupported,
+              force_update: mandatory,
+              release_notes: notes.slice(0, 3500),
+              download_url: apkUrl,
+              sha256,
+              published_at: publishedAt
+            };
+            fs.writeFileSync(process.argv[4], JSON.stringify(rootManifest, null, 2) + "\n");
 
             const payload = {
               applicationName: "AASANI",
@@ -351,7 +366,7 @@ jobs:
               minimumSupportedVersion: minSupported
             };
             fs.writeFileSync(process.argv[3], JSON.stringify(releaseJson, null, 2) + "\n");
-          ' "$NOTES_FILE" "$OUT_DIR/version.json" "$OUT_DIR/release.json"
+          ' "$NOTES_FILE" "$OUT_DIR/version.json" "$OUT_DIR/release.json" "$OUT_DIR/version-manifest.json"
 
           (
             cd "$OUT_DIR"
@@ -368,6 +383,7 @@ jobs:
           name: ilmora-release-bundle
           path: |
             ${{ runner.temp }}/release-out/${{ steps.meta.outputs.apk_filename }}
+            ${{ runner.temp }}/release-out/version-manifest.json
             ${{ runner.temp }}/release-out/version.json
             ${{ runner.temp }}/release-out/release.json
             ${{ runner.temp }}/release-out/SHA256SUMS.txt
@@ -416,6 +432,7 @@ jobs:
 
           gh release create "$TAG" \
             "$APK_FILE" \
+            "release-bundle/version-manifest.json" \
             "release-bundle/version.json" \
             "release-bundle/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" \
@@ -423,17 +440,18 @@ jobs:
             --notes-file "release-bundle/release-notes.md" \
             --latest
 
-      - name: Update APK/version.json and ILMORA/Release manifests on repository default branch
+      - name: Update root version-manifest.json, APK/version.json, and ILMORA/Release manifests on repository default branch
         run: |
           set -euo pipefail
           mkdir -p APK ILMORA/Release release
+          cp "release-bundle/version-manifest.json" "version-manifest.json"
           cp "release-bundle/version.json" "APK/version.json"
           cp "release-bundle/version.json" "release/update-manifest.json"
           cp "release-bundle/release.json" "ILMORA/Release/release.json"
           cp "release-bundle/SHA256SUMS.txt" "ILMORA/Release/SHA256SUMS.txt"
           git config user.name "ILMORA Release Automation"
           git config user.email "release-bot@ilmora-technology.local"
-          git add APK/version.json release/update-manifest.json ILMORA/Release/release.json ILMORA/Release/SHA256SUMS.txt
+          git add version-manifest.json APK/version.json release/update-manifest.json ILMORA/Release/release.json ILMORA/Release/SHA256SUMS.txt
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): publish AASANI ${{ needs.build_and_verify.outputs.release_tag }} (Build ${{ needs.build_and_verify.outputs.version_code }}) [skip ci]"
             git pull --rebase origin "${{ github.event.repository.default_branch }}"

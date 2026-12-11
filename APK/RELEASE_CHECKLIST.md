@@ -25,10 +25,10 @@ Use this repeatable checklist before publishing any new ILMORA Android APK relea
   - Matching `signingSha256` (`53:CB:52:3F:B1:66:E4:3B:4F:21:CA:CB:1F:26:09:A0:11:7F:3A:EA:33:07:6D:78:D8:4D:47:8F:F8:55:FF:83` for existing AI Studio debug-key builds, or your production keystore cert consistently across every release)
   - Exact matching `apkUrl` filename (e.g., `AASANI_vX.Y.Z.apk`)
 
-## 3. Publish to GitHub Releases (`howiearn53-cyber/ilmora-technologies`)
-- [ ] Commit updated `APK/version.json`, `APK/RELEASE_NOTES.md`, `release/update-manifest.json`, and `ILMORA/Release/*` to `main`.
+## 3. Publish to GitHub Releases (`howiearn53-cyber/ILMORA-Technology-s`)
+- [ ] Commit updated `version-manifest.json`, `APK/version.json`, `APK/RELEASE_NOTES.md`, `release/update-manifest.json`, and `ILMORA/Release/*` to `main`.
 - [ ] Publish GitHub Release with tag `vX.Y.Z` (not draft, not prerelease) and attach:
-  1. `AASANI_vX.Y.Z.apk` (exact filename referenced by `APK/version.json`)
+  1. `AASANI_vX.Y.Z.apk` (exact filename referenced by `version-manifest.json` and `APK/version.json`)
   2. `APK/version.json` uploaded as `version.json`
   3. `ILMORA/Release/SHA256SUMS.txt` (optional extra checksum file supported automatically by `UpdateManager`)
 - [ ] Verify the public asset URL responds HTTP 200/302 over HTTPS.

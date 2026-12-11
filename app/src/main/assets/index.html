@@ -2394,6 +2394,7 @@
         updateStarting: false,
         lastUpdateResult: null,
         updateBannerDismissedInSession: false,
+        updatePromptModalOpen: false,
         adminTechSubTab: "github", // github | releases | config
         adminAuthToken: "", // In-memory local Admin session token — never persisted
         adminAuthExpiresAtMs: 0,
@@ -2578,7 +2579,13 @@
           updateLatestTag: "New Version",
           updateVersionLabel: "Current Version",
           updateNewVersionLabel: "New Version",
-          updateWhatsNew: "What's New"
+          updateWhatsNew: "What's New",
+          updateMandatoryExplain: "This update is required before you can continue using AASANI.",
+          updateCachedNotice: "Showing cached update details. Connect to the internet to refresh.",
+          updatePermStep1: "1. Tap 'Allow & Continue' below to open Android Install Settings.",
+          updatePermStep2: "2. Turn ON 'Allow from this source' for AASANI.",
+          updatePermStep3: "3. Return to AASANI — installation will continue automatically.",
+          updateDownloadAgainBtn: "Download Again"
         },
         ur: {
           loginSignUp: "لاگ ان / سائن اپ",
@@ -2690,7 +2697,13 @@
           updateLatestTag: "نیا ورژن",
           updateVersionLabel: "موجودہ ورژن",
           updateNewVersionLabel: "نیا ورژن",
-          updateWhatsNew: "نئی خصوصیات"
+          updateWhatsNew: "نئی خصوصیات",
+          updateMandatoryExplain: "آسانی ایپ کا استعمال جاری رکھنے کے لیے یہ لازمی اپ ڈیٹ انسٹال کرنا ضروری ہے۔",
+          updateCachedNotice: "محفوظ کردہ اپ ڈیٹ کی معلومات دکھائی جا رہی ہیں۔ تازہ کرنے کے لیے انٹرنیٹ سے منسلک ہوں۔",
+          updatePermStep1: "1. نیچے 'اجازت دیں اور آگے بڑھیں' دبائیں تاکہ اینڈرائیڈ انسٹال سیٹنگز کھلیں۔",
+          updatePermStep2: "2. آسانی ایپ کے لیے 'Allow from this source' کو آن کریں۔",
+          updatePermStep3: "3. واپس آسانی پر آئیں — انسٹالیشن خودکار طور پر آگے بڑھ جائے گی۔",
+          updateDownloadAgainBtn: "دوبارہ ڈاؤن لوڈ کریں"
         }
       };
 
@@ -2869,7 +2882,9 @@
             '<div class="ilmora-card w-full ' + esc(o.maxWidth || "max-w-md") + ' rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">' +
               '<div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">' +
                 '<div class="min-w-0">' + (o.headerHtml || ('<span class="text-xs font-black text-[#1D63D8] uppercase tracking-wide">' + esc(o.title || "") + "</span>")) + "</div>" +
-                '<button id="' + esc(o.closeBtnId || "closeModalBtn") + '" type="button" aria-label="' + esc(o.closeAriaLabel || "Close") + '" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">' + svgIcon("close", "w-4 h-4") + "</button>" +
+                (!o.hideCloseBtn
+                  ? '<button id="' + esc(o.closeBtnId || "closeModalBtn") + '" type="button" aria-label="' + esc(o.closeAriaLabel || "Close") + '" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors">' + svgIcon("close", "w-4 h-4") + "</button>"
+                  : "") +
               "</div>" +
               (o.bodyHtml || "") +
               (o.footerHtml ? '<div class="pt-2.5 border-t border-slate-100">' + o.footerHtml + "</div>" : "") +
@@ -2959,7 +2974,7 @@
         sanitizeSemver: function (raw, fallback) {
           var clean = String(raw || "").trim();
           if (!clean) return fallback || "";
-          var m = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])/i);
+          var m = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z-]+(?:\.[0-9a-z-]+)*)?)(?=$|\.(?:apk|zip|json|sha256)\b|[^0-9a-z.-])/i);
           return (m && m[1] ? m[1].trim() : "") || (fallback || "");
         },
         sanitizeNotes: function (rawNotes) {
@@ -3048,12 +3063,13 @@
             failed: failed,
             mandatory: !!upd.mandatory,
             importance: upd.importance || "optional",
+            isFromCache: !!upd.isFromCache,
             progressPercent: progressPct,
             errorMessage: errMsg,
-            currentVersion: UpdateController.sanitizeSemver(cfg.versionName || upd.currentVersionName, "1.9.0"),
+            currentVersion: UpdateController.sanitizeSemver(upd.currentVersionName || cfg.versionName, "1.9.0"),
             latestVersion: UpdateController.sanitizeSemver(
               upd.latestVersionName,
-              UpdateController.sanitizeSemver(cfg.versionName, "1.9.0")
+              UpdateController.sanitizeSemver(upd.currentVersionName || cfg.versionName, "1.9.0")
             ),
             sizeLabel: upd.apkSizeBytes ? formatBytesReadable(upd.apkSizeBytes) : "",
             cleanNotes: UpdateController.sanitizeNotes(upd.releaseNotes || "")
@@ -3067,6 +3083,11 @@
                 ui.lastUpdateResult = nativeUpd;
                 ui.updateCheckLoading = !!nativeUpd.checking;
                 ui.updateStarting = nativeUpd.downloadPhase === "starting_download";
+                if (nativeUpd.updateAvailable && (nativeUpd.openUpdatePrompt || nativeUpd.mandatory)) {
+                  ui.updatePromptModalOpen = true;
+                } else if (!nativeUpd.updateAvailable) {
+                  ui.updatePromptModalOpen = false;
+                }
               }
             } catch (eUpd) {}
           }
@@ -3107,6 +3128,10 @@
               var curSem = UpdateController.sanitizeSemver(res.currentVersionName || cfgNat.versionName, "1.9.0");
               res.currentVersionName = curSem;
               res.latestVersionName = UpdateController.sanitizeSemver(res.latestVersionName, curSem);
+              if (ui.nativeConfigCache && typeof ui.nativeConfigCache === "object") {
+                ui.nativeConfigCache.versionName = curSem;
+                if (res.currentVersionCode) ui.nativeConfigCache.versionCode = Number(res.currentVersionCode);
+              }
             }
             var phase = (res && res.downloadPhase) || "";
             var sanitizedErr = UpdateController.sanitizeErrorMessage(
@@ -3132,7 +3157,11 @@
             } else if (res.updateAvailable) {
               ui.updateBannerDismissedInSession = false;
               ui.updateCheckMsg = t("updateAvailableTitle");
+              if (res.openUpdatePrompt || res.mandatory) {
+                ui.updatePromptModalOpen = true;
+              }
             } else {
+              ui.updatePromptModalOpen = false;
               ui.updateCheckMsg = t("updateNotAvailableTitle") + " — " + t("updateNotAvailableDesc");
             }
             renderAll();
@@ -3174,7 +3203,10 @@
           }
         },
         dismissBanner: function () {
+          var st = UpdateController.resolveState();
+          if (st.mandatory || st.isBusyDownload) return;
           ui.updateBannerDismissedInSession = true;
+          ui.updatePromptModalOpen = false;
           if (window.IlmoraAndroidBridge && typeof window.IlmoraAndroidBridge.remindUpdateLater === "function" && ui.lastUpdateResult) {
             window.IlmoraAndroidBridge.remindUpdateLater(Number(ui.lastUpdateResult.latestVersionCode) || 0);
           }
@@ -3182,10 +3214,11 @@
         }
       };
 
-      /* Reusable UpdateStatusSheet (shared by dedicated App Update view & storefront update banner) */
+      /* Reusable UpdateStatusSheet (shared by dedicated App Update view, prompt modal & storefront update banner) */
       function UpdateStatusSheet(opts) {
         var o = opts || {};
         var compact = !!o.compact;
+        var inModal = !!o.inModal;
         var st = UpdateController.resolveState();
 
         if (compact) {
@@ -3207,6 +3240,7 @@
                 '<div class="flex flex-wrap items-center gap-2">' +
                   StatusBadge({ tone: bTone, label: bLabel, icon: "download" }) +
                   '<span class="text-xs font-black text-slate-900">AASANI v' + esc(st.latestVersion) + (st.sizeLabel ? " • " + esc(st.sizeLabel) : "") + "</span>" +
+                  '<span class="text-[11px] font-bold text-slate-500">(' + esc(t("updateVersionLabel")) + ": v" + esc(st.currentVersion) + ")</span>" +
                 "</div>" +
                 '<p class="text-xs ' + ((st.verificationFailed || st.downloadFailed) ? "text-rose-700 font-semibold" : "text-slate-600") + ' line-clamp-2">' + esc(compactDesc) + "</p>" +
               "</div>" +
@@ -3301,7 +3335,7 @@
         }
 
         return (
-          '<div class="ilmora-card rounded-3xl p-5 sm:p-6 space-y-4">' +
+          '<div class="' + (inModal ? "space-y-4" : "ilmora-card rounded-3xl p-5 sm:p-6 space-y-4") + '">' +
             '<div class="flex items-start justify-between gap-3">' +
               '<div class="flex items-center gap-3 min-w-0">' +
                 '<div class="w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ' + iconWrapCls + ((st.phase === "checking" || st.phase === "verification_in_progress") ? " animate-spin" : "") + '">' +
@@ -3317,6 +3351,12 @@
                 '<img src="icons/aasani-symbol.png" alt="AASANI" class="w-full h-full object-contain" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=window.__AASANI_LOGO_FALLBACK;}" />' +
               "</div>" +
             "</div>" +
+            (st.mandatory && st.hasUpdate
+              ? '<div class="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-800 urdu-tight">' + esc(t("updateMandatoryExplain")) + "</div>"
+              : "") +
+            (st.isFromCache
+              ? '<div class="rounded-2xl bg-blue-50 border border-blue-200 p-2.5 text-[11px] font-bold text-[#1D63D8] urdu-tight">' + esc(t("updateCachedNotice")) + "</div>"
+              : "") +
             '<div class="grid grid-cols-2 gap-2.5 text-xs">' +
               '<div class="rounded-2xl bg-[#F4F8FE] border border-[#DCE9F8] p-3">' +
                 '<div class="text-[11px] font-bold text-slate-500">' + esc(t("updateVersionLabel")) + "</div>" +
@@ -3327,6 +3367,14 @@
                 '<div class="text-sm font-black text-[#1D63D8] mt-0.5">v' + esc(st.latestVersion) + "</div>" +
               "</div>" +
             "</div>" +
+            (st.needsPerm
+              ? '<div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs text-amber-950">' +
+                  '<div class="font-black text-[#F26B21]">' + esc(t("updatePermTitle")) + "</div>" +
+                  '<div class="font-semibold urdu-tight">' + esc(t("updatePermStep1")) + "</div>" +
+                  '<div class="font-semibold urdu-tight">' + esc(t("updatePermStep2")) + "</div>" +
+                  '<div class="font-semibold urdu-tight">' + esc(t("updatePermStep3")) + "</div>" +
+                "</div>"
+              : "") +
             (st.cleanNotes && (st.hasUpdate || st.verifiedReady || st.needsPerm || st.isBusyDownload || st.canRetryDownload)
               ? '<div class="rounded-2xl bg-[#EEF5FC] border border-[#DCE9F8] p-3.5 space-y-1">' +
                   '<div class="text-xs font-black text-[#1D63D8]">' + esc(t("updateWhatsNew")) + "</div>" +
@@ -3353,13 +3401,15 @@
                           ? t("updateInstallBtn")
                           : (st.canRetryDownload ? t("updateRetryDownloadBtn") : t("updateBtn")))
                     }) +
-                    ActionButton({
-                      id: "appUpdateCheckBtn",
-                      variant: "secondary",
-                      icon: "refresh",
-                      disabled: st.isChecking,
-                      label: st.isChecking ? t("updateCheckingTitle") : t("updateCheckAgainBtn")
-                    })
+                    (!st.mandatory && inModal
+                      ? ActionButton({ id: "updatePromptLaterBtn", variant: "secondary", label: t("updateLaterBtn") })
+                      : ActionButton({
+                          id: "appUpdateCheckBtn",
+                          variant: "secondary",
+                          icon: "refresh",
+                          disabled: st.isChecking,
+                          label: st.isChecking ? t("updateCheckingTitle") : t("updateCheckAgainBtn")
+                        }))
                   : ActionButton({
                       id: "appUpdateCheckBtn",
                       variant: st.failed ? "primary" : "secondary",
@@ -3367,14 +3417,30 @@
                       disabled: st.isChecking,
                       label: st.isChecking ? t("updateCheckingTitle") : (st.failed ? t("retryBtn") : t("updateCheckAgainBtn"))
                     }) +
-                    ActionButton({
-                      variant: "primary",
-                      label: t("updateCloseOkBtn"),
-                      attrs: 'data-nav-view="shop"'
-                    }))) +
+                    (!st.mandatory
+                      ? ActionButton({
+                          variant: "primary",
+                          label: t("updateCloseOkBtn"),
+                          attrs: inModal ? 'data-close-update-modal="1"' : 'data-nav-view="shop"'
+                        })
+                      : ""))) +
             "</div>" +
           "</div>"
         );
+      }
+
+      function renderUpdatePromptModalHtml() {
+        if (ui.staffSession || !ui.updatePromptModalOpen || ui.customerView === "app_update") return "";
+        var st = UpdateController.resolveState();
+        if (!st.hasUpdate && !st.verifiedReady && !st.needsPerm && !st.isBusyDownload && !st.canRetryDownload) return "";
+        return ModalSheet({
+          backdropId: "updatePromptModalBackdrop",
+          closeBtnId: "closeUpdatePromptModalBtn",
+          hideCloseBtn: !!(st.mandatory || st.isBusyDownload),
+          title: st.mandatory ? (t("updateMandatoryTag") + " — AASANI v" + st.latestVersion) : (t("updateAvailableTitle") + " — AASANI v" + st.latestVersion),
+          maxWidth: "max-w-lg",
+          bodyHtml: UpdateStatusSheet({ compact: false, inModal: true })
+        });
       }
 
       function updateOrderStatusControlled(order, nextStatus, actorRole, extraNote, actorId, codOpts) {
@@ -3874,14 +3940,14 @@
           versionCode: 10,
           applicationId: "com.aistudio.ilmora.kxmpzq",
           githubOwner: "howiearn53-cyber",
-          githubRepo: "ilmora-technologies",
+          githubRepo: "ILMORA-Technology-s",
           githubAssetPattern: ".apk",
           backendBaseUrl: "",
           backendConfigured: false,
           remindLaterHours: 24,
           shareVersionTelemetry: false,
           autoUpdateEnabled: true,
-          updateManifestUrl: "",
+          updateManifestUrl: "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json",
           otpWebhookUrl: "",
           mapsApiKeyConfigured: false,
           signingSha256: ""
@@ -7347,7 +7413,7 @@
         if (techHay.indexOf(q) !== -1) {
           results.push({
             group: "Technology",
-            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ilmora-technologies") + ")",
+            title: "GitHub Control Center (" + (cfg.githubOwner || "howiearn53-cyber") + "/" + (cfg.githubRepo || "ILMORA-Technology-s") + ")",
             sub: "Branches, Commits, Tags, Actions, File Explorer & Controlled Edits",
             tab: "technology",
             meta: "tech:github"
@@ -10117,7 +10183,7 @@
                     prerelease: !!rel.prerelease,
                     draft: !!rel.draft,
                     versionName: UpdateController.sanitizeSemver(
-                      (vnMatch && vnMatch[1]) || rel.tag_name || rel.name,
+                      (vnMatch && vnMatch[1]) || rel.tag_name || rel.name || (apkAsset && apkAsset.name),
                       ""
                     ),
                     versionCode: vcMatch ? Number(vcMatch[1]) : 0,
@@ -10208,7 +10274,7 @@
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
+        var repo = (cfg.githubRepo || "ILMORA-Technology-s").trim();
         if (ui.ghLoading && !forceRefresh) return;
         ui.ghLoading = true;
         ui.ghError = "";
@@ -10356,7 +10422,7 @@
         if (!ui.staffSession || ui.staffSession.role !== "admin") return;
         var cfg = getNativeConfigSafe();
         var owner = (cfg.githubOwner || "howiearn53-cyber").trim();
-        var repo = (cfg.githubRepo || "ilmora-technologies").trim();
+        var repo = (cfg.githubRepo || "ILMORA-Technology-s").trim();
         var cleanPath = String(path || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
         var targetBranch = branch || ui.ghSelectedBranch || "";
         ui.ghExplorerPath = cleanPath;
@@ -10422,7 +10488,7 @@
         var nativeCfg = getNativeConfigSafe();
         var subTab = ui.adminTechSubTab || "github";
         var owner = nativeCfg.githubOwner || "howiearn53-cyber";
-        var repo = nativeCfg.githubRepo || "ilmora-technologies";
+        var repo = nativeCfg.githubRepo || "ILMORA-Technology-s";
         var repoFull = owner + "/" + repo;
         var repoUrl = "https://github.com/" + repoFull;
         var snap = ui.ghSnapshot;
@@ -10799,7 +10865,7 @@
               '<form id="adminNativeConfigForm" class="space-y-2.5">' +
                 '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Owner</label><input id="cfgGithubOwnerInp" type="text" value="' + esc(nativeCfg.githubOwner || "howiearn53-cyber") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
-                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ilmora-technologies") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                  '<div><label class="block text-[11px] font-bold mb-1">GitHub Repo Name</label><input id="cfgGithubRepoInp" type="text" value="' + esc(nativeCfg.githubRepo || "ILMORA-Technology-s") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Release APK Asset Match</label><input id="cfgGithubAssetInp" type="text" value="' + esc(nativeCfg.githubAssetPattern || ".apk") + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 "</div>" +
                 '<div>' +
@@ -10811,7 +10877,7 @@
                       : 'Gradle BuildConfig Default: Not configured — leave blank to use GitHub Releases directly, or enter an optional HTTPS backend API server (do not enter github.com web URLs).') +
                   "</p>" +
                 "</div>" +
-                '<div><label class="block text-[11px] font-bold mb-1">Custom HTTPS Version Manifest URL (.json, Optional Fallback)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
+                '<div><label class="block text-[11px] font-bold mb-1">Primary HTTPS Version Manifest URL (.json)</label><input id="cfgManifestUrlInp" type="url" value="' + esc(nativeCfg.updateManifestUrl || "") + '" placeholder="https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div><label class="block text-[11px] font-bold mb-1">Remind Me Later Cooldown (Hours)</label><input id="cfgRemindHoursInp" type="number" min="1" max="720" value="' + esc(nativeCfg.remindLaterHours || 24) + '" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
                   '<div><label class="block text-[11px] font-bold mb-1">Google Maps API Key (Optional)</label><input id="cfgMapsKeyInp" type="text" value="' + esc(nativeCfg.mapsApiKey || "") + '" placeholder="Enter Google Maps key if using external Maps SDK" class="w-full rounded-xl px-3 py-2 text-xs" /></div>' +
@@ -11891,7 +11957,7 @@
           else if (ui.customerView === "shopping_list") custBody = renderShoppingListPage();
           else if (ui.customerView === "app_update") custBody = renderAppUpdatePage();
           else custBody = renderCustomerStorefront();
-          main.innerHTML = bannerHtml + custBody + renderProductDetailDrawerHtml();
+          main.innerHTML = bannerHtml + custBody + renderProductDetailDrawerHtml() + renderUpdatePromptModalHtml();
           if (ui.productDrawerId) {
             attachProductDrawerSwipe();
           }
@@ -14150,6 +14216,11 @@
           return;
         }
 
+        if (el.id === "closeUpdatePromptModalBtn" || el.id === "updatePromptModalBackdrop" || el.closest("#updatePromptLaterBtn") || el.closest("[data-close-update-modal]")) {
+          UpdateController.dismissBanner();
+          return;
+        }
+
         if (el.closest("#inAppUpdateLaterBtn")) {
           UpdateController.dismissBanner();
           return;
@@ -14205,7 +14276,7 @@
         if (cmBtn && ui.staffSession && ui.staffSession.role === "admin") {
           var cfgCm = getNativeConfigSafe();
           var ownerCm = (cfgCm.githubOwner || "howiearn53-cyber").trim();
-          var repoCm = (cfgCm.githubRepo || "ilmora-technologies").trim();
+          var repoCm = (cfgCm.githubRepo || "ILMORA-Technology-s").trim();
           var shaCm = cmBtn.getAttribute("data-gh-commit-sha");
           if (shaCm) {
             ui.ghCommitDetailLoading = true;
@@ -15595,7 +15666,7 @@
           var overrideVal = backendCheck.value === defaultBackend ? "" : backendCheck.value;
           var cfgPayload = {
             githubOwner: (document.getElementById("cfgGithubOwnerInp").value || "").trim() || "howiearn53-cyber",
-            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ilmora-technologies",
+            githubRepo: (document.getElementById("cfgGithubRepoInp").value || "").trim() || "ILMORA-Technology-s",
             githubAssetPattern: (document.getElementById("cfgGithubAssetInp").value || "").trim() || ".apk",
             backendBaseUrlOverride: overrideVal,
             backendBaseUrl: overrideVal || defaultBackend,
@@ -16785,6 +16856,13 @@
           renderAll();
           return "handled";
         }
+        if (ui.updatePromptModalOpen && !ui.staffSession) {
+          var stBack = UpdateController.resolveState();
+          if (!stBack.mandatory && !stBack.isBusyDownload) {
+            UpdateController.dismissBanner();
+          }
+          return "handled";
+        }
         if (ui.drilldownModal) {
           ui.drilldownModal = null;
           renderAll();
@@ -16900,6 +16978,13 @@
 
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {
+          if (ui.updatePromptModalOpen && !ui.staffSession) {
+            var stEsc = UpdateController.resolveState();
+            if (!stEsc.mandatory && !stEsc.isBusyDownload) {
+              UpdateController.dismissBanner();
+            }
+            return;
+          }
           if (ui.productDrawerId || ui.drilldownModal || ui.moreMenuOpen || ui.searchSuggestOpen) {
             ui.productDrawerId = null;
             ui.drilldownModal = null;

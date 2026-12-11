@@ -39,9 +39,11 @@ object IlmoraConfigStore {
   // inside the Android APK. Authenticated writes go exclusively via HTTPS backend.
   // =========================================================================
   const val DEFAULT_GITHUB_OWNER = "howiearn53-cyber"
-  const val DEFAULT_GITHUB_REPO = "ilmora-technologies"
+  const val DEFAULT_GITHUB_REPO = "ILMORA-Technology-s"
   const val DEFAULT_GITHUB_ASSET_PATTERN = ".apk"
-  const val DEFAULT_MANIFEST_URL = ""
+  const val DEFAULT_GITHUB_BRANCH = "main"
+  const val DEFAULT_MANIFEST_URL =
+    "https://raw.githubusercontent.com/$DEFAULT_GITHUB_OWNER/$DEFAULT_GITHUB_REPO/$DEFAULT_GITHUB_BRANCH/version-manifest.json"
   const val DEFAULT_STABLE_MANIFEST_PATH = "APK/version.json"
   val DEFAULT_BACKEND_URL: String
     get() = normalizeBackendApiBaseUrl(BuildConfig.ILMORA_BACKEND_BASE_URL)
@@ -142,6 +144,8 @@ object IlmoraConfigStore {
   private const val KEY_OTP_URL = "otp_webhook_url"
   private const val KEY_MAPS_KEY = "maps_api_key"
   private const val KEY_SYNC_URL = "sync_endpoint_url"
+  private const val KEY_CACHED_MANIFEST_JSON = "cached_version_manifest_json"
+  private const val KEY_CACHED_MANIFEST_AT_MS = "cached_version_manifest_at_ms"
 
   private const val KEY_RIDER_ON_DUTY = "rider_on_duty"
   private const val KEY_RIDER_USER = "rider_user"
@@ -150,6 +154,9 @@ object IlmoraConfigStore {
   private const val KEY_RIDER_LNG = "rider_lng"
   private const val KEY_RIDER_ACC = "rider_acc"
   private const val KEY_RIDER_AT = "rider_at"
+
+  private val LEGACY_REPO_PATH_REGEX =
+    Regex("howiearn53-cyber/(?:ILMORA-Technology|ilmora-technologies)(?=/|$)", RegexOption.IGNORE_CASE)
 
   fun loadConfig(context: Context): IlmoraNativeConfig {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -160,23 +167,28 @@ object IlmoraConfigStore {
       (prefs.getString(KEY_GH_REPO, DEFAULT_GITHUB_REPO) ?: DEFAULT_GITHUB_REPO)
         .ifBlank { DEFAULT_GITHUB_REPO }
     val repo =
-      if (owner.equals(DEFAULT_GITHUB_OWNER, ignoreCase = true) &&
-          rawRepo.equals("ILMORA-Technology", ignoreCase = true)
+      if (
+        owner.equals(DEFAULT_GITHUB_OWNER, ignoreCase = true) &&
+          !rawRepo.equals(DEFAULT_GITHUB_REPO, ignoreCase = true) &&
+          (rawRepo.equals("ILMORA-Technology", ignoreCase = true) ||
+            rawRepo.equals("ilmora-technologies", ignoreCase = true))
       ) {
         prefs.edit().putString(KEY_GH_REPO, DEFAULT_GITHUB_REPO).apply()
         DEFAULT_GITHUB_REPO
       } else {
         rawRepo
       }
-    val rawManifestUrl = prefs.getString(KEY_UPDATE_URL, DEFAULT_MANIFEST_URL) ?: DEFAULT_MANIFEST_URL
+    val rawManifestUrl = (prefs.getString(KEY_UPDATE_URL, "") ?: "").trim()
     val manifestUrl =
-      if (rawManifestUrl.contains("howiearn53-cyber/ILMORA-Technology", ignoreCase = true)) {
-        val migratedUrl =
-          rawManifestUrl.replace("howiearn53-cyber/ILMORA-Technology", "howiearn53-cyber/ilmora-technologies", ignoreCase = true)
-        prefs.edit().putString(KEY_UPDATE_URL, migratedUrl).apply()
-        migratedUrl
-      } else {
-        rawManifestUrl
+      when {
+        rawManifestUrl.isBlank() -> buildPrimaryManifestUrl(owner, repo)
+        LEGACY_REPO_PATH_REGEX.containsMatchIn(rawManifestUrl) -> {
+          val migratedUrl =
+            LEGACY_REPO_PATH_REGEX.replace(rawManifestUrl, "$DEFAULT_GITHUB_OWNER/$DEFAULT_GITHUB_REPO")
+          prefs.edit().putString(KEY_UPDATE_URL, migratedUrl).apply()
+          migratedUrl
+        }
+        else -> rawManifestUrl
       }
     val rawBackendOverride = (prefs.getString(KEY_BACKEND_URL, "") ?: "").trim().trimEnd('/')
     val validBackendOverride = normalizeBackendApiBaseUrl(rawBackendOverride)
@@ -328,22 +340,58 @@ object IlmoraConfigStore {
     return versionCode > 0 && getLastNotifiedVersionCode(context) != versionCode
   }
 
+  fun buildPrimaryManifestUrl(
+    owner: String = DEFAULT_GITHUB_OWNER,
+    repo: String = DEFAULT_GITHUB_REPO,
+    branch: String = DEFAULT_GITHUB_BRANCH,
+  ): String {
+    val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
+    val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
+    val cleanBranch = branch.trim().ifBlank { DEFAULT_GITHUB_BRANCH }
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/$cleanBranch/version-manifest.json"
+  }
+
   fun buildStableMetadataUrl(owner: String, repo: String): String {
     val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
     val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
-    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/$DEFAULT_STABLE_MANIFEST_PATH"
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/$DEFAULT_GITHUB_BRANCH/$DEFAULT_STABLE_MANIFEST_PATH"
   }
 
   fun buildRepoReleaseMetadataUrl(owner: String, repo: String): String {
     val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
     val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
-    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/ILMORA/Release/release.json"
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/$DEFAULT_GITHUB_BRANCH/ILMORA/Release/release.json"
   }
 
   fun buildRepoShaSumsUrl(owner: String, repo: String): String {
     val cleanOwner = owner.trim().ifBlank { DEFAULT_GITHUB_OWNER }
     val cleanRepo = repo.trim().ifBlank { DEFAULT_GITHUB_REPO }
-    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/main/ILMORA/Release/SHA256SUMS.txt"
+    return "https://raw.githubusercontent.com/$cleanOwner/$cleanRepo/$DEFAULT_GITHUB_BRANCH/ILMORA/Release/SHA256SUMS.txt"
+  }
+
+  fun saveCachedManifestJson(
+    context: Context,
+    rawManifestJson: String,
+    nowMs: Long = System.currentTimeMillis(),
+  ) {
+    val clean = rawManifestJson.trim()
+    if (clean.isEmpty()) return
+    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().apply {
+      putString(KEY_CACHED_MANIFEST_JSON, clean)
+      putLong(KEY_CACHED_MANIFEST_AT_MS, nowMs)
+      apply()
+    }
+  }
+
+  fun loadCachedManifestJson(context: Context): String {
+    return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getString(KEY_CACHED_MANIFEST_JSON, "")
+      .orEmpty()
+  }
+
+  fun getCachedManifestTimestampMs(context: Context): Long {
+    return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+      .getLong(KEY_CACHED_MANIFEST_AT_MS, 0L)
   }
 
   fun toJsonString(context: Context): String {
@@ -352,6 +400,7 @@ object IlmoraConfigStore {
     return JSONObject()
       .apply {
         put("updateManifestUrl", cfg.updateManifestUrl)
+        put("defaultManifestUrl", buildPrimaryManifestUrl(cfg.githubOwner, cfg.githubRepo))
         put("stableMetadataUrl", buildStableMetadataUrl(cfg.githubOwner, cfg.githubRepo))
         put("githubOwner", cfg.githubOwner)
         put("githubRepo", cfg.githubRepo)

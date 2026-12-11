@@ -6,10 +6,10 @@
   "packageId": "com.aistudio.ilmora.kxmpzq",
   "versionName": "1.9.0",
   "versionCode": 10,
-  "releaseTag": "v1.9.0",
+  "releaseTag": "AASANI",
   "releaseTitle": "AASANI v1.9.0 (Build 10)",
-  "apkUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/AASANI_v1.9.0.apk",
-  "apkDownloadUrl": "https://github.com/howiearn53-cyber/ilmora-technologies/releases/download/v1.9.0/AASANI_v1.9.0.apk",
+  "apkUrl": "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/download/AASANI/AASANI_v1.9.0.apk",
+  "apkDownloadUrl": "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/download/AASANI/AASANI_v1.9.0.apk",
   "sha256": "4b98f141b3ca68dd2e7d1382c09515a0ebf7a04a2c44fe58826170f8e60af1c8",
   "apkSha256": "4b98f141b3ca68dd2e7d1382c09515a0ebf7a04a2c44fe58826170f8e60af1c8",
   "apkSizeBytes": 22753976,
@@ -19,6 +19,6 @@
   "importance": "optional",
   "minimumSupportedVersion": 1,
   "rollback": false,
-  "releaseNotes": "## v1.9.0 (Build 10) — Repository Synchronization, Semver Update Fix & Full Build Alignment\n- **Fixed `vAASANI` Version Parsing Bug (`UpdateManager.kt`, `backend/server.js`, `index.html`)**: Enforced strict semantic version extraction (`sanitizeSemverVersionName` / `UpdateController.sanitizeSemver`) so brand titles or release names like `AASANI` can never appear as `New Version: vAASANI` on customer update screens or banners.\n- **Official GitHub Target Switched to `howiearn53-cyber/ilmora-technologies`**: Updated `IlmoraConfigStore`, backend defaults, Web/PWA controls, `scripts/prepare-release.sh`, and documentation—including automatic migration from legacy `ILMORA-Technology` preferences.\n- **Full Android, Web/PWA & Release Synchronization (`1.9.0`, Build `10`)**: Removed unused build artifacts, unified `versionName = \"1.9.0\"` and `versionCode = 10` across `app/build.gradle.kts`, `sw.js` (`aasani-v1.9.0-b10`), `web-dist/`, `backend/server.js`, `APK/version.json`, `ILMORA/Release/release.json`, and `release/update-manifest.json`, and verified APK signature & SHA-256 checksums.",
+  "releaseNotes": "## v1.9.0 (Build 10) — Repository Synchronization, Semver Update Fix & Full Build Alignment\n- **Fixed `vAASANI` Version Parsing Bug (`UpdateManager.kt`, `backend/server.js`, `index.html`)**: Enforced strict semantic version extraction (`sanitizeSemverVersionName` / `UpdateController.sanitizeSemver`) so brand titles or release names like `AASANI` never leak as a version string.\n- **Official GitHub Target Synchronized to `howiearn53-cyber/ILMORA-Technology-s`**: Updated `version-manifest.json`, `IlmoraConfigStore`, backend defaults, Web/PWA controls, `scripts/prepare-release.sh`, and documentation—with automatic migration from legacy repository preferences.\n- **Unified Update UX, Offline Cache Fallback & Release Sync (`1.9.0`, Build `10`)**: Unified the in-app update dialog/status UI, added manifest caching and 3-step install permission guidance, and synced `versionName = \"1.9.0\"` / `versionCode = 10` across Android, Web/PWA, Backend, and release manifests.",
   "releaseDate": "2026-12-10"
 }

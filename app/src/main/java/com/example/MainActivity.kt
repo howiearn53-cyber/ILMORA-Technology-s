@@ -50,20 +50,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,7 +84,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.IlmoraLightGrey
@@ -243,6 +238,8 @@ fun IlmoraRootScreen(
     extraMessage: String? = null,
   ): String {
     val cfg = IlmoraConfigStore.loadConfig(context)
+    val installedCode = UpdateManager.getInstalledVersionCode(context).toInt()
+    val installedName = UpdateManager.getInstalledVersionName(context)
     val m = manifestOverride
     val releaseTag = updateUiState.releaseTag.ifBlank { m?.releaseTag.orEmpty() }
     val releaseHtmlUrl =
@@ -254,8 +251,8 @@ fun IlmoraRootScreen(
     val resolvedVersionCode = if (m != null) m.versionCode else updateUiState.versionCode
     val rawVersionName = if (m != null) m.versionName else updateUiState.versionName
     val resolvedVersionName =
-      UpdateManager.sanitizeSemverVersionName(rawVersionName, BuildConfig.VERSION_NAME)
-    val resolvedUpdateAvail = m?.updateAvailable ?: (resolvedVersionCode > BuildConfig.VERSION_CODE)
+      UpdateManager.sanitizeSemverVersionName(rawVersionName, installedName)
+    val resolvedUpdateAvail = m?.updateAvailable ?: (resolvedVersionCode > installedCode)
     val effectiveOk =
       okOverride &&
         updateUiState.errorMessage.isNullOrBlank() &&
@@ -265,6 +262,8 @@ fun IlmoraRootScreen(
       .put("ok", effectiveOk)
       .put("checking", updateUiState.checking)
       .put("downloading", updateUiState.downloading)
+      .put("openUpdatePrompt", updateUiState.showDialog && resolvedUpdateAvail)
+      .put("isFromCache", m?.isFromCache ?: false)
       .put("downloadPhase", updateUiState.downloadPhase.wireName)
       .put(
         "canRetry",
@@ -293,12 +292,13 @@ fun IlmoraRootScreen(
       .put("signingSha256", m?.signingSha256 ?: updateUiState.signingSha256)
       .put("apkSizeBytes", m?.apkSizeBytes ?: updateUiState.apkSizeBytes)
       .put("minSupportedVersion", m?.minSupportedVersionCode ?: 1)
+      .put("minSupportedVersionName", m?.minSupportedVersionName ?: "")
       .put("hasApkAsset", m?.hasApkAsset ?: updateUiState.apkUrl.isNotBlank())
       .put("rollback", m?.rollback ?: false)
       .put("validationError", m?.validationError ?: "")
       .put("source", m?.source ?: "github_releases")
-      .put("currentVersionName", BuildConfig.VERSION_NAME)
-      .put("currentVersionCode", BuildConfig.VERSION_CODE)
+      .put("currentVersionName", installedName)
+      .put("currentVersionCode", installedCode)
       .put("packageName", BuildConfig.APPLICATION_ID)
       .toString()
   }
@@ -350,6 +350,7 @@ fun IlmoraRootScreen(
 
   fun openUpdateDialogFromManifest(manifest: RemoteVersionManifest) {
     applyManifestToUpdateUiState(manifest, openDialog = true)
+    pushUpdateStateToWebView(manifest, okOverride = true)
   }
 
   LaunchedEffect(Unit) {
@@ -369,11 +370,27 @@ fun IlmoraRootScreen(
           pushUpdateStateToWebView()
         }
         Activity.RESULT_OK -> {
-          updateUiState =
-            updateUiState.copy(
-              errorMessage = null,
-              statusMessage = "Update installer completed.",
-            )
+          val installedNow = UpdateManager.getInstalledVersionCode(context).toInt()
+          val installedNameNow = UpdateManager.getInstalledVersionName(context)
+          val m = lastCheckedManifest
+          if (m != null && installedNow >= m.versionCode) {
+            lastCheckedManifest = m.copy(updateAvailable = false)
+            updateUiState =
+              updateUiState.copy(
+                showDialog = false,
+                verifiedApkPath = null,
+                checksumVerified = false,
+                downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
+                errorMessage = null,
+                statusMessage = "App updated to v$installedNameNow",
+              )
+          } else {
+            updateUiState =
+              updateUiState.copy(
+                errorMessage = null,
+                statusMessage = "Update installer completed.",
+              )
+          }
           pushUpdateStateToWebView()
         }
       }
@@ -498,6 +515,7 @@ fun IlmoraRootScreen(
       return
     }
 
+    val installedCodeNow = UpdateManager.getInstalledVersionCode(context).toInt()
     val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
     if (verifiedFile != null) {
       updateUiState =
@@ -511,7 +529,7 @@ fun IlmoraRootScreen(
           UpdateManager.verifyDownloadedApkCompatibility(
             context = context,
             apkFile = verifiedFile,
-            expectedMinVersionCode = updateUiState.versionCode.coerceAtLeast(BuildConfig.VERSION_CODE + 1),
+            expectedMinVersionCode = updateUiState.versionCode.coerceAtLeast(installedCodeNow + 1),
             expectedApkSha256 = updateUiState.apkSha256,
             expectedSigningSha256 = updateUiState.signingSha256,
             requireSha256 = updateUiState.apkSha256.isNotBlank(),
@@ -539,7 +557,7 @@ fun IlmoraRootScreen(
       updateUiState.versionCode
         .takeIf { it > 0 }
         ?: lastCheckedManifest?.versionCode
-        ?: (BuildConfig.VERSION_CODE + 1)
+        ?: (installedCodeNow + 1)
     var expectedSha = updateUiState.apkSha256.ifBlank { lastCheckedManifest?.apkSha256.orEmpty() }
     var expectedSignSha =
       updateUiState.signingSha256.ifBlank { lastCheckedManifest?.signingSha256.orEmpty() }
@@ -618,7 +636,7 @@ fun IlmoraRootScreen(
           UpdateManager.downloadAndVerifyApk(
               context = context,
               apkUrl = resolvedUrl,
-              expectedMinVersionCode = resolvedCode.coerceAtLeast(BuildConfig.VERSION_CODE + 1),
+              expectedMinVersionCode = resolvedCode.coerceAtLeast(installedCodeNow + 1),
               expectedApkSha256 = expectedSha,
               expectedSigningSha256 = expectedSignSha,
               expectedSizeBytes = expectedSize,
@@ -799,8 +817,25 @@ fun IlmoraRootScreen(
     }
   }
 
-  // Refresh permission guidance smoothly when returning from Android Settings & run rate-limited resume check
+  // Refresh permission guidance & installed version info smoothly when returning from Android Settings/Installer
   LifecycleResumeEffect(Unit) {
+    val installedNow = UpdateManager.getInstalledVersionCode(context).toInt()
+    val installedNameNow = UpdateManager.getInstalledVersionName(context)
+    val currentManifest = lastCheckedManifest
+    if (currentManifest != null && installedNow >= currentManifest.versionCode) {
+      lastCheckedManifest = currentManifest.copy(updateAvailable = false)
+      updateUiState =
+        updateUiState.copy(
+          showDialog = false,
+          verifiedApkPath = null,
+          checksumVerified = false,
+          downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
+          statusMessage = "App is up to date (v$installedNameNow)",
+        )
+      if (pageLoaded) {
+        pushUpdateStateToWebView()
+      }
+    }
     if (
       updateUiState.needsUnknownSourcesPermission &&
         UpdateManager.canInstallPackages(context)
@@ -1300,7 +1335,7 @@ fun IlmoraRootScreen(
                             UpdateManager.checkForUpdates(ctx)
                               .onSuccess { manifest ->
                                 lastCheckedManifest = manifest
-                                applyManifestToUpdateUiState(manifest, openDialog = false)
+                                applyManifestToUpdateUiState(manifest, openDialog = manifest.mandatory)
                                 updateUiState =
                                   updateUiState.copy(
                                     checking = false,
@@ -1309,7 +1344,7 @@ fun IlmoraRootScreen(
                                       if (manifest.updateAvailable) {
                                         "Update Available: v${manifest.versionName}"
                                       } else {
-                                        "App is up to date (v${BuildConfig.VERSION_NAME})"
+                                        "App is up to date (v${UpdateManager.getInstalledVersionName(ctx)})"
                                       },
                                   )
                                 pushUpdateStateToWebView(manifest, okOverride = true)
@@ -1351,50 +1386,53 @@ fun IlmoraRootScreen(
                                   if (m.updateAvailable) {
                                     startVerifiedApkDownloadOrInstall()
                                   } else {
-                                    updateUiState =
-                                      updateUiState.copy(
-                                        checking = false,
-                                        statusMessage = "App is up to date (v${BuildConfig.VERSION_NAME})",
-                                      )
-                                    pushUpdateStateToWebView(m, okOverride = true)
+                                      updateUiState =
+                                        updateUiState.copy(
+                                          checking = false,
+                                          statusMessage = "App is up to date (v${UpdateManager.getInstalledVersionName(ctx)})",
+                                        )
+                                      pushUpdateStateToWebView(m, okOverride = true)
+                                    }
                                   }
-                                }
-                                .onFailure { err ->
-                                  val msg = UpdateManager.toUserFriendlyErrorMessage(err, isVerification = false)
-                                  updateUiState =
-                                    updateUiState.copy(checking = false, errorMessage = msg)
-                                  pushUpdateStateToWebView(okOverride = false, extraMessage = msg)
-                                }
-                            } finally {
-                              updateUiState = updateUiState.copy(checking = false)
+                                  .onFailure { err ->
+                                    val msg = UpdateManager.toUserFriendlyErrorMessage(err, isVerification = false)
+                                    updateUiState =
+                                      updateUiState.copy(checking = false, errorMessage = msg)
+                                    pushUpdateStateToWebView(okOverride = false, extraMessage = msg)
+                                  }
+                              } finally {
+                                updateUiState = updateUiState.copy(checking = false)
+                              }
                             }
                           }
                         }
-                      }
-                    },
-                    onStartAppUpdateDownload = {
-                      post { startVerifiedApkDownloadOrInstall() }
-                    },
-                    onCancelAppUpdateDownload = {
-                      post {
-                        activeDownloadJob?.cancel()
-                        activeDownloadJob = null
-                        downloadLaunchGuard.set(false)
-                        updateUiState =
-                          updateUiState.copy(
-                            downloading = false,
-                            downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
-                            statusMessage = "Download cancelled.",
-                            errorMessage = null,
-                          )
-                        pushUpdateStateToWebView()
-                      }
-                    },
-                    onGetAppUpdateState = { buildCombinedUpdateStateJson() },
-                    onRemindUpdateLater = { versionCode ->
-                      IlmoraConfigStore.markOptionalVersionDismissed(ctx, versionCode)
-                      post { updateUiState = updateUiState.copy(showDialog = false) }
-                    },
+                      },
+                      onStartAppUpdateDownload = {
+                        post { startVerifiedApkDownloadOrInstall() }
+                      },
+                      onCancelAppUpdateDownload = {
+                        post {
+                          activeDownloadJob?.cancel()
+                          activeDownloadJob = null
+                          downloadLaunchGuard.set(false)
+                          updateUiState =
+                            updateUiState.copy(
+                              downloading = false,
+                              downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
+                              statusMessage = "Download cancelled.",
+                              errorMessage = null,
+                            )
+                          pushUpdateStateToWebView()
+                        }
+                      },
+                      onGetAppUpdateState = { buildCombinedUpdateStateJson() },
+                      onRemindUpdateLater = { versionCode ->
+                        IlmoraConfigStore.markOptionalVersionDismissed(ctx, versionCode)
+                        post {
+                          updateUiState = updateUiState.copy(showDialog = false)
+                          pushUpdateStateToWebView()
+                        }
+                      },
                     onAskSmartShopAssistant = { requestJson ->
                       scope.launch {
                         val res = SmartShopAssistantEngine.queryCatalogAssistant(ctx, requestJson)
@@ -1776,269 +1814,9 @@ fun IlmoraRootScreen(
         }
       }
 
-      // GitHub Releases / Manifest Update Notification Dialog (supports Optional, Important, Mandatory)
-      if (updateUiState.showDialog) {
-        val badgeLabel =
-          when (updateUiState.importance) {
-            UpdateImportance.MANDATORY -> "MANDATORY UPDATE"
-            UpdateImportance.IMPORTANT -> "IMPORTANT UPDATE"
-            UpdateImportance.OPTIONAL -> "OPTIONAL UPDATE"
-          }
-        val badgeColor =
-          when (updateUiState.importance) {
-            UpdateImportance.MANDATORY -> Color(0xFFB91C1C)
-            UpdateImportance.IMPORTANT -> IlmoraOrange
-            UpdateImportance.OPTIONAL -> IlmoraRoyalBlue
-          }
-
-        AlertDialog(
-          onDismissRequest = {
-            if (!updateUiState.mandatory && !updateUiState.downloading) {
-              IlmoraConfigStore.markOptionalVersionDismissed(context, updateUiState.versionCode)
-              updateUiState = updateUiState.copy(showDialog = false)
-            }
-          },
-          properties =
-            DialogProperties(
-              dismissOnBackPress = !updateUiState.mandatory && !updateUiState.downloading,
-              dismissOnClickOutside = !updateUiState.mandatory && !updateUiState.downloading,
-            ),
-          title = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Surface(
-                color = badgeColor.copy(alpha = 0.14f),
-                shape = RoundedCornerShape(99.dp),
-              ) {
-                Text(
-                  text = badgeLabel,
-                  color = badgeColor,
-                  fontSize = 10.sp,
-                  fontWeight = FontWeight.Black,
-                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-              }
-              Text(
-                text =
-                  when {
-                    updateUiState.releaseTitle.isNotBlank() -> updateUiState.releaseTitle
-                    updateUiState.versionName.isNotBlank() ->
-                      "AASANI v${updateUiState.versionName} Available"
-                    else -> stringResource(R.string.update_dialog_title)
-                  },
-                fontWeight = FontWeight.Black,
-                fontSize = 17.sp,
-                color = IlmoraRoyalBlue,
-                modifier = Modifier.testTag("update_dialog_title"),
-              )
-              if (updateUiState.versionName.isNotBlank()) {
-                val sizeLabel =
-                  if (updateUiState.apkSizeBytes > 0L) {
-                    val mb = updateUiState.apkSizeBytes / (1024.0 * 1024.0)
-                    String.format(java.util.Locale.US, " • %.1f MB", mb)
-                  } else ""
-                Text(
-                  text = "Version ${updateUiState.versionName}$sizeLabel",
-                  fontSize = 11.sp,
-                  color = IlmoraSlateText,
-                )
-              }
-            }
-          },
-          text = {
-            Column(
-              modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-              verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              if (updateUiState.mandatory) {
-                Surface(
-                  color = Color(0xFFFEF2F2),
-                  shape = RoundedCornerShape(10.dp),
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Text(
-                    text = stringResource(R.string.update_mandatory_notice),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF991B1B),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                  )
-                }
-              }
-              if (updateUiState.checksumVerified) {
-                Surface(
-                  color = Color(0xFFECFDF5),
-                  shape = RoundedCornerShape(10.dp),
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Text(
-                    text = stringResource(R.string.update_checksum_verified),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF065F46),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                  )
-                }
-              }
-              val cleanNotes =
-                remember(updateUiState.releaseNotes) {
-                  updateUiState.releaseNotes
-                    .lineSequence()
-                    .map { it.trim() }
-                    .filter { line ->
-                      line.isNotBlank() &&
-                        !line.startsWith("---") &&
-                        !line.contains("http://", ignoreCase = true) &&
-                        !line.contains("https://", ignoreCase = true) &&
-                        !line.contains("sha-256", ignoreCase = true) &&
-                        !line.contains("sha256", ignoreCase = true) &&
-                        !line.contains("packageId", ignoreCase = true) &&
-                        !line.contains("com.aistudio.", ignoreCase = true) &&
-                        !line.contains("github", ignoreCase = true) &&
-                        !Regex("^[0-9a-fA-F]{32,64}$").matches(line)
-                    }
-                    .joinToString("\n")
-                }
-              if (cleanNotes.isNotBlank()) {
-                Surface(
-                  color = IlmoraLightGrey,
-                  shape = RoundedCornerShape(12.dp),
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Column(modifier = Modifier.padding(10.dp)) {
-                    Text(
-                      text = "What's New",
-                      fontSize = 11.sp,
-                      fontWeight = FontWeight.Black,
-                      color = IlmoraRoyalBlue,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                      text = cleanNotes,
-                      fontSize = 12.sp,
-                      color = IlmoraSlateText,
-                      lineHeight = 17.sp,
-                    )
-                  }
-                }
-              }
-              if (updateUiState.downloading) {
-                val progressLabel =
-                  when (updateUiState.downloadPhase) {
-                    DownloadPhase.STARTING_DOWNLOAD -> "Starting download…"
-                    DownloadPhase.DOWNLOAD_COMPLETED -> "Download completed"
-                    DownloadPhase.VERIFICATION_IN_PROGRESS -> "Verification in progress…"
-                    else -> "${stringResource(R.string.update_downloading)} ${updateUiState.progressPercent}%"
-                  }
-                Text(
-                  text = progressLabel,
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.Bold,
-                  color = IlmoraRoyalBlue,
-                )
-                LinearProgressIndicator(
-                  progress = { (updateUiState.progressPercent / 100f).coerceIn(0f, 1f) },
-                  modifier = Modifier.fillMaxWidth(),
-                  color = IlmoraOrange,
-                )
-              }
-              if (updateUiState.statusMessage != null) {
-                Text(
-                  text = updateUiState.statusMessage.orEmpty(),
-                  color = Color(0xFF065F46),
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.SemiBold,
-                )
-              }
-              if (updateUiState.errorMessage != null) {
-                Text(
-                  text = updateUiState.errorMessage ?: "Unable to complete update right now. Please try again.",
-                  color = Color(0xFFB91C1C),
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.SemiBold,
-                )
-              }
-            }
-          },
-          dismissButton =
-            when {
-              updateUiState.downloading -> {
-                {
-                  TextButton(
-                    onClick = {
-                      activeDownloadJob?.cancel()
-                      activeDownloadJob = null
-                      downloadLaunchGuard.set(false)
-                      updateUiState =
-                        updateUiState.copy(
-                          downloading = false,
-                          downloadPhase = DownloadPhase.READY_TO_DOWNLOAD,
-                          statusMessage = "Download paused. Tap Update to try again.",
-                          errorMessage = null,
-                        )
-                      pushUpdateStateToWebView()
-                    },
-                    modifier = Modifier.testTag("update_cancel_button"),
-                  ) {
-                    Text(
-                      text = stringResource(R.string.update_cancel_button),
-                      fontWeight = FontWeight.Bold,
-                      color = Color(0xFFB91C1C),
-                    )
-                  }
-                }
-              }
-              !updateUiState.mandatory -> {
-                {
-                  TextButton(
-                    onClick = {
-                      IlmoraConfigStore.markOptionalVersionDismissed(context, updateUiState.versionCode)
-                      updateUiState = updateUiState.copy(showDialog = false)
-                    },
-                    modifier = Modifier.testTag("update_later_button"),
-                  ) {
-                    Text(
-                      text = stringResource(R.string.update_later_button),
-                      fontWeight = FontWeight.Bold,
-                      color = Color(0xFF475569),
-                    )
-                  }
-                }
-              }
-              else -> null
-            },
-          confirmButton = {
-            val verifiedFile = updateUiState.verifiedApkPath?.let { File(it) }?.takeIf { it.exists() }
-            val isBusyPhase =
-              updateUiState.downloading ||
-                updateUiState.downloadPhase == DownloadPhase.STARTING_DOWNLOAD ||
-                updateUiState.downloadPhase == DownloadPhase.DOWNLOAD_COMPLETED ||
-                updateUiState.downloadPhase == DownloadPhase.VERIFICATION_IN_PROGRESS
-            Button(
-              enabled = !isBusyPhase,
-              colors = ButtonDefaults.buttonColors(containerColor = IlmoraOrange),
-              modifier = Modifier.testTag("update_now_button"),
-              onClick = { startVerifiedApkDownloadOrInstall() },
-            ) {
-              Text(
-                text =
-                  when {
-                    updateUiState.needsUnknownSourcesPermission ->
-                      stringResource(R.string.update_open_permission_settings)
-                    verifiedFile != null -> stringResource(R.string.update_install_ready_button)
-                    updateUiState.errorMessage != null -> stringResource(R.string.update_retry_button)
-                    else -> stringResource(R.string.update_now_button)
-                  },
-                fontWeight = FontWeight.Black,
-                color = IlmoraWhite,
-              )
-            }
-          },
-        )
-      }
-
       IlmoraSplashOverlay(
         visible = showSplash,
-        versionName = BuildConfig.VERSION_NAME,
+        versionName = UpdateManager.getInstalledVersionName(context),
       )
     }
   }

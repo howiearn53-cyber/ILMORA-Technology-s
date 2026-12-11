@@ -41,7 +41,7 @@ function invokeHandler(method, url, bodyObj = null, headers = {}) {
 
 test("validates repository segments and blocks traversal", () => {
   assert.equal(validateGitHubSegment("howiearn53-cyber"), "howiearn53-cyber");
-  assert.equal(validateGitHubSegment("ilmora-technologies"), "ilmora-technologies");
+  assert.equal(validateGitHubSegment("ILMORA-Technology-s"), "ILMORA-Technology-s");
   assert.throws(() => validateGitHubSegment("../other"));
   assert.equal(normalizeRepoPath("docs/changelog.md"), "docs/changelog.md");
   assert.throws(() => normalizeRepoPath("../../etc/passwd"));
@@ -50,6 +50,8 @@ test("validates repository segments and blocks traversal", () => {
 test("sanitizes semver versionName and rejects brand strings like vAASANI", () => {
   assert.equal(sanitizeSemverVersionName("v1.9.0", "1.9.0"), "1.9.0");
   assert.equal(sanitizeSemverVersionName("AASANI v1.9.0 (Build 10)", "1.9.0"), "1.9.0");
+  assert.equal(sanitizeSemverVersionName("AASANI_v1.9.0.apk", "1.0.0"), "1.9.0");
+  assert.equal(sanitizeSemverVersionName("AASANI_v2.0.1.apk", "1.0.0"), "2.0.1");
   assert.equal(sanitizeSemverVersionName("AASANI", "1.9.0"), "1.9.0");
   assert.equal(sanitizeSemverVersionName("vAASANI", "1.9.0"), "1.9.0");
 });
@@ -80,7 +82,7 @@ test("serves /health v1.9.0 and rejects unauthorized /api/github calls without s
   assert.equal(health.json.ok, true);
   assert.equal(health.json.version, "1.9.0");
   assert.equal(health.json.versionCode, 10);
-  assert.equal(health.json.repository, "howiearn53-cyber/ilmora-technologies");
+  assert.equal(health.json.repository, "howiearn53-cyber/ILMORA-Technology-s");
 
   const unauth = await invokeHandler("GET", "/api/github/status");
   assert.equal(unauth.json.ok, false);

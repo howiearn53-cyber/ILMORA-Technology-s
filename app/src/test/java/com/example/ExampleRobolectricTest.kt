@@ -155,7 +155,10 @@ class ExampleRobolectricTest {
         "adminAuditLogs",
         // Part 4 & Part 5: GitHub Control Center, Release Management & In-App Update System
         "howiearn53-cyber",
-        "ilmora-technologies",
+        "ILMORA-Technology-s",
+        "renderUpdatePromptModalHtml",
+        "updatePermStep1",
+        "updateMandatoryExplain",
         "GitHub Control Center",
         "App Update Management",
         "renderInAppUpdateBanner",
@@ -220,7 +223,9 @@ class ExampleRobolectricTest {
         "toggleAutoUpdateBtn",
         "Faheem7213",
         "ADMIN_PASSWORD",
-        "ILMORA-Technology",
+        "\"ILMORA-Technology\"",
+        "/ILMORA-Technology/",
+        "ilmora-technologies",
         "staffBackendUrlInp",
         "staffBackendBox",
         "ilmora_admin",
@@ -515,11 +520,16 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `config store defaults to official ilmora-technologies repo, migrates legacy ILMORA-Technology, and enforces remind later cooldown`() {
+  fun `config store defaults to official ILMORA-Technology-s repo, migrates legacy repos, caches manifest, and enforces remind later cooldown`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
+    context.getSharedPreferences("ilmora_native_config_v1", Context.MODE_PRIVATE).edit().clear().commit()
     val initial = IlmoraConfigStore.loadConfig(context)
     assertEquals("howiearn53-cyber", initial.githubOwner)
-    assertEquals("ilmora-technologies", initial.githubRepo)
+    assertEquals("ILMORA-Technology-s", initial.githubRepo)
+    assertEquals(
+      "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json",
+      initial.updateManifestUrl,
+    )
 
     // Verify automatic migration if older app saved legacy "ILMORA-Technology"
     IlmoraConfigStore.saveConfig(
@@ -530,12 +540,34 @@ class ExampleRobolectricTest {
         updateManifestUrl = "https://github.com/howiearn53-cyber/ILMORA-Technology/releases/latest/download/version.json",
       ),
     )
-    val migrated = IlmoraConfigStore.loadConfig(context)
-    assertEquals("ilmora-technologies", migrated.githubRepo)
+    val migratedOld = IlmoraConfigStore.loadConfig(context)
+    assertEquals("ILMORA-Technology-s", migratedOld.githubRepo)
     assertEquals(
-      "https://github.com/howiearn53-cyber/ilmora-technologies/releases/latest/download/version.json",
-      migrated.updateManifestUrl,
+      "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/latest/download/version.json",
+      migratedOld.updateManifestUrl,
     )
+
+    // Verify automatic migration if older app saved previous "ilmora-technologies"
+    IlmoraConfigStore.saveConfig(
+      context,
+      IlmoraNativeConfig(
+        githubOwner = "howiearn53-cyber",
+        githubRepo = "ilmora-technologies",
+        updateManifestUrl = "https://raw.githubusercontent.com/howiearn53-cyber/ilmora-technologies/main/APK/version.json",
+      ),
+    )
+    val migratedPrev = IlmoraConfigStore.loadConfig(context)
+    assertEquals("ILMORA-Technology-s", migratedPrev.githubRepo)
+    assertEquals(
+      "https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/APK/version.json",
+      migratedPrev.updateManifestUrl,
+    )
+
+    // Verify manifest offline cache persistence
+    val sampleCache = """{"version":"1.9.0","version_code":10}"""
+    IlmoraConfigStore.saveCachedManifestJson(context, sampleCache, nowMs = 1_750_000_000_000L)
+    assertEquals(sampleCache, IlmoraConfigStore.loadCachedManifestJson(context))
+    assertEquals(1_750_000_000_000L, IlmoraConfigStore.getCachedManifestTimestampMs(context))
 
     val t0 = 1_750_000_000_000L
     IlmoraConfigStore.markOptionalVersionDismissed(context, 7, nowMs = t0)
@@ -1284,7 +1316,7 @@ class ExampleRobolectricTest {
   fun `update manager produces actionable privacy-clean error messages for download and verification failures`() {
     val msg404 =
       UpdateManager.toUserFriendlyErrorMessage(
-        IllegalStateException("GitHub Release 'v1.9.0' (AASANI_v1.9.0.apk) does not exist yet on howiearn53-cyber/ilmora-technologies (HTTP 404)."),
+        IllegalStateException("GitHub Release 'v1.9.0' (AASANI_v1.9.0.apk) does not exist yet on howiearn53-cyber/ILMORA-Technology-s (HTTP 404)."),
         isVerification = false,
       )
     assertTrue(msg404.contains("HTTP 404"))
@@ -1468,6 +1500,88 @@ class ExampleRobolectricTest {
         currentVersionName = "1.9.0",
       )
     assertEquals("2.0.0", taggedTitleRelease.versionName)
+  }
+
+  @Test
+  fun `update manager parses root snake_case version-manifest json and enforces semver minimum_supported_version`() {
+    val sha = "e".repeat(64)
+    val rootManifestJson =
+      """
+      {
+        "app_name": "AASANI",
+        "version": "2.1.0",
+        "version_code": 12,
+        "minimum_supported_version": "2.0.0",
+        "minimum_supported_version_code": 11,
+        "force_update": false,
+        "release_notes": "Major speed & checkout improvements",
+        "download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/download/v2.1.0/AASANI_v2.1.0.apk",
+        "sha256": "$sha",
+        "published_at": "2026-12-15T10:00:00Z"
+      }
+      """.trimIndent()
+
+    // Current version 1.9.0 (< minimum_supported_version 2.0.0) -> mandatory even when force_update=false
+    val parsedBelowMin =
+      UpdateManager.parseManifestJson(
+        body = rootManifestJson,
+        currentVersionCode = 10,
+        currentVersionName = "1.9.0",
+      )
+    assertTrue(parsedBelowMin.updateAvailable)
+    assertTrue("Version below minimum_supported_version must force update", parsedBelowMin.mandatory)
+    assertEquals(UpdateImportance.MANDATORY, parsedBelowMin.importance)
+    assertEquals("2.1.0", parsedBelowMin.versionName)
+    assertEquals(12, parsedBelowMin.versionCode)
+    assertEquals("2.0.0", parsedBelowMin.minSupportedVersionName)
+    assertEquals(sha, parsedBelowMin.apkSha256)
+    assertEquals("2026-12-15T10:00:00Z", parsedBelowMin.releaseDate)
+    assertEquals(
+      "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/download/v2.1.0/AASANI_v2.1.0.apk",
+      parsedBelowMin.apkDownloadUrl,
+    )
+
+    // Current version 2.0.0 (>= minimum_supported_version 2.0.0) with force_update=false -> optional
+    val parsedAtMin =
+      UpdateManager.parseManifestJson(
+        body = rootManifestJson,
+        currentVersionCode = 11,
+        currentVersionName = "2.0.0",
+      )
+    assertTrue(parsedAtMin.updateAvailable)
+    assertFalse("Version meeting minimum_supported_version should remain optional when force_update=false", parsedAtMin.mandatory)
+  }
+
+  @Test
+  fun `update manager extracts semver from apk filename when tag_name and title omit semver`() {
+    assertEquals("1.9.0", UpdateManager.sanitizeSemverVersionName("AASANI_v1.9.0.apk", "1.0.0"))
+    val sha = "f".repeat(64)
+    val releaseWithBrandOnlyTagAndTitle =
+      UpdateManager.parseGitHubReleaseJson(
+        releaseRaw =
+          """
+          {
+            "tag_name": "AASANI",
+            "name": "New Production Release",
+            "published_at": "2026-12-10T05:52:07Z",
+            "body": "versionCode: 11",
+            "assets": [
+              {
+                "name": "AASANI_v2.0.0.apk",
+                "size": 22753976,
+                "digest": "sha256:$sha",
+                "browser_download_url": "https://github.com/howiearn53-cyber/ILMORA-Technology-s/releases/download/AASANI/AASANI_v2.0.0.apk"
+              }
+            ]
+          }
+          """.trimIndent(),
+        currentVersionCode = 10,
+        currentVersionName = "1.9.0",
+      )
+    assertTrue(releaseWithBrandOnlyTagAndTitle.updateAvailable)
+    assertEquals("2.0.0", releaseWithBrandOnlyTagAndTitle.versionName)
+    assertEquals(11, releaseWithBrandOnlyTagAndTitle.versionCode)
+    assertEquals(sha, releaseWithBrandOnlyTagAndTitle.apkSha256)
   }
 
   @Test

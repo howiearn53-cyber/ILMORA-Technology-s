@@ -2,7 +2,7 @@
 
 Official production platform for **AASANI** (**Life Made Easier.** — Makli delivery operations, developed by **ILMORA Technologies**), combining a native **Android Kotlin + Jetpack Compose** host application, a self-contained bilingual **Web/PWA Application** (`index.html`), and a **Node.js HTTPS Backend** for Admin authentication, cross-device customer shopping-list sync, GitHub Control Center operations, and APK release publishing.
 
-- **Official Repository**: `https://github.com/howiearn53-cyber/ilmora-technologies`
+- **Official Repository**: `https://github.com/howiearn53-cyber/ILMORA-Technology-s`
 - **Android Application ID (`packageName`)**: `com.aistudio.ilmora.kxmpzq` (Kotlin namespace: `com.example`)
 
 ---
@@ -12,7 +12,7 @@ Official production platform for **AASANI** (**Life Made Easier.** — Makli del
 | Component | Version Identifier | Source of Truth | Notes |
 | --- | --- | --- | --- |
 | **Web / PWA Application** | `1.9.0` | `web-dist/index.html`, `app/src/main/assets/index.html` | Single-file HTML/JS storefront, Rider portal, and Admin Command Center (`aasani-v1.9.0-b10`) |
-| **Android APK (`versionName`)** | `1.9.0` | `app/build.gradle.kts`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
+| **Android APK (`versionName`)** | `1.9.0` | `app/build.gradle.kts`, `version-manifest.json`, `APK/version.json`, `ILMORA/Release/release.json` | Human-readable release version shipped in the Android package |
 | **Android APK (`versionCode`)** | `10` | `app/build.gradle.kts` (`versionCode = 10`) | Monotonic integer build number enforced for safe in-app upgrades |
 
 > Always increment `versionCode` in `app/build.gradle.kts` on every Android APK release; Web App UI/assets (`web-dist/index.html`) can be deployed independently or bundled inside the next APK build.
@@ -69,9 +69,9 @@ Copy `backend/.env.example` to `backend/.env` (never commit `.env`) or configure
 | --- | --- | --- |
 | `PORT` | Optional | Listening port (defaults to `8787`) |
 | `GITHUB_OWNER` | Yes | `howiearn53-cyber` |
-| `GITHUB_REPO` | Yes | `ilmora-technologies` |
+| `GITHUB_REPO` | Yes | `ILMORA-Technology-s` |
 | `GITHUB_DEFAULT_BRANCH` | Optional | Target branch (defaults to `main`) |
-| `GITHUB_TOKEN` | Yes (for GitHub writes) | Fine-grained GitHub PAT scoped only to `howiearn53-cyber/ilmora-technologies` (`Contents: Read & Write`, `Metadata: Read`, `Actions: Read`) |
+| `GITHUB_TOKEN` | Yes (for GitHub writes) | Fine-grained GitHub PAT scoped only to `howiearn53-cyber/ILMORA-Technology-s` (`Contents: Read & Write`, `Metadata: Read`, `Actions: Read`) |
 | `ILMORA_ADMIN_SECRET` | Yes (for GitHub writes & recovery) | Strong random secret authorizing `/api/github/*` write/release routes and `/api/admin/auth/recover` via `X-Ilmora-Admin-Secret` |
 | `ILMORA_ADMIN_PASSWORD_HASH` | Optional (if pre-seeding) | Pre-hashed `scrypt$<saltHex>$<hashHex>` Admin password for fixed username `admin`. If omitted on first boot, `/api/admin/auth/setup` allows a single one-time password setup from the Admin Sign-In screen before locking permanently. |
 | `ILMORA_ADMIN_SESSION_SECRET` | Recommended | Dedicated secret used to sign Admin `Bearer` session tokens (`8h` TTL) |
@@ -108,7 +108,7 @@ Deploy `/backend` behind **HTTPS**, then configure `ILMORA_BACKEND_BASE_URL` in 
 > Never commit `.keystore`, `.jks`, `.env`, passwords, or tokens to Git.
 
 ### In-App Update Verification (`UpdateManager.kt`)
-- Automatic + manual update architecture: `autoUpdateEnabled` defaults to `true`, running `WorkManager` (`UpdateCheckWorker.kt`) every **6 hours** plus rate-limited foreground checks on app launch, resume, and network recovery across `https://api.github.com/repos/howiearn53-cyber/ilmora-technologies/releases/latest`, `APK/version.json`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt` (plus companion `.sha256` release assets). Customers can also check anytime via **Customer Menu (`⋮`) -> App Update**.
+- Automatic + manual update architecture: `autoUpdateEnabled` defaults to `true`, running `WorkManager` (`UpdateCheckWorker.kt`) every **6 hours** plus rate-limited foreground checks on app launch, resume, and network recovery across `https://raw.githubusercontent.com/howiearn53-cyber/ILMORA-Technology-s/main/version-manifest.json`, `APK/version.json`, `https://api.github.com/repos/howiearn53-cyber/ILMORA-Technology-s/releases/latest`, `ILMORA/Release/release.json`, and `ILMORA/Release/SHA256SUMS.txt` (with offline cached manifest fallback). Customers can also check anytime via **Customer Menu (`⋮`) -> App Update**.
 - Enforces **HTTPS-only** manifest and APK URLs, `packageName == com.aistudio.ilmora.kxmpzq`, strictly higher `versionCode`, full **SHA-256** checksum match (blocking any untrusted/missing checksum release before launching Android's package installer), and matching **signing certificate fingerprint**.
 
 ---

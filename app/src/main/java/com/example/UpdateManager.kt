@@ -72,6 +72,8 @@ data class RemoteVersionManifest(
   val hasApkAsset: Boolean = false,
   val validationError: String = "",
   val rollback: Boolean = false,
+  val minSupportedVersionName: String = "",
+  val isFromCache: Boolean = false,
 ) {
   val hasTrustedChecksum: Boolean
     get() = UpdateManager.normalizeSha256Hex(apkSha256).length == 64
@@ -127,95 +129,198 @@ object UpdateManager {
   ): Result<RemoteVersionManifest> =
     withContext(Dispatchers.IO) {
       checkMutex.withLock {
-        runCatching {
-          if (!ConnectivityObserver(context).isCurrentlyOnline()) {
-            error("No internet connection. Connect to Wi-Fi or mobile data to check for AASANI updates.")
+        val installedCode = getInstalledVersionCode(context).toInt()
+        val installedName = getInstalledVersionName(context)
+        val packageId = context.packageName.ifBlank { BuildConfig.APPLICATION_ID }
+        val isOnline = ConnectivityObserver(context).isCurrentlyOnline()
+
+        if (!isOnline) {
+          val cached =
+            loadValidatedCachedManifest(
+              context = context,
+              currentVersionCode = installedCode,
+              currentVersionName = installedName,
+              expectedPackageId = packageId,
+            )
+          if (cached != null) {
+            return@withLock Result.success(cached)
           }
+          return@withLock Result.failure(
+            IllegalStateException(
+              "No internet connection. Connect to Wi-Fi or mobile data to check for AASANI updates."
+            )
+          )
+        }
 
-          val backendUrl = IlmoraConfigStore.normalizeBackendApiBaseUrl(config.backendBaseUrl)
-          val owner = config.githubOwner.trim()
-          val repo = config.githubRepo.trim()
-          val rawManifestUrl = config.updateManifestUrl.trim()
-          val manifestUrl =
-            runCatching { IlmoraConfigStore.validateManifestUrl(rawManifestUrl) }.getOrDefault("")
+        val networkAttempt =
+          runCatching {
+            val backendUrl = IlmoraConfigStore.normalizeBackendApiBaseUrl(config.backendBaseUrl)
+            val owner = config.githubOwner.trim()
+            val repo = config.githubRepo.trim()
+            val rawManifestUrl = config.updateManifestUrl.trim()
+            val manifestUrl =
+              runCatching { IlmoraConfigStore.validateManifestUrl(rawManifestUrl) }.getOrDefault("")
 
-          if (config.shareVersionTelemetry && backendUrl.isNotEmpty()) {
-            runCatching { reportAnonymousVersionTelemetry(backendUrl) }
-          }
+            if (config.shareVersionTelemetry && backendUrl.isNotEmpty()) {
+              runCatching { reportAnonymousVersionTelemetry(backendUrl, installedCode, installedName) }
+            }
 
-          val result =
-            when {
-              backendUrl.isNotEmpty() -> {
-                runCatching { fetchManifestBlocking("$backendUrl/api/updates/latest") }
-                  .getOrElse { backendErr ->
-                    if (owner.isNotBlank() && repo.isNotBlank()) {
-                      fetchOfficialGitHubOrStableBlocking(
-                        owner = owner,
-                        repo = repo,
-                        assetPattern = config.githubAssetPattern,
-                        fallbackManifestUrl = manifestUrl,
+            val result =
+              when {
+                backendUrl.isNotEmpty() -> {
+                  runCatching {
+                      fetchManifestBlocking(
+                        manifestUrl = "$backendUrl/api/updates/latest",
+                        currentVersionCode = installedCode,
+                        currentVersionName = installedName,
+                        expectedPackageId = packageId,
                       )
-                    } else if (manifestUrl.isNotEmpty()) {
-                      fetchManifestBlocking(manifestUrl)
-                    } else {
-                      throw backendErr
                     }
-                  }
+                    .getOrElse { backendErr ->
+                      if (owner.isNotBlank() && repo.isNotBlank()) {
+                        fetchOfficialGitHubOrStableBlocking(
+                          owner = owner,
+                          repo = repo,
+                          assetPattern = config.githubAssetPattern,
+                          fallbackManifestUrl = manifestUrl,
+                          currentVersionCode = installedCode,
+                          currentVersionName = installedName,
+                          expectedPackageId = packageId,
+                        )
+                      } else if (manifestUrl.isNotEmpty()) {
+                        fetchManifestBlocking(
+                          manifestUrl = manifestUrl,
+                          currentVersionCode = installedCode,
+                          currentVersionName = installedName,
+                          expectedPackageId = packageId,
+                        )
+                      } else {
+                        throw backendErr
+                      }
+                    }
+                }
+                owner.isNotBlank() && repo.isNotBlank() ->
+                  fetchOfficialGitHubOrStableBlocking(
+                    owner = owner,
+                    repo = repo,
+                    assetPattern = config.githubAssetPattern,
+                    fallbackManifestUrl = manifestUrl,
+                    currentVersionCode = installedCode,
+                    currentVersionName = installedName,
+                    expectedPackageId = packageId,
+                  )
+                manifestUrl.isNotEmpty() ->
+                  fetchManifestBlocking(
+                    manifestUrl = manifestUrl,
+                    currentVersionCode = installedCode,
+                    currentVersionName = installedName,
+                    expectedPackageId = packageId,
+                  )
+                else ->
+                  error(
+                    "Update source is not configured. Configure the GitHub repository owner & name (or an HTTPS backend/manifest URL) in Admin -> Technology Center."
+                  )
               }
-              manifestUrl.isNotEmpty() ->
-                runCatching { fetchManifestBlocking(manifestUrl) }
-                  .getOrElse { mErr ->
-                    if (owner.isNotBlank() && repo.isNotBlank()) {
-                      fetchOfficialGitHubOrStableBlocking(
-                        owner = owner,
-                        repo = repo,
-                        assetPattern = config.githubAssetPattern,
-                        fallbackManifestUrl = "",
-                      )
-                    } else {
-                      throw mErr
-                    }
-                  }
-              owner.isNotBlank() && repo.isNotBlank() ->
-                fetchOfficialGitHubOrStableBlocking(
+
+            if (result.validationError.isNotBlank()) {
+              error(result.validationError)
+            }
+
+            if (result.updateAvailable) {
+              if (!isDirectApkAssetUrl(result.apkDownloadUrl)) {
+                error(
+                  "Update v${result.versionName} was announced, but its download URL does not point to a valid HTTPS .apk asset."
+                )
+              }
+              val probe =
+                probeApkAssetReachability(
+                  apkUrl = result.apkDownloadUrl,
                   owner = owner,
                   repo = repo,
-                  assetPattern = config.githubAssetPattern,
-                  fallbackManifestUrl = manifestUrl,
+                  releaseTag = result.releaseTag.ifBlank { "v${result.versionName}" },
                 )
-              else ->
-                error(
-                  "Update source is not configured. Configure the GitHub repository owner & name (or an HTTPS backend/manifest URL) in Admin -> Technology Center."
-                )
+              if (!probe.reachable) {
+                error(probe.errorMessage)
+              }
             }
 
-          if (result.validationError.isNotBlank()) {
-            error(result.validationError)
+            IlmoraConfigStore.saveCachedManifestJson(context, serializeManifestForCacheJson(result))
+            IlmoraConfigStore.recordUpdateCheckTimestamp(context)
+            result
           }
 
-          if (result.updateAvailable) {
-            if (!isDirectApkAssetUrl(result.apkDownloadUrl)) {
-              error(
-                "Update v${result.versionName} was announced, but its download URL does not point to a valid HTTPS .apk asset."
+        if (networkAttempt.isFailure) {
+          val err = networkAttempt.exceptionOrNull()
+          val msgLow = err?.message?.lowercase(Locale.US).orEmpty()
+          val isTransientOrRateLimited =
+            err is java.io.IOException ||
+              msgLow.contains("rate limit") ||
+              msgLow.contains("403") ||
+              msgLow.contains("429") ||
+              msgLow.contains("timeout") ||
+              msgLow.contains("timed out") ||
+              msgLow.contains("unable to resolve host")
+          if (isTransientOrRateLimited) {
+            val cached =
+              loadValidatedCachedManifest(
+                context = context,
+                currentVersionCode = installedCode,
+                currentVersionName = installedName,
+                expectedPackageId = packageId,
               )
-            }
-            val probe =
-              probeApkAssetReachability(
-                apkUrl = result.apkDownloadUrl,
-                owner = owner,
-                repo = repo,
-                releaseTag = result.releaseTag.ifBlank { "v${result.versionName}" },
-              )
-            if (!probe.reachable) {
-              error(probe.errorMessage)
+            if (cached != null) {
+              return@withLock Result.success(cached)
             }
           }
-
-          IlmoraConfigStore.recordUpdateCheckTimestamp(context)
-          result
         }
+
+        networkAttempt
       }
     }
+
+  private fun loadValidatedCachedManifest(
+    context: Context,
+    currentVersionCode: Int,
+    currentVersionName: String,
+    expectedPackageId: String,
+  ): RemoteVersionManifest? {
+    val cachedJson = IlmoraConfigStore.loadCachedManifestJson(context)
+    if (cachedJson.isBlank()) return null
+    val parsed =
+      runCatching {
+          parseManifestJson(
+            body = cachedJson,
+            currentVersionCode = currentVersionCode,
+            currentVersionName = currentVersionName,
+            expectedPackageId = expectedPackageId,
+          )
+        }
+        .getOrNull() ?: return null
+    if (parsed.validationError.isNotBlank()) return null
+    return parsed.copy(isFromCache = true, source = "cached_manifest")
+  }
+
+  private fun serializeManifestForCacheJson(manifest: RemoteVersionManifest): String {
+    return JSONObject()
+      .put("app_name", manifest.releaseTitle.ifBlank { "AASANI" })
+      .put("version", manifest.versionName)
+      .put("version_code", manifest.versionCode)
+      .put("minimum_supported_version", manifest.minSupportedVersionName.ifBlank { "1.0.0" })
+      .put("minimum_supported_version_code", manifest.minSupportedVersionCode)
+      .put("force_update", manifest.mandatory)
+      .put("importance", manifest.importance.name.lowercase(Locale.US))
+      .put("release_notes", manifest.releaseNotes)
+      .put("download_url", manifest.apkDownloadUrl)
+      .put("sha256", manifest.apkSha256)
+      .put("published_at", manifest.releaseDate)
+      .put("releaseTag", manifest.releaseTag)
+      .put("releaseTitle", manifest.releaseTitle)
+      .put("apkSizeBytes", manifest.apkSizeBytes)
+      .put("packageId", manifest.packageId)
+      .put("signingSha256", manifest.signingSha256)
+      .put("rollback", manifest.rollback)
+      .toString()
+  }
 
   private fun fetchOfficialGitHubOrStableBlocking(
     owner: String,
@@ -224,11 +329,48 @@ object UpdateManager {
     fallbackManifestUrl: String = "",
     currentVersionCode: Int = BuildConfig.VERSION_CODE,
     currentVersionName: String = BuildConfig.VERSION_NAME,
+    expectedPackageId: String = BuildConfig.APPLICATION_ID,
   ): RemoteVersionManifest {
+    val primaryManifestUrl =
+      fallbackManifestUrl.takeIf { it.startsWith("https://", ignoreCase = true) }
+        ?: IlmoraConfigStore.buildPrimaryManifestUrl(owner, repo)
+    val rawPrimary =
+      runCatching {
+          fetchManifestBlocking(
+            manifestUrl = primaryManifestUrl,
+            currentVersionCode = currentVersionCode,
+            currentVersionName = currentVersionName,
+            expectedPackageId = expectedPackageId,
+          )
+        }
+        .getOrNull()
+        ?.takeIf { it.validationError.isBlank() }
+
     val stableUrl = IlmoraConfigStore.buildStableMetadataUrl(owner, repo)
     val rawStable =
-      runCatching { fetchManifestBlocking(stableUrl, currentVersionCode, currentVersionName) }
+      runCatching {
+          fetchManifestBlocking(
+            manifestUrl = stableUrl,
+            currentVersionCode = currentVersionCode,
+            currentVersionName = currentVersionName,
+            expectedPackageId = expectedPackageId,
+          )
+        }
         .getOrNull()
+        ?.takeIf { it.validationError.isBlank() }
+
+    val preferredManifest =
+      when {
+        rawStable != null && rawStable.rollback && rawStable.hasTrustedChecksum -> rawStable
+        rawPrimary != null && rawStable != null ->
+          when {
+            rawPrimary.versionCode > rawStable.versionCode -> rawPrimary
+            rawStable.versionCode > rawPrimary.versionCode -> rawStable
+            rawPrimary.hasTrustedChecksum -> mergeManifestMetadata(rawPrimary, rawStable)
+            else -> mergeManifestMetadata(rawStable, rawPrimary)
+          }
+        else -> rawPrimary ?: rawStable
+      }
 
     val releaseResult =
       runCatching {
@@ -236,25 +378,24 @@ object UpdateManager {
           owner = owner,
           repo = repo,
           assetPattern = assetPattern,
-          fallbackManifestUrl = fallbackManifestUrl,
+          fallbackManifestUrl = primaryManifestUrl,
           currentVersionCode = currentVersionCode,
           currentVersionName = currentVersionName,
         )
       }
 
-    var rawGh = releaseResult.getOrNull()
-    val stableValid = rawStable?.takeIf { it.validationError.isBlank() }
+    val rawGh = releaseResult.getOrNull()
     val ghValid0 = rawGh?.takeIf { it.validationError.isBlank() }
 
     // If manifest announces a newer version tag whose release wasn't matched by /releases/latest,
     // query that exact tag on GitHub Releases so we always use the real browser_download_url.
     val taggedGh =
       if (
-        stableValid != null &&
-          stableValid.updateAvailable &&
-          (ghValid0 == null || ghValid0.versionCode != stableValid.versionCode)
+        preferredManifest != null &&
+          preferredManifest.updateAvailable &&
+          (ghValid0 == null || ghValid0.versionCode != preferredManifest.versionCode)
       ) {
-        val targetTag = stableValid.releaseTag.ifBlank { "v${stableValid.versionName}" }
+        val targetTag = preferredManifest.releaseTag.ifBlank { "v${preferredManifest.versionName}" }
         runCatching {
             fetchGitHubReleaseByTagBlocking(
               owner = owner,
@@ -274,12 +415,12 @@ object UpdateManager {
     val ghValid = taggedGh ?: ghValid0
 
     val enrichedStable =
-      if (stableValid != null && !stableValid.hasTrustedChecksum && ghValid != null && ghValid.versionCode == stableValid.versionCode) {
-        mergeManifestMetadata(stableValid, ghValid)
-      } else if (stableValid != null && !stableValid.hasTrustedChecksum && stableValid.updateAvailable) {
-        enrichWithRepoReleaseMetadataBlocking(owner, repo, stableValid, currentVersionCode, currentVersionName)
+      if (preferredManifest != null && !preferredManifest.hasTrustedChecksum && ghValid != null && ghValid.versionCode == preferredManifest.versionCode) {
+        mergeManifestMetadata(preferredManifest, ghValid)
+      } else if (preferredManifest != null && !preferredManifest.hasTrustedChecksum && preferredManifest.updateAvailable) {
+        enrichWithRepoReleaseMetadataBlocking(owner, repo, preferredManifest, currentVersionCode, currentVersionName)
       } else {
-        stableValid
+        preferredManifest
       }
 
     val enrichedGh =
@@ -299,13 +440,10 @@ object UpdateManager {
     if (enrichedGh != null && enrichedStable != null) {
       return when {
         enrichedStable.versionCode > enrichedGh.versionCode && enrichedStable.hasTrustedChecksum ->
-          if (enrichedGh.versionCode == enrichedStable.versionCode && enrichedGh.hasApkAsset) {
-            mergeManifestMetadata(enrichedGh, enrichedStable)
-          } else {
-            enrichedStable
-          }
+          enrichedStable
         enrichedStable.versionCode == enrichedGh.versionCode ->
-          if (enrichedGh.hasApkAsset) mergeManifestMetadata(enrichedGh, enrichedStable)
+          if (enrichedStable.hasTrustedChecksum) mergeManifestMetadata(enrichedStable, enrichedGh)
+          else if (enrichedGh.hasApkAsset) mergeManifestMetadata(enrichedGh, enrichedStable)
           else mergeManifestMetadata(enrichedStable, enrichedGh)
         enrichedGh.updateAvailable && enrichedGh.hasTrustedChecksum ->
           enrichedGh
@@ -315,8 +453,8 @@ object UpdateManager {
       }
     }
 
-    if (enrichedGh != null) return enrichedGh
     if (enrichedStable != null) return enrichedStable
+    if (enrichedGh != null) return enrichedGh
 
     return releaseResult.getOrThrow()
   }
@@ -379,11 +517,15 @@ object UpdateManager {
     return updated
   }
 
-  private fun reportAnonymousVersionTelemetry(backendUrl: String) {
+  private fun reportAnonymousVersionTelemetry(
+    backendUrl: String,
+    versionCode: Int = BuildConfig.VERSION_CODE,
+    versionName: String = BuildConfig.VERSION_NAME,
+  ) {
     val payload =
       JSONObject()
-        .put("versionCode", BuildConfig.VERSION_CODE)
-        .put("versionName", BuildConfig.VERSION_NAME)
+        .put("versionCode", versionCode)
+        .put("versionName", versionName)
         .put("platform", "android")
         .toString()
     val req =
@@ -404,6 +546,7 @@ object UpdateManager {
     manifestUrl: String,
     currentVersionCode: Int = BuildConfig.VERSION_CODE,
     currentVersionName: String = BuildConfig.VERSION_NAME,
+    expectedPackageId: String = BuildConfig.APPLICATION_ID,
   ): RemoteVersionManifest {
     val trimmed = IlmoraConfigStore.validateManifestUrl(manifestUrl)
     require(trimmed.startsWith("https://", ignoreCase = true)) {
@@ -434,6 +577,7 @@ object UpdateManager {
         body = body,
         currentVersionCode = currentVersionCode,
         currentVersionName = currentVersionName,
+        expectedPackageId = expectedPackageId,
       )
     }
   }
@@ -651,37 +795,100 @@ object UpdateManager {
     val json = IlmoraHttpClient.parseJsonObjectSafe(body, contextLabel = "Update manifest")
     val rawVersionName =
       json.optString("versionName", "").ifBlank {
-        json.optString("latestVersionName", "")
+        json.optString("latestVersionName", "").ifBlank {
+          json.optString("version", "")
+        }
       }
     val versionName = sanitizeSemverVersionName(rawVersionName, currentVersionName)
     val versionCode =
       when {
         json.has("versionCode") -> json.optInt("versionCode", currentVersionCode)
         json.has("latestVersionCode") -> json.optInt("latestVersionCode", currentVersionCode)
+        json.has("version_code") -> json.optInt("version_code", currentVersionCode)
         else -> currentVersionCode
       }
-    val minCode =
+    var minCode =
       when {
-        json.has("minimumSupportedVersion") -> json.optInt("minimumSupportedVersion", 1)
+        json.has("minimum_supported_version_code") -> json.optInt("minimum_supported_version_code", 1)
         json.has("minSupportedVersionCode") -> json.optInt("minSupportedVersionCode", 1)
         else -> 1
       }
+    var minSupportedVersionName = ""
+    val rawMinSupportedObj =
+      when {
+        json.has("minimum_supported_version") -> json.opt("minimum_supported_version")
+        json.has("minimumSupportedVersion") -> json.opt("minimumSupportedVersion")
+        else -> null
+      }
+    when (rawMinSupportedObj) {
+      is Number -> if (!json.has("minimum_supported_version_code") && !json.has("minSupportedVersionCode")) {
+        minCode = rawMinSupportedObj.toInt().coerceAtLeast(1)
+      }
+      is String -> {
+        val cleanMin = rawMinSupportedObj.trim()
+        val asInt = cleanMin.toIntOrNull()
+        if (asInt != null) {
+          if (!json.has("minimum_supported_version_code") && !json.has("minSupportedVersionCode")) {
+            minCode = asInt.coerceAtLeast(1)
+          }
+        } else {
+          val parsedSemver = sanitizeSemverVersionName(cleanMin, "")
+          if (parsedSemver.isNotBlank()) {
+            minSupportedVersionName = parsedSemver
+          }
+        }
+      }
+    }
+    if (minSupportedVersionName.isBlank()) {
+      val explicitMinSemver =
+        json.optString("minSupportedVersionName", "").ifBlank {
+          json.optString("minimumSupportedVersionName", "")
+        }
+      minSupportedVersionName = sanitizeSemverVersionName(explicitMinSemver, "")
+    }
+
     val apkUrl =
       json.optString("apkDownloadUrl", "").trim().ifBlank {
-        json.optString("apkUrl", "").trim()
+        json.optString("apkUrl", "").trim().ifBlank {
+          json.optString("download_url", "").trim()
+        }
       }
-    val releaseTitle = json.optString("releaseTitle", "").trim()
-    val releaseTag = json.optString("releaseTag", "").trim()
-    val releaseNotes = json.optString("releaseNotes", "").trim()
-    val releaseDate = json.optString("releaseDate", "").trim()
+    val releaseTitle =
+      json.optString("releaseTitle", "").trim().ifBlank {
+        json.optString("app_name", "").trim().ifBlank {
+          json.optString("appName", "").trim()
+        }
+      }
+    val releaseTag =
+      json.optString("releaseTag", "").trim().ifBlank {
+        json.optString("release_tag", "").trim()
+      }
+    val releaseNotes =
+      json.optString("releaseNotes", "").trim().ifBlank {
+        json.optString("release_notes", "").trim()
+      }
+    val releaseDate =
+      json.optString("releaseDate", "").trim().ifBlank {
+        json.optString("published_at", "").trim().ifBlank {
+          json.optString("release_date", "").trim()
+        }
+      }.let { if (it.length >= 10) it else it }
     val apkSha256 =
       normalizeSha256Hex(
         json.optString("apkSha256", "").ifBlank { json.optString("sha256", "") }
       )
-    val apkSizeBytes = json.optLong("apkSizeBytes", 0L)
+    val apkSizeBytes =
+      when {
+        json.has("apkSizeBytes") -> json.optLong("apkSizeBytes", 0L)
+        json.has("apk_size_bytes") -> json.optLong("apk_size_bytes", 0L)
+        json.has("size_bytes") -> json.optLong("size_bytes", 0L)
+        else -> 0L
+      }
     val packageId =
       json.optString("packageId", "").trim().ifBlank {
-        json.optString("packageName", "").trim()
+        json.optString("packageName", "").trim().ifBlank {
+          json.optString("package_id", "").trim()
+        }
       }
     val signingSha256 = json.optString("signingSha256", "").trim().uppercase(Locale.US)
     val rollbackFlag = json.optBoolean("rollback", false)
@@ -690,12 +897,20 @@ object UpdateManager {
       when {
         json.has("mandatoryUpdate") -> json.optBoolean("mandatoryUpdate", false)
         json.has("mandatory") -> json.optBoolean("mandatory", false)
+        json.has("force_update") -> json.optBoolean("force_update", false)
+        json.has("forceUpdate") -> json.optBoolean("forceUpdate", false)
         else -> false
       }
     val rawImportance = json.optString("importance", "").trim().lowercase(Locale.US)
+    val belowMinSemver =
+      minSupportedVersionName.isNotBlank() && compareSemver(currentVersionName, minSupportedVersionName) < 0
     val flagAvailable = json.optBoolean("updateAvailable", versionCode > currentVersionCode)
 
-    val isMandatory = rawMandatory || rawImportance == "mandatory" || (currentVersionCode < minCode)
+    val isMandatory =
+      rawMandatory ||
+        rawImportance == "mandatory" ||
+        (currentVersionCode < minCode) ||
+        belowMinSemver
     val importance =
       when {
         isMandatory -> UpdateImportance.MANDATORY
@@ -703,7 +918,7 @@ object UpdateManager {
         else -> UpdateImportance.OPTIONAL
       }
     val isNewerByCode = versionCode > currentVersionCode
-    val isNewer = (flagAvailable && isNewerByCode) || (currentVersionCode < minCode)
+    val isNewer = (flagAvailable && isNewerByCode) || (currentVersionCode < minCode) || belowMinSemver
     val validApkUrl = isDirectApkAssetUrl(apkUrl)
     val pkgMismatch = packageId.isNotBlank() && packageId != expectedPackageId
 
@@ -736,6 +951,7 @@ object UpdateManager {
       hasApkAsset = validApkUrl,
       validationError = validationError,
       rollback = rollbackFlag,
+      minSupportedVersionName = minSupportedVersionName,
     )
   }
 
@@ -843,6 +1059,7 @@ object UpdateManager {
     val parsedTagVersion =
       sanitizeSemverVersionName(tag, "")
         .ifBlank { sanitizeSemverVersionName(relTitle, "") }
+        .ifBlank { sanitizeSemverVersionName(selectedApk?.name.orEmpty(), "") }
     val versionName =
       metaFromBody.versionName
         ?.let { sanitizeSemverVersionName(it, "") }
@@ -963,7 +1180,7 @@ object UpdateManager {
   }
 
   private val SEMVER_EXTRACT_REGEX =
-    Regex("""(?i)(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])""")
+    Regex("""(?i)(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z-]+(?:\.[0-9a-z-]+)*)?)(?=$|\.(?:apk|zip|json|sha256)\b|[^0-9a-z.-])""")
 
   fun sanitizeSemverVersionName(raw: String, fallback: String = ""): String {
     val clean = raw.trim()
@@ -1864,6 +2081,23 @@ object UpdateManager {
         .getOrNull()
     return if (pkg != null) PackageInfoCompat.getLongVersionCode(pkg)
     else BuildConfig.VERSION_CODE.toLong()
+  }
+
+  fun getInstalledVersionName(context: Context): String {
+    val pkg =
+      runCatching {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(
+              context.packageName,
+              PackageManager.PackageInfoFlags.of(0L),
+            )
+          } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0)
+          }
+        }
+        .getOrNull()
+    return pkg?.versionName?.trim()?.takeIf { it.isNotEmpty() } ?: BuildConfig.VERSION_NAME
   }
 
   fun getInstalledSigningSha256List(context: Context): List<String> {

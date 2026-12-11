@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT || 8787);
 const ILMORA_VERSION_NAME = "1.9.0";
 const ILMORA_VERSION_CODE = 10;
 const GITHUB_OWNER = validateGitHubSegment(process.env.GITHUB_OWNER || "howiearn53-cyber");
-const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ilmora-technologies");
+const GITHUB_REPO = validateGitHubSegment(process.env.GITHUB_REPO || "ILMORA-Technology-s");
 const GITHUB_DEFAULT_BRANCH = (process.env.GITHUB_DEFAULT_BRANCH || "main").trim();
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || "").trim();
 const ILMORA_ADMIN_SECRET = (process.env.ILMORA_ADMIN_SECRET || "").trim();
@@ -83,7 +83,7 @@ function sha256Hex(bufferOrString) {
 function sanitizeSemverVersionName(raw, fallback = "") {
   const clean = String(raw || "").trim();
   if (!clean) return fallback;
-  const match = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|[^0-9a-z.-])/i);
+  const match = clean.match(/(?:^|[^0-9a-z.])v?(\d+\.\d+(?:\.\d+)?(?:-[0-9a-z.-]+)?)(?=$|\.(?:apk|zip|json|sha256)\b|[^0-9a-z.-])/i);
   return (match && match[1] ? match[1].trim() : "") || fallback;
 }
 
@@ -549,7 +549,7 @@ async function handleRequest(req, res) {
         const apkAsset = apkAssets[0] || null;
         const manifestAsset = assets.find((a) => {
           const n = String(a.name || "").toLowerCase();
-          return n === "version.json" || n === "ilmora-version.json" || n === "manifest.json";
+          return n === "version-manifest.json" || n === "version.json" || n === "ilmora-version.json" || n === "manifest.json";
         });
         let manifestJson = null;
         if (manifestAsset && String(manifestAsset.browser_download_url || "").startsWith("https://")) {
@@ -562,69 +562,101 @@ async function handleRequest(req, res) {
             manifestJson = null;
           }
         }
+        if (!manifestJson) {
+          try {
+            const rawMfRes = await fetch(
+              `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_DEFAULT_BRANCH}/version-manifest.json`,
+              { headers: { "User-Agent": `ILMORA-Secure-Backend/${ILMORA_VERSION_NAME}` } }
+            );
+            if (rawMfRes.ok) manifestJson = await rawMfRes.json();
+          } catch {
+            manifestJson = null;
+          }
+        }
         const matchedLocal = store.releases.find((r) => r.releaseTag === rel.tag_name) || latestLocal;
         const rawDigest = String((apkAsset && apkAsset.digest) || "").replace(/^sha256:/i, "");
         const resolvedSemver =
-          sanitizeSemverVersionName(manifestJson && manifestJson.versionName, "") ||
+          sanitizeSemverVersionName(manifestJson && (manifestJson.version || manifestJson.versionName), "") ||
           sanitizeSemverVersionName(matchedLocal && matchedLocal.versionName, "") ||
           sanitizeSemverVersionName(rel.tag_name, "") ||
           sanitizeSemverVersionName(rel.name, "") ||
+          sanitizeSemverVersionName(apkAsset && apkAsset.name, "") ||
           ILMORA_VERSION_NAME;
+        const resolvedCode = Number(
+          (manifestJson && (manifestJson.version_code || manifestJson.versionCode)) ||
+            (matchedLocal && matchedLocal.versionCode) ||
+            0
+        );
+        const resolvedMinCode = Number(
+          (manifestJson &&
+            (manifestJson.minimum_supported_version_code ||
+              (typeof manifestJson.minimumSupportedVersion === "number"
+                ? manifestJson.minimumSupportedVersion
+                : 0) ||
+              (typeof manifestJson.minimum_supported_version === "number"
+                ? manifestJson.minimum_supported_version
+                : 0))) ||
+            (matchedLocal && matchedLocal.minimumSupportedVersion) ||
+            1
+        );
+        const resolvedMinVersion =
+          typeof (manifestJson && manifestJson.minimum_supported_version) === "string"
+            ? sanitizeSemverVersionName(manifestJson.minimum_supported_version, "1.0.0")
+            : "1.0.0";
+        const resolvedForce = Boolean(
+          (manifestJson &&
+            (manifestJson.force_update || manifestJson.mandatoryUpdate || manifestJson.mandatory)) ||
+            (matchedLocal && (matchedLocal.mandatory || matchedLocal.mandatoryUpdate))
+        );
+        const resolvedDownloadUrl =
+          (apkAsset && apkAsset.browser_download_url) ||
+          (manifestJson && (manifestJson.download_url || manifestJson.apkDownloadUrl || manifestJson.apkUrl)) ||
+          "";
+        const resolvedSha256 =
+          (manifestJson && (manifestJson.sha256 || manifestJson.apkSha256)) ||
+          rawDigest ||
+          (matchedLocal && matchedLocal.apkSha256) ||
+          "";
+        const resolvedNotes =
+          (manifestJson && (manifestJson.release_notes || manifestJson.releaseNotes)) ||
+          rel.body ||
+          "";
+        const publishedAt = rel.published_at || (manifestJson && manifestJson.published_at) || "";
         return sendJson(req, res, 200, {
           ok: true,
           source: "backend_github_verified",
+          app_name: "AASANI",
+          version: resolvedSemver,
+          version_code: resolvedCode,
+          minimum_supported_version: resolvedMinVersion,
+          minimum_supported_version_code: resolvedMinCode,
+          force_update: resolvedForce,
+          release_notes: resolvedNotes,
+          download_url: resolvedDownloadUrl,
+          published_at: publishedAt,
           releaseTag: rel.tag_name,
           releaseTitle: rel.name || (manifestJson && manifestJson.releaseTitle) || rel.tag_name,
           versionName: resolvedSemver,
-          versionCode: Number(
-            (manifestJson && manifestJson.versionCode) ||
-              (matchedLocal && matchedLocal.versionCode) ||
-              0
-          ),
-          minimumSupportedVersion: Number(
-            (manifestJson && manifestJson.minimumSupportedVersion) ||
-              (matchedLocal && matchedLocal.minimumSupportedVersion) ||
-              1
-          ),
-          mandatoryUpdate: Boolean(
-            (manifestJson && manifestJson.mandatoryUpdate) ||
-              (matchedLocal && matchedLocal.mandatoryUpdate)
-          ),
+          versionCode: resolvedCode,
+          minimumSupportedVersion: resolvedMinCode,
+          mandatoryUpdate: resolvedForce,
           importance:
             (manifestJson && manifestJson.importance) ||
             (matchedLocal && matchedLocal.importance) ||
-            "optional",
-          releaseNotes:
-            (manifestJson && manifestJson.releaseNotes) || rel.body || "",
-          releaseDate: String(rel.published_at || "").slice(0, 10),
-          apkDownloadUrl:
-            (apkAsset && apkAsset.browser_download_url) ||
-            (manifestJson && (manifestJson.apkDownloadUrl || manifestJson.apkUrl)) ||
-            "",
-          apkUrl:
-            (apkAsset && apkAsset.browser_download_url) ||
-            (manifestJson && (manifestJson.apkUrl || manifestJson.apkDownloadUrl)) ||
-            "",
+            (resolvedForce ? "mandatory" : "optional"),
+          releaseNotes: resolvedNotes,
+          releaseDate: String(publishedAt || "").slice(0, 10),
+          apkDownloadUrl: resolvedDownloadUrl,
+          apkUrl: resolvedDownloadUrl,
           apkSizeBytes: Number(
             (apkAsset && apkAsset.size) || (manifestJson && manifestJson.apkSizeBytes) || 0
           ),
-          apkSha256:
-            (manifestJson && (manifestJson.apkSha256 || manifestJson.sha256)) ||
-            rawDigest ||
-            (matchedLocal && matchedLocal.apkSha256) ||
-            "",
-          sha256:
-            (manifestJson && (manifestJson.sha256 || manifestJson.apkSha256)) ||
-            rawDigest ||
-            (matchedLocal && matchedLocal.apkSha256) ||
-            "",
+          apkSha256: resolvedSha256,
+          sha256: resolvedSha256,
           applicationName: "AASANI",
           packageName: EXPECTED_PACKAGE_ID,
           packageId: EXPECTED_PACKAGE_ID,
-          mandatory: Boolean(
-            (manifestJson && (manifestJson.mandatory || manifestJson.mandatoryUpdate)) ||
-              (matchedLocal && (matchedLocal.mandatory || matchedLocal.mandatoryUpdate))
-          ),
+          mandatory: resolvedForce,
           signingSha256:
             (manifestJson && manifestJson.signingSha256) ||
             EXPECTED_SIGNING_SHA256 ||
@@ -638,7 +670,7 @@ async function handleRequest(req, res) {
       }
       return sendJson(req, res, 404, {
         ok: false,
-        message: "No published ILMORA APK release found yet.",
+        message: "No published AASANI APK release found yet.",
       });
     }
 
@@ -1273,11 +1305,48 @@ async function handleRequest(req, res) {
           });
         }
 
-        const savedRecord = Object.assign({}, manifestPayload, {
+        const publishedIso = publishRel.json.published_at || new Date().toISOString();
+        const rootVersionManifest = {
+          app_name: "AASANI",
+          version: versionName,
+          version_code: versionCode,
+          minimum_supported_version: "1.0.0",
+          minimum_supported_version_code: minSupportedVersion,
+          force_update: mandatoryUpdate,
+          release_notes: releaseNotes.trim() || releaseTitle,
+          download_url: apkDownloadUrl,
+          sha256: verifiedSha256,
+          published_at: publishedIso,
+        };
+        try {
+          const checkRootMf = await githubFetch(
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/version-manifest.json?ref=${encodeURIComponent(GITHUB_DEFAULT_BRANCH)}`
+          );
+          const putRootBody = {
+            message: `chore(release): sync version-manifest.json for AASANI v${versionName} (Build ${versionCode}) [skip ci]`,
+            content: Buffer.from(JSON.stringify(rootVersionManifest, null, 2) + "\n", "utf8").toString("base64"),
+            branch: GITHUB_DEFAULT_BRANCH,
+          };
+          if (checkRootMf.ok && checkRootMf.json && checkRootMf.json.sha) {
+            putRootBody.sha = checkRootMf.json.sha;
+          }
+          await githubFetch(
+            `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/version-manifest.json`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(putRootBody),
+            }
+          );
+        } catch {
+          // Non-blocking if token lacks branch Contents write access
+        }
+
+        const savedRecord = Object.assign({}, manifestPayload, rootVersionManifest, {
           releaseId,
           releaseUrl: publishRel.json.html_url,
           versionJsonUrl: upManifest.json ? upManifest.json.browser_download_url : "",
-          publishedAt: publishRel.json.published_at || new Date().toISOString(),
+          publishedAt: publishedIso,
           assetVerified: true,
         });
 

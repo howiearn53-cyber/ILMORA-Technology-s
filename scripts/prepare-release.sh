@@ -99,7 +99,8 @@ cp "$APK_INPUT" "$RELEASE_DIR/$APK_FILENAME"
 cp "$APK_INPUT" "$UNIFIED_RELEASE_DIR/AASANI-latest.apk"
 
 TODAY="$(date -u +%Y-%m-%d)"
-REPO_SLUG="howiearn53-cyber/ilmora-technologies"
+PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+REPO_SLUG="howiearn53-cyber/ILMORA-Technology-s"
 APK_URL="https://github.com/${REPO_SLUG}/releases/download/${RELEASE_TAG}/${APK_FILENAME}"
 
 node -e '
@@ -117,6 +118,7 @@ node -e '
   const releaseDate = process.argv[11];
   const apkFileName = process.argv[12];
   const repoSlug = process.argv[13];
+  const publishedAt = process.argv[14];
 
   let notes = `AASANI ${releaseTag} (Build ${versionCode})`;
   if (fs.existsSync("APK/RELEASE_NOTES.md")) {
@@ -130,6 +132,20 @@ node -e '
     }
   }
   fs.writeFileSync("release/release-notes.md", notes + "\n");
+
+  const rootVersionManifest = {
+    app_name: "AASANI",
+    version: versionName,
+    version_code: versionCode,
+    minimum_supported_version: "1.0.0",
+    minimum_supported_version_code: minSupported,
+    force_update: mandatory,
+    release_notes: notes.slice(0, 3500),
+    download_url: apkUrl,
+    sha256,
+    published_at: publishedAt,
+  };
+  fs.writeFileSync("version-manifest.json", JSON.stringify(rootVersionManifest, null, 2) + "\n");
 
   const apkVersionJson = {
     applicationName: "AASANI",
@@ -180,7 +196,7 @@ node -e '
   fs.writeFileSync("ILMORA/Release/release.json", JSON.stringify(releaseJson, null, 2) + "\n");
 ' \
   "$VERSION_NAME" "$VERSION_CODE" "$RELEASE_TAG" "$APK_URL" "$APK_SHA256" "$APK_SIZE_BYTES" \
-  "$SIGNING_SHA256" "$MANDATORY" "$IMPORTANCE" "$MIN_SUPPORTED" "$TODAY" "$APK_FILENAME" "$REPO_SLUG"
+  "$SIGNING_SHA256" "$MANDATORY" "$IMPORTANCE" "$MIN_SUPPORTED" "$TODAY" "$APK_FILENAME" "$REPO_SLUG" "$PUBLISHED_AT"
 
 (
   cd "$RELEASE_DIR"
@@ -197,4 +213,4 @@ echo "  APK:         ${RELEASE_DIR}/${APK_FILENAME} (${APK_SIZE_BYTES} bytes)"
 echo "  Latest APK:  ${UNIFIED_RELEASE_DIR}/AASANI-latest.apk"
 echo "  SHA-256:     ${APK_SHA256}"
 echo "  Signing Cert:${SIGNING_SHA256}"
-echo "  Manifests:   APK/version.json, ${RELEASE_DIR}/release.json, ${UNIFIED_RELEASE_DIR}/update-manifest.json"
+echo "  Manifests:   version-manifest.json, APK/version.json, ${RELEASE_DIR}/release.json, ${UNIFIED_RELEASE_DIR}/update-manifest.json"

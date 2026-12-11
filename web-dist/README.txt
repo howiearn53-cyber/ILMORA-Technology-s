@@ -4,7 +4,7 @@ Developed by ILMORA Technology
 Version Synchronization:
 - Web / PWA Bundle Version: 1.9.0 (Build 10 — web-dist/)
 - Companion Android APK: versionName 1.9.0 | versionCode 10 (com.aistudio.ilmora.kxmpzq)
-- Official GitHub Repository: https://github.com/howiearn53-cyber/ilmora-technologies
+- Official GitHub Repository: https://github.com/howiearn53-cyber/ILMORA-Technology-s
 
 Included Files:
 - index.html : Complete AASANI customer storefront, Makli FREE COD cart & checkout, Urdu RTL, Dark Mode, Family Shopping List, Smart Shop Assistant, Rider Portal, and Admin Command Center
